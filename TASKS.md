@@ -46,7 +46,7 @@ Status values: `todo` · `in progress` · `review` · `done`. Gate rows need hum
 | ID | Task | Agent | Model | Parallel | Worktree | Done when | Status |
 |---|---|---|---|---|---|---|---|
 | W4 | Top README: diagram, GIF per tab, sections Demo / How it works / Evaluation / Limitations, "Built with agents", cost-per-100-operations table, disclaimer, links to SafetyRAG-HE and SIF | module-builder | sonnet | no | wave4/readme | CI README check green; GIFs render | done |
-| G4 | **Gate:** approval → merge → push (with approval) | review-gate | sonnet | — | — | approved | in progress (review passed and branch merged 2026-12-13; model check done: builders and review on Sonnet 5.5; push pending) |
+| G4 | **Gate:** approval → merge → push (with approval) | review-gate | sonnet | — | — | approved | done (approved 2026-12-13; merged and pushed; model check done: builders and review on Sonnet 5.5) |
 
 ## Any time
 | Task | Agent | Model |
