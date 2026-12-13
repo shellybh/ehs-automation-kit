@@ -1,0 +1,17 @@
+{
+  "_note": "DEMO FIXTURE: hand-written example response for the demo, NOT output of any model.",
+  "occurred_on": "2026-12-01",
+  "occurred_time": "10:00",
+  "location": "מעבר הייצור",
+  "description_he": "בסביבות 10:00 במעבר הייצור החליק עובד על כתם שמן ונפל. כאב קל בברך, קיבל עזרה ראשונה.",
+  "severity": "minor",
+  "category": "slip",
+  "five_why": [
+    "עובדה מהדיווח: העובד החליק על כתם שמן ונפל.",
+    "השערה לבדיקה: דליפת שמן ממכונה או ממשטח בסמוך למעבר.",
+    "השערה לבדיקה: הדליפה לא טופלה בתחזוקה המונעת.",
+    "השערה לבדיקה: אין אחראי וזמן מוגדר לבדיקת ניקיון המעברים."
+  ],
+  "routed_to": "Line Supervisor",
+  "missing_fields": []
+}

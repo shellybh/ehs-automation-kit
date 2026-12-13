@@ -1,0 +1,13 @@
+{
+  "_note": "DEMO FIXTURE: hand-written example response for the demo, NOT output of any model.",
+  "hazards": [
+    {
+      "hazard": "Large water jug on the floor beside the door: trip hazard and egress obstruction",
+      "risk_level": "medium",
+      "suggested_action": "Move the jug out of the doorway and keep the exit route clear"
+    }
+  ],
+  "unclear": [
+    "Whether the door is a designated escape route cannot be confirmed from the photo"
+  ]
+}

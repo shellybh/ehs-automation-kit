@@ -1,0 +1,11 @@
+{
+  "_note": "DEMO FIXTURE: hand-written example response for the demo, NOT output of any model.",
+  "hazards": [
+    {
+      "hazard": "Pipe leaking water onto an electrical cabinet: electric shock or short circuit",
+      "risk_level": "critical",
+      "suggested_action": "Isolate the cabinet, stop the leak, have a qualified electrician inspect"
+    }
+  ],
+  "unclear": []
+}

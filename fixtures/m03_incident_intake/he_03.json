@@ -1,0 +1,19 @@
+{
+  "_note": "DEMO FIXTURE: hand-written example response for the demo, NOT output of any model.",
+  "occurred_on": null,
+  "occurred_time": null,
+  "location": "מחסן",
+  "description_he": "קרטון נפל ממשטח וכמעט פגע בעובד. איש לא נפגע.",
+  "severity": "near_miss",
+  "category": "struck_by_object",
+  "five_why": [
+    "עובדה מהדיווח: קרטון נפל ממשטח.",
+    "השערה לבדיקה: הקרטונים על המשטח לא נקשרו או לא נעטפו.",
+    "השערה לבדיקה: אין כלל לגובה ערימה על משטח."
+  ],
+  "routed_to": "Warehouse Manager",
+  "missing_fields": [
+    "occurred_on",
+    "occurred_time"
+  ]
+}

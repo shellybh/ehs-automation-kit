@@ -1,0 +1,33 @@
+# Secrets: keys live only in .env (never committed)
+.env
+.env.*
+!.env.example
+
+# Local session notes (never committed)
+NEXT_SESSION.md
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Runtime output
+logs/
+reports/
+*.whisper-cache/
+
+# n8n local data (credentials, sqlite)
+.n8n/
+
+# Claude Code local-only files
+.claude/settings.local.json
+
+# Agent worktrees
+.worktrees/
+.claude/worktrees/
+
+# m02 runtime queue (officer-approved findings for m04)
+data/queue/

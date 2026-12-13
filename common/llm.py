@@ -1,0 +1,109 @@
+"""Thin LLM layer. Demo mode: saved fixture. Live mode: gemini or claude adapter.
+
+generate() always returns a validated Pydantic object or raises LLMError.
+"""
+import base64
+import json
+import re
+from typing import TypeVar
+
+import anthropic
+from google import genai
+from google.genai import types
+from pydantic import BaseModel, ValidationError
+
+from common.config import PLACEHOLDER_CLAUDE, PLACEHOLDER_GEMINI, Settings, get_settings
+from common.cost_log import log_call
+
+T = TypeVar("T", bound=BaseModel)
+
+
+class LLMError(RuntimeError):
+    pass
+
+
+def _mime(image: bytes) -> str:
+    """Sniff the image type so JPEG (m02 downscale output) and PNG both work."""
+    return "image/jpeg" if image[:3] == bytes([0xFF, 0xD8, 0xFF]) else "image/png"
+
+
+def _call_gemini(s: Settings, prompt: str, system: str | None, image: bytes | None):
+    parts = [prompt]
+    if image:
+        parts.append(types.Part.from_bytes(data=image, mime_type=_mime(image)))
+    client = genai.Client(api_key=s.gemini_key)
+    resp = client.models.generate_content(
+        model=s.gemini_model, contents=parts,
+        config=types.GenerateContentConfig(system_instruction=system,
+                                           response_mime_type="application/json"))
+    u = resp.usage_metadata
+    return resp.text or "", u.prompt_token_count or 0, u.candidates_token_count or 0
+
+
+def _call_claude(s: Settings, prompt: str, system: str | None, image: bytes | None):
+    content: list = [{"type": "text", "text": prompt}]
+    if image:
+        content.insert(0, {"type": "image", "source": {
+            "type": "base64", "media_type": _mime(image),
+            "data": base64.b64encode(image).decode()}})
+    client = anthropic.Anthropic(api_key=s.anthropic_key)
+    kwargs = {"system": system} if system else {}
+    resp = client.messages.create(model=s.claude_model, max_tokens=2048,
+                                  messages=[{"role": "user", "content": content}], **kwargs)
+    return resp.content[0].text, resp.usage.input_tokens, resp.usage.output_tokens
+
+
+def _parse(text: str, schema: type[T]) -> T:
+    text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip())  # models like to add fences
+    return schema.model_validate_json(text)
+
+
+def _demo(module: str, name: str, schema: type[T], s: Settings) -> T:
+    path = s.fixtures_dir / module / f"{name}.json"
+    if not path.exists():
+        raise LLMError(f"Demo mode: fixture not found: {path}")
+    try:
+        return _parse(path.read_text(encoding="utf-8"), schema)
+    except ValidationError as e:
+        raise LLMError(f"Fixture {path} does not match {schema.__name__}: {e}") from e
+
+
+def generate(module: str, name: str, schema: type[T], prompt: str, *,
+             system: str | None = None, image: bytes | None = None,
+             settings: Settings | None = None) -> T:
+    s = settings or get_settings()
+    if s.mode == "demo":
+        return _demo(module, name, schema, s)
+    if s.mode != "live":
+        raise LLMError(f"EHS_MODE must be demo or live, got {s.mode!r}")
+
+    if s.provider == "gemini":
+        key, model, env_key, env_model, placeholder, call = (
+            s.gemini_key, s.gemini_model, "GEMINI_API_KEY", "EHS_GEMINI_MODEL",
+            PLACEHOLDER_GEMINI, _call_gemini)
+    elif s.provider == "claude":
+        key, model, env_key, env_model, placeholder, call = (
+            s.anthropic_key, s.claude_model, "ANTHROPIC_API_KEY", "EHS_CLAUDE_MODEL",
+            PLACEHOLDER_CLAUDE, _call_claude)
+    else:
+        raise LLMError(f"EHS_LLM_PROVIDER must be gemini or claude, got {s.provider!r}")
+    if not key:
+        raise LLMError(f"Live mode needs {env_key} in .env")
+    if model == placeholder:
+        raise LLMError(f"Live mode needs {env_model} set to a real model name")
+
+    full = (f"{prompt}\n\nAnswer with JSON only, matching this schema:\n"
+            f"{json.dumps(schema.model_json_schema())}")
+    last_error = ""
+    for _attempt in (1, 2):  # one retry on a broken response
+        try:
+            text, t_in, t_out = call(s, full, system, image)
+        except Exception as e:  # SDK errors may echo request details: never pass them on raw
+            raise LLMError(f"{s.provider} call failed ({type(e).__name__})") from None
+        log_call(s.provider, model, t_in, t_out, path=s.log_path)
+        try:
+            return _parse(text, schema)
+        except ValidationError as e:
+            last_error = str(e)
+            full += f"\n\nYour previous answer was invalid ({e.error_count()} errors). Fix it."
+    raise LLMError(f"{module}/{name}: no valid {schema.__name__} after 2 attempts: {last_error}")

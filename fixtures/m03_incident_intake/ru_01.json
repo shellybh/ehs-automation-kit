@@ -1,0 +1,17 @@
+{
+  "_note": "DEMO FIXTURE: hand-written example response for the demo, NOT output of any model.",
+  "occurred_on": "2026-12-03",
+  "occurred_time": "09:00",
+  "location": "מחסן",
+  "description_he": "בסביבות 09:00 במחסן נפלה קופסה ממדף גבוה ופגעה בכתף עובד. חבלה קלה, העובד נשאר במשמרת.",
+  "severity": "minor",
+  "category": "struck_by_object",
+  "five_why": [
+    "עובדה מהדיווח: קופסה נפלה ממדף גבוה ופגעה בעובד.",
+    "השערה לבדיקה: הקופסה הונחה בולטת מקצה המדף או בערימה לא יציבה.",
+    "השערה לבדיקה: אין מעצור או שפה בקצה המדף.",
+    "השערה לבדיקה: אין כלל אחסון המגביל גובה ומשקל במדפים העליונים."
+  ],
+  "routed_to": "Safety Coordinator",
+  "missing_fields": []
+}

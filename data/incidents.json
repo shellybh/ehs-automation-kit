@@ -1,0 +1,515 @@
+[
+  {
+    "incident_id": "I001",
+    "occurred_on": "2026-06-04",
+    "reported_on": "2026-06-04",
+    "language": "he",
+    "description_he": "מדחס רועש ללא מגן אקוסטי; עובדים התלוננו על רעש",
+    "location": "אולם מכונות",
+    "severity": "near_miss",
+    "category": "noise_exposure",
+    "missing_fields": [],
+    "five_why": [
+      "המגן הוסר בתחזוקה",
+      "לא הוחזר",
+      "אין בדיקה לאחר תחזוקה"
+    ],
+    "routed_to": "Safety Coordinator"
+  },
+  {
+    "incident_id": "I002",
+    "occurred_on": "2026-06-07",
+    "reported_on": "2026-06-08",
+    "language": "he",
+    "description_he": "כמעט פגיעה בהולך רגל ממלגזה בצומת מעברים",
+    "location": "מעבר ראשי",
+    "severity": "near_miss",
+    "category": "near_miss_forklift",
+    "missing_fields": [],
+    "five_why": [
+      "המלגזה לא האטה",
+      "הצומת ללא מראה",
+      "אין הפרדה בין הולכי רגל לתנועת מלגזות"
+    ],
+    "routed_to": "Safety Coordinator"
+  },
+  {
+    "incident_id": "I003",
+    "occurred_on": "2026-06-12",
+    "reported_on": "2026-06-14",
+    "language": "he",
+    "description_he": "קרטון נפל ממדף גבוה ופגע בכתף עובד",
+    "location": null,
+    "severity": "serious",
+    "category": "struck_by_object",
+    "missing_fields": [
+      "location"
+    ],
+    "five_why": [
+      "המדף עמוס מדי",
+      "אין שילוט עומס",
+      "אין סקר מדפים תקופתי"
+    ],
+    "routed_to": "Safety Coordinator"
+  },
+  {
+    "incident_id": "I004",
+    "occurred_on": "2026-06-14",
+    "reported_on": "2026-06-14",
+    "language": "he",
+    "description_he": "כאבי גב אצל עובד אריזה לאחר הרמות חוזרות",
+    "location": "קו אריזה",
+    "severity": "minor",
+    "category": "ergonomic",
+    "missing_fields": [],
+    "five_why": [
+      "גובה השולחן לא מתאים",
+      "אין רוטציה בין תחנות"
+    ],
+    "routed_to": "Safety Coordinator"
+  },
+  {
+    "incident_id": "I005",
+    "occurred_on": "2026-06-19",
+    "reported_on": "2026-06-20",
+    "language": "ru",
+    "description_he": "מדחס רועש ללא מגן אקוסטי; עובדים התלוננו על רעש",
+    "location": "אולם מכונות",
+    "severity": "near_miss",
+    "category": "noise_exposure",
+    "missing_fields": [],
+    "five_why": [
+      "המגן הוסר בתחזוקה",
+      "לא הוחזר",
+      "אין בדיקה לאחר תחזוקה"
+    ],
+    "routed_to": "Safety Coordinator"
+  },
+  {
+    "incident_id": "I006",
+    "occurred_on": "2026-06-21",
+    "reported_on": "2026-06-23",
+    "language": "ru",
+    "description_he": "עובד החליק על רצפה רטובה ליד שער הטעינה",
+    "location": "מחסן",
+    "severity": "minor",
+    "category": "slip",
+    "missing_fields": [],
+    "five_why": [
+      "הרצפה הייתה רטובה",
+      "דליפה ממשטח",
+      "אין בדיקת רצפה בתחילת משמרת"
+    ],
+    "routed_to": "Line Supervisor"
+  },
+  {
+    "incident_id": "I007",
+    "occurred_on": "2026-06-27",
+    "reported_on": "2026-06-27",
+    "language": "he",
+    "description_he": "כאבי גב אצל עובד אריזה לאחר הרמות חוזרות",
+    "location": "קו אריזה",
+    "severity": "minor",
+    "category": "ergonomic",
+    "missing_fields": [],
+    "five_why": [
+      "גובה השולחן לא מתאים",
+      "אין רוטציה בין תחנות"
+    ],
+    "routed_to": "Safety Coordinator"
+  },
+  {
+    "incident_id": "I008",
+    "occurred_on": "2026-07-09",
+    "reported_on": "2026-07-10",
+    "language": "he",
+    "description_he": "ניצוץ בלוח חשמל בעת חיבור מכשיר",
+    "location": "חדר חשמל",
+    "severity": "minor",
+    "category": "electrical",
+    "missing_fields": [
+      "occurred_time"
+    ],
+    "five_why": [
+      "כבל פגום",
+      "אין בדיקה חזותית תקופתית"
+    ],
+    "routed_to": "Maintenance Technician"
+  },
+  {
+    "incident_id": "I009",
+    "occurred_on": "2026-07-10",
+    "reported_on": "2026-07-12",
+    "language": "he",
+    "description_he": "כאבי גב אצל עובד אריזה לאחר הרמות חוזרות",
+    "location": null,
+    "severity": "minor",
+    "category": "ergonomic",
+    "missing_fields": [
+      "location"
+    ],
+    "five_why": [
+      "גובה השולחן לא מתאים",
+      "אין רוטציה בין תחנות"
+    ],
+    "routed_to": "Safety Coordinator"
+  },
+  {
+    "incident_id": "I010",
+    "occurred_on": "2026-07-28",
+    "reported_on": "2026-07-28",
+    "language": "ar",
+    "description_he": "מדחס רועש ללא מגן אקוסטי; עובדים התלוננו על רעש",
+    "location": "אולם מכונות",
+    "severity": "near_miss",
+    "category": "noise_exposure",
+    "missing_fields": [
+      "occurred_time"
+    ],
+    "five_why": [
+      "המגן הוסר בתחזוקה",
+      "לא הוחזר",
+      "אין בדיקה לאחר תחזוקה"
+    ],
+    "routed_to": "Safety Coordinator"
+  },
+  {
+    "incident_id": "I011",
+    "occurred_on": "2026-08-02",
+    "reported_on": "2026-08-03",
+    "language": "he",
+    "description_he": "מגן בטיחות של מכונת חיתוך נמצא פתוח בזמן עבודה",
+    "location": "קו ייצור 3",
+    "severity": "near_miss",
+    "category": "machine_guarding",
+    "missing_fields": [],
+    "five_why": [
+      "המפעיל פתח לניקוי",
+      "חיישן נעילה עקוף",
+      "אין בקרה על עקיפות"
+    ],
+    "routed_to": "Line Supervisor"
+  },
+  {
+    "incident_id": "I012",
+    "occurred_on": "2026-08-28",
+    "reported_on": "2026-08-30",
+    "language": "he",
+    "description_he": "כאבי גב אצל עובד אריזה לאחר הרמות חוזרות",
+    "location": "קו אריזה",
+    "severity": "minor",
+    "category": "ergonomic",
+    "missing_fields": [],
+    "five_why": [
+      "גובה השולחן לא מתאים",
+      "אין רוטציה בין תחנות"
+    ],
+    "routed_to": "Safety Coordinator"
+  },
+  {
+    "incident_id": "I013",
+    "occurred_on": "2026-08-31",
+    "reported_on": "2026-08-31",
+    "language": "he",
+    "description_he": "קרטון נפל ממדף גבוה ופגע בכתף עובד",
+    "location": "מחסן",
+    "severity": "serious",
+    "category": "struck_by_object",
+    "missing_fields": [],
+    "five_why": [
+      "המדף עמוס מדי",
+      "אין שילוט עומס",
+      "אין סקר מדפים תקופתי"
+    ],
+    "routed_to": "Safety Coordinator"
+  },
+  {
+    "incident_id": "I014",
+    "occurred_on": "2026-09-01",
+    "reported_on": "2026-09-02",
+    "language": "ru",
+    "description_he": "חתך באצבע בעת החלפת להב",
+    "location": "קו ייצור 1",
+    "severity": "minor",
+    "category": "cut",
+    "missing_fields": [],
+    "five_why": [
+      "הכפפות לא הותאמו",
+      "אין נוהל החלפת להב"
+    ],
+    "routed_to": "Line Supervisor"
+  },
+  {
+    "incident_id": "I015",
+    "occurred_on": "2026-09-02",
+    "reported_on": "2026-09-04",
+    "language": "ar",
+    "description_he": "חתך באצבע בעת החלפת להב",
+    "location": null,
+    "severity": "minor",
+    "category": "cut",
+    "missing_fields": [
+      "location"
+    ],
+    "five_why": [
+      "הכפפות לא הותאמו",
+      "אין נוהל החלפת להב"
+    ],
+    "routed_to": "Line Supervisor"
+  },
+  {
+    "incident_id": "I016",
+    "occurred_on": "2026-09-04",
+    "reported_on": "2026-09-04",
+    "language": "he",
+    "description_he": "פסולת קרטון נערמה ליד לוח חשמל וזוהתה לפני אירוע",
+    "location": "מחסן",
+    "severity": "near_miss",
+    "category": "fire",
+    "missing_fields": [],
+    "five_why": [
+      "הניקיון לא בוצע",
+      "אין אחראי לאזור",
+      "אין סיור בטיחות שבועי"
+    ],
+    "routed_to": "Safety Coordinator"
+  },
+  {
+    "incident_id": "I017",
+    "occurred_on": "2026-09-20",
+    "reported_on": "2026-09-21",
+    "language": "he",
+    "description_he": "מגן בטיחות של מכונת חיתוך נמצא פתוח בזמן עבודה",
+    "location": "קו ייצור 3",
+    "severity": "near_miss",
+    "category": "machine_guarding",
+    "missing_fields": [],
+    "five_why": [
+      "המפעיל פתח לניקוי",
+      "חיישן נעילה עקוף",
+      "אין בקרה על עקיפות"
+    ],
+    "routed_to": "Line Supervisor"
+  },
+  {
+    "incident_id": "I018",
+    "occurred_on": "2026-09-22",
+    "reported_on": "2026-09-24",
+    "language": "ar",
+    "description_he": "כאבי גב אצל עובד אריזה לאחר הרמות חוזרות",
+    "location": "קו אריזה",
+    "severity": "minor",
+    "category": "ergonomic",
+    "missing_fields": [],
+    "five_why": [
+      "גובה השולחן לא מתאים",
+      "אין רוטציה בין תחנות"
+    ],
+    "routed_to": "Safety Coordinator"
+  },
+  {
+    "incident_id": "I019",
+    "occurred_on": "2026-10-01",
+    "reported_on": "2026-10-01",
+    "language": "he",
+    "description_he": "פסולת קרטון נערמה ליד לוח חשמל וזוהתה לפני אירוע",
+    "location": "מחסן",
+    "severity": "near_miss",
+    "category": "fire",
+    "missing_fields": [],
+    "five_why": [
+      "הניקיון לא בוצע",
+      "אין אחראי לאזור",
+      "אין סיור בטיחות שבועי"
+    ],
+    "routed_to": "Safety Coordinator"
+  },
+  {
+    "incident_id": "I020",
+    "occurred_on": "2026-10-07",
+    "reported_on": "2026-10-08",
+    "language": "ar",
+    "description_he": "כמעט פגיעה בהולך רגל ממלגזה בצומת מעברים",
+    "location": "מעבר ראשי",
+    "severity": "near_miss",
+    "category": "near_miss_forklift",
+    "missing_fields": [
+      "occurred_time"
+    ],
+    "five_why": [
+      "המלגזה לא האטה",
+      "הצומת ללא מראה",
+      "אין הפרדה בין הולכי רגל לתנועת מלגזות"
+    ],
+    "routed_to": "Safety Coordinator"
+  },
+  {
+    "incident_id": "I021",
+    "occurred_on": "2026-10-20",
+    "reported_on": "2026-10-22",
+    "language": "ru",
+    "description_he": "עובד איבד שיווי משקל על סולם בעת החלפת נורה",
+    "location": "קו ייצור 2",
+    "severity": "serious",
+    "category": "fall_from_height",
+    "missing_fields": [],
+    "five_why": [
+      "הסולם לא יציב",
+      "אין נקודת עיגון",
+      "העבודה לא תוכננה כעבודה בגובה"
+    ],
+    "routed_to": "Maintenance Technician"
+  },
+  {
+    "incident_id": "I022",
+    "occurred_on": "2026-10-21",
+    "reported_on": "2026-10-21",
+    "language": "ru",
+    "description_he": "קרטון נפל ממדף גבוה ופגע בכתף עובד",
+    "location": "מחסן",
+    "severity": "serious",
+    "category": "struck_by_object",
+    "missing_fields": [],
+    "five_why": [
+      "המדף עמוס מדי",
+      "אין שילוט עומס",
+      "אין סקר מדפים תקופתי"
+    ],
+    "routed_to": "Safety Coordinator"
+  },
+  {
+    "incident_id": "I023",
+    "occurred_on": "2026-11-01",
+    "reported_on": "2026-11-02",
+    "language": "he",
+    "description_he": "עובד איבד שיווי משקל על סולם בעת החלפת נורה",
+    "location": "קו ייצור 2",
+    "severity": "serious",
+    "category": "fall_from_height",
+    "missing_fields": [],
+    "five_why": [
+      "הסולם לא יציב",
+      "אין נקודת עיגון",
+      "העבודה לא תוכננה כעבודה בגובה"
+    ],
+    "routed_to": "Maintenance Technician"
+  },
+  {
+    "incident_id": "I024",
+    "occurred_on": "2026-11-12",
+    "reported_on": "2026-11-14",
+    "language": "he",
+    "description_he": "ניצוץ בלוח חשמל בעת חיבור מכשיר",
+    "location": "חדר חשמל",
+    "severity": "minor",
+    "category": "electrical",
+    "missing_fields": [],
+    "five_why": [
+      "כבל פגום",
+      "אין בדיקה חזותית תקופתית"
+    ],
+    "routed_to": "Maintenance Technician"
+  },
+  {
+    "incident_id": "I025",
+    "occurred_on": "2026-11-13",
+    "reported_on": "2026-11-13",
+    "language": "he",
+    "description_he": "עובד איבד שיווי משקל על סולם בעת החלפת נורה",
+    "location": "קו ייצור 2",
+    "severity": "serious",
+    "category": "fall_from_height",
+    "missing_fields": [],
+    "five_why": [
+      "הסולם לא יציב",
+      "אין נקודת עיגון",
+      "העבודה לא תוכננה כעבודה בגובה"
+    ],
+    "routed_to": "Maintenance Technician"
+  },
+  {
+    "incident_id": "I026",
+    "occurred_on": "2026-11-20",
+    "reported_on": "2026-11-21",
+    "language": "ar",
+    "description_he": "מגן בטיחות של מכונת חיתוך נמצא פתוח בזמן עבודה",
+    "location": "קו ייצור 3",
+    "severity": "near_miss",
+    "category": "machine_guarding",
+    "missing_fields": [],
+    "five_why": [
+      "המפעיל פתח לניקוי",
+      "חיישן נעילה עקוף",
+      "אין בקרה על עקיפות"
+    ],
+    "routed_to": "Line Supervisor"
+  },
+  {
+    "incident_id": "I027",
+    "occurred_on": "2026-11-23",
+    "reported_on": "2026-11-25",
+    "language": "he",
+    "description_he": "כאבי גב אצל עובד אריזה לאחר הרמות חוזרות",
+    "location": "קו אריזה",
+    "severity": "minor",
+    "category": "ergonomic",
+    "missing_fields": [],
+    "five_why": [
+      "גובה השולחן לא מתאים",
+      "אין רוטציה בין תחנות"
+    ],
+    "routed_to": "Safety Coordinator"
+  },
+  {
+    "incident_id": "I028",
+    "occurred_on": "2026-11-24",
+    "reported_on": "2026-11-24",
+    "language": "he",
+    "description_he": "עובד איבד שיווי משקל על סולם בעת החלפת נורה",
+    "location": null,
+    "severity": "serious",
+    "category": "fall_from_height",
+    "missing_fields": [
+      "location"
+    ],
+    "five_why": [
+      "הסולם לא יציב",
+      "אין נקודת עיגון",
+      "העבודה לא תוכננה כעבודה בגובה"
+    ],
+    "routed_to": "Maintenance Technician"
+  },
+  {
+    "incident_id": "I029",
+    "occurred_on": "2026-11-24",
+    "reported_on": "2026-11-25",
+    "language": "he",
+    "description_he": "חתך באצבע בעת החלפת להב",
+    "location": "קו ייצור 1",
+    "severity": "minor",
+    "category": "cut",
+    "missing_fields": [],
+    "five_why": [
+      "הכפפות לא הותאמו",
+      "אין נוהל החלפת להב"
+    ],
+    "routed_to": "Line Supervisor"
+  },
+  {
+    "incident_id": "I030",
+    "occurred_on": "2026-11-30",
+    "reported_on": "2026-11-30",
+    "language": "ar",
+    "description_he": "מדחס רועש ללא מגן אקוסטי; עובדים התלוננו על רעש",
+    "location": "אולם מכונות",
+    "severity": "near_miss",
+    "category": "noise_exposure",
+    "missing_fields": [],
+    "five_why": [
+      "המגן הוסר בתחזוקה",
+      "לא הוחזר",
+      "אין בדיקה לאחר תחזוקה"
+    ],
+    "routed_to": "Safety Coordinator"
+  }
+]

@@ -1,0 +1,2 @@
+# Keep LF everywhere so generated data/ matches the generator byte for byte
+* text=auto eol=lf

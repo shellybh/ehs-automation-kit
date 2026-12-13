@@ -1,0 +1,65 @@
+{
+  "img01.jpg": {
+    "approved": true,
+    "synthetic": false,
+    "expected_hazards": [
+      "poor housekeeping: stored materials and debris next to a machine enclosure"
+    ]
+  },
+  "img02.jpg": {
+    "approved": true,
+    "synthetic": true,
+    "expected_hazards": [
+      "damaged floor (pothole/crack) in a forklift lane: tip-over or load loss",
+      "oil stain on the floor: slip"
+    ]
+  },
+  "img03.jpg": {
+    "approved": true,
+    "synthetic": true,
+    "expected_hazards": [
+      "no eye protection while grinding",
+      "no high-visibility vest near forklift traffic",
+      "forklift and pedestrians without separation",
+      "metal bars on the floor: trip"
+    ]
+  },
+  "img04.jpg": {
+    "approved": true,
+    "synthetic": false,
+    "expected_hazards": [
+      "obstruction in a doorway/egress route: trip"
+    ]
+  },
+  "img05.jpg": {
+    "approved": true,
+    "synthetic": true,
+    "expected_hazards": [
+      "forklift driven without seatbelt",
+      "mobile phone use while driving a forklift"
+    ]
+  },
+  "img06.jpg": {
+    "approved": true,
+    "synthetic": true,
+    "expected_hazards": [
+      "water leaking onto an electrical cabinet: electric shock/short circuit",
+      "puddle in front of the cabinet: slip"
+    ]
+  },
+  "img07.jpg": {
+    "approved": true,
+    "synthetic": true,
+    "expected_hazards": [
+      "damaged cable with exposed conductors: electric shock",
+      "improvised tape repair of a power cable"
+    ]
+  },
+  "img08.jpg": {
+    "approved": true,
+    "synthetic": false,
+    "expected_hazards": [
+      "fire extinguisher in poor condition / not inspected"
+    ]
+  }
+}

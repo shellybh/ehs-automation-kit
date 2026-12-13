@@ -1,0 +1,117 @@
+{
+ "verified_by_owner": true,
+ "note": "Labels verified by the owner (safety officer) on 2026-12-08. null = not enough information to classify.",
+ "actions": [
+  {
+   "id": "E01",
+   "text": "לספק אטמי אוזניים לעובדי אולם המכבשים",
+   "label": "ppe"
+  },
+  {
+   "id": "E02",
+   "text": "לבטל את העבודה בגובה על ידי העברת לוח הבקרה לגובה הרצפה",
+   "label": "elimination"
+  },
+  {
+   "id": "E03",
+   "text": "להתקין מגן קבוע סביב רצועת ההנעה",
+   "label": "engineering"
+  },
+  {
+   "id": "E04",
+   "text": "להחליף ממס דליק בחומר ניקוי על בסיס מים",
+   "label": "substitution"
+  },
+  {
+   "id": "E05",
+   "text": "להדריך את צוות המשמרת על נוהל נעילה ותיוג",
+   "label": "administrative"
+  },
+  {
+   "id": "E06",
+   "text": "להפסיק את החיתוך הידני במפעל ולהזמין את החומר חתוך מראש מהספק",
+   "label": "elimination"
+  },
+  {
+   "id": "E07",
+   "text": "לתלות שלט אזהרה על רצפה רטובה",
+   "label": "administrative"
+  },
+  {
+   "id": "E08",
+   "text": "להתקין יניקה מקומית בעמדת הריתוך",
+   "label": "engineering"
+  },
+  {
+   "id": "E09",
+   "text": "לחלק משקפי מגן לעובדי ההשחזה",
+   "label": "ppe"
+  },
+  {
+   "id": "E10",
+   "text": "להחליף את מלגזת הדיזל במבנה הסגור במלגזה חשמלית",
+   "label": "substitution"
+  },
+  {
+   "id": "E11",
+   "text": "לפרק ולהוציא מהמפעל את המכונה הישנה שאינה בשימוש",
+   "label": "elimination"
+  },
+  {
+   "id": "E12",
+   "text": "להוסיף מתג נעילה שעוצר את המכונה בפתיחת הדלת",
+   "label": "engineering"
+  },
+  {
+   "id": "E13",
+   "text": "לקבוע בדיקה שבועית של מטפי הכיבוי",
+   "label": "administrative"
+  },
+  {
+   "id": "E14",
+   "text": "לחייב נעלי בטיחות באזור הפריקה",
+   "label": "ppe"
+  },
+  {
+   "id": "E15",
+   "text": "לבטל את אחסון המשטחים בגובה ולפרק את המדף העליון",
+   "label": "elimination"
+  },
+  {
+   "id": "E16",
+   "text": "להחליף צבע על בסיס ממס בצבע על בסיס מים",
+   "label": "substitution"
+  },
+  {
+   "id": "E17",
+   "text": "להתקין מעקה קבוע בקצה המשטח העליון",
+   "label": "engineering"
+  },
+  {
+   "id": "E18",
+   "text": "להגביל את משך העבודה ליד הקומפרסור לשעתיים במשמרת",
+   "label": "administrative"
+  },
+  {
+   "id": "E19",
+   "text": "לספק רתמה לעבודה על גג המחסן",
+   "label": "ppe"
+  },
+  {
+   "id": "E20",
+   "text": "להחליף סכיני חיתוך פתוחות בסכיני בטיחות עם להב נסוג אוטומטית",
+   "label": "substitution",
+   "note": "could also be read as engineering"
+  },
+  {
+   "id": "E21",
+   "text": "לטפל בנושא",
+   "label": null
+  },
+  {
+   "id": "E22",
+   "text": "לשפר את המצב בקו 2",
+   "label": null
+  }
+ ]
+}

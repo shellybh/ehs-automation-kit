@@ -1,0 +1,17 @@
+{
+  "_note": "DEMO FIXTURE: hand-written example response for the demo, NOT output of any model.",
+  "occurred_on": "2026-11-30",
+  "occurred_time": "14:00",
+  "location": "מחלקת התחזוקה",
+  "description_he": "בשעה 14:00 במחלקת התחזוקה ניצוץ ממכשיר ריתוך הצית פיסת בד. השריפה כובתה במטף כיבוי ידני. איש לא נפגע.",
+  "severity": "near_miss",
+  "category": "fire",
+  "five_why": [
+    "עובדה מהדיווח: ניצוץ מריתוך הצית פיסת בד.",
+    "השערה לבדיקה: חומר דליק לא פונה מאזור הריתוך לפני תחילת העבודה.",
+    "השערה לבדיקה: לא הוצב מסך או כיסוי חסין אש.",
+    "השערה לבדיקה: לא נדרש אישור עבודה חמה לריתוך במחלקה."
+  ],
+  "routed_to": "Safety Coordinator",
+  "missing_fields": []
+}

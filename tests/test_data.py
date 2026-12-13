@@ -1,0 +1,66 @@
+import subprocess
+import sys
+from pathlib import Path
+
+from common import data
+from common.schemas import CorrectiveAction, Employee, Exposure, Incident, Role
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_counts():
+    assert len(data.load_roles()) == 7
+    assert 38 <= len(data.load_employees()) <= 42
+    assert len(data.load_incidents()) == 30
+    assert len(data.load_corrective_actions()) == 25
+    assert data.load_exposures()
+
+
+def test_types_and_references():
+    roles = {r.role_id for r in data.load_roles()}
+    emps = data.load_employees()
+    ids = {e.employee_id for e in emps}
+    assert all(isinstance(e, Employee) and e.role_id in roles for e in emps)
+    assert all(isinstance(r, Role) for r in data.load_roles())
+    assert all(isinstance(x, Exposure) and x.employee_id in ids for x in data.load_exposures())
+    assert all(isinstance(i, Incident) for i in data.load_incidents())
+    acts = data.load_corrective_actions()
+    assert all(isinstance(a, CorrectiveAction) for a in acts)
+    assert {a.source for a in acts} <= {"incident", "finding", "manual"}
+
+
+def test_incidents_have_report_date_not_before_event():
+    assert all(i.reported_on >= i.occurred_on for i in data.load_incidents())
+
+
+def test_incident_routing_uses_real_role_names():
+    roles = {r.name for r in data.load_roles()}
+    assert {i.routed_to for i in data.load_incidents()} <= roles
+
+
+def test_incident_missing_time_uses_the_m03_field_name():
+    flags = {f for i in data.load_incidents() for f in i.missing_fields}
+    assert "occurred_time" in flags and flags <= {"location", "occurred_time"}
+
+
+def test_struck_by_object_goes_to_safety_coordinator():
+    routed = {i.routed_to for i in data.load_incidents() if i.category == "struck_by_object"}
+    assert routed == {"Safety Coordinator"}
+
+
+def test_warehouse_manager_role_exists_with_no_employees():
+    role = next(r for r in data.load_roles() if r.role_id == "R7")
+    assert (role.name, role.name_he) == ("Warehouse Manager", "מנהל מחסן")
+    assert not [e for e in data.load_employees() if e.role_id == "R7"]
+
+
+def test_generator_is_reproducible(tmp_path):
+    snapshots = []
+    for _ in range(2):
+        subprocess.run([sys.executable, str(ROOT / "scripts" / "generate_data.py"),
+                        "--out", str(tmp_path)], check=True)
+        snapshots.append({p.name: p.read_bytes() for p in tmp_path.iterdir()})
+    assert snapshots[0] == snapshots[1]
+    committed = {p.name: p.read_bytes() for p in (ROOT / "data").iterdir()
+                 if p.suffix in {".csv", ".json"}}
+    assert committed == snapshots[0]

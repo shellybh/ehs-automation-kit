@@ -1,0 +1,20 @@
+{
+  "_note": "DEMO FIXTURE: hand-written example response for the demo, NOT output of any model.",
+  "occurred_on": "2026-12-02",
+  "occurred_time": null,
+  "location": null,
+  "description_he": "עובד נחתך קלות באצבע מפח חד בזמן ניקוי מכונה. קיבל עזרה ראשונה ממנהל הקו וחזר לעבודה.",
+  "severity": "minor",
+  "category": "cut",
+  "five_why": [
+    "עובדה מהדיווח: העובד נחתך מפח חד בזמן ניקוי מכונה.",
+    "השערה לבדיקה: קצה הפח לא שויף ולא כוסה.",
+    "השערה לבדיקה: לא סופקו או לא נלבשו כפפות עמידות לחתך.",
+    "השערה לבדיקה: נוהל הניקוי לא מתייחס לקצוות חדים."
+  ],
+  "routed_to": "Line Supervisor",
+  "missing_fields": [
+    "location",
+    "occurred_time"
+  ]
+}

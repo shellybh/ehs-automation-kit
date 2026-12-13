@@ -1,0 +1,180 @@
+{
+ "items": [
+  {
+   "id": "E01",
+   "control_class": "ppe",
+   "rationale": "Hand-written demo answer.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": null
+  },
+  {
+   "id": "E02",
+   "control_class": "elimination",
+   "rationale": "Hand-written demo answer.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": null
+  },
+  {
+   "id": "E03",
+   "control_class": "engineering",
+   "rationale": "Hand-written demo answer.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": null
+  },
+  {
+   "id": "E04",
+   "control_class": "substitution",
+   "rationale": "Hand-written demo answer.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": null
+  },
+  {
+   "id": "E05",
+   "control_class": "administrative",
+   "rationale": "Hand-written demo answer.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": null
+  },
+  {
+   "id": "E06",
+   "control_class": "elimination",
+   "rationale": "Hand-written demo answer.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": null
+  },
+  {
+   "id": "E07",
+   "control_class": "administrative",
+   "rationale": "Hand-written demo answer.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": null
+  },
+  {
+   "id": "E08",
+   "control_class": "engineering",
+   "rationale": "Hand-written demo answer.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": null
+  },
+  {
+   "id": "E09",
+   "control_class": "ppe",
+   "rationale": "Hand-written demo answer.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": null
+  },
+  {
+   "id": "E10",
+   "control_class": "engineering",
+   "rationale": "Hand-written demo answer.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": null
+  },
+  {
+   "id": "E11",
+   "control_class": "elimination",
+   "rationale": "Hand-written demo answer.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": null
+  },
+  {
+   "id": "E12",
+   "control_class": "engineering",
+   "rationale": "Hand-written demo answer.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": null
+  },
+  {
+   "id": "E13",
+   "control_class": "administrative",
+   "rationale": "Hand-written demo answer.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": null
+  },
+  {
+   "id": "E14",
+   "control_class": "ppe",
+   "rationale": "Hand-written demo answer.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": null
+  },
+  {
+   "id": "E15",
+   "control_class": "engineering",
+   "rationale": "Hand-written demo answer.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": null
+  },
+  {
+   "id": "E16",
+   "control_class": "substitution",
+   "rationale": "Hand-written demo answer.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": null
+  },
+  {
+   "id": "E17",
+   "control_class": "engineering",
+   "rationale": "Hand-written demo answer.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": null
+  },
+  {
+   "id": "E18",
+   "control_class": "administrative",
+   "rationale": "Hand-written demo answer.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": null
+  },
+  {
+   "id": "E19",
+   "control_class": "ppe",
+   "rationale": "Hand-written demo answer.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": null
+  },
+  {
+   "id": "E20",
+   "control_class": "engineering",
+   "rationale": "Hand-written demo answer.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": null
+  },
+  {
+   "id": "E21",
+   "control_class": null,
+   "rationale": "Hand-written demo answer.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": "Which hazard, and what will be done."
+  },
+  {
+   "id": "E22",
+   "control_class": null,
+   "rationale": "Hand-written demo answer.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": "Which hazard, and what will be done."
+  }
+ ]
+}

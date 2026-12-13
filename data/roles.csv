@@ -1,0 +1,8 @@
+role_id,name,name_he
+R1,Machine Operator,מפעיל מכונה
+R2,Diesel Forklift Driver,נהג מלגזת דיזל
+R3,Maintenance Technician,טכנאי תחזוקה
+R4,Warehouse Worker (electric forklift),עובד מחסן (מלגזה חשמלית)
+R5,Line Supervisor,מנהל קו
+R6,Safety Coordinator,אחראי בטיחות
+R7,Warehouse Manager,מנהל מחסן

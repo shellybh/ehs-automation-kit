@@ -1,0 +1,16 @@
+{
+  "_note": "DEMO FIXTURE: hand-written example response for the demo, NOT output of any model.",
+  "hazards": [
+    {
+      "hazard": "Power cable with damaged insulation and exposed copper conductors: electric shock",
+      "risk_level": "high",
+      "suggested_action": "Remove the cable from service and replace it"
+    },
+    {
+      "hazard": "Cable apparently repaired with adhesive tape",
+      "risk_level": "high",
+      "suggested_action": "Replace repaired cable with a certified one; no improvised repairs"
+    }
+  ],
+  "unclear": []
+}

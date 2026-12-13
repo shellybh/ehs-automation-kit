@@ -1,0 +1,38 @@
+name: m05 monthly toolbox talk
+
+# Writes the toolbox talk for one month (demo data, nothing is sent). No secrets needed.
+on:
+  schedule:
+    - cron: "0 6 1 * *"  # 1st of each month, 06:00 UTC: talk for the previous month
+  workflow_dispatch:
+    inputs:
+      month:
+        description: "YYYY-MM by event date (empty = previous month)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  talk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Write the toolbox talk
+        env:
+          # the input goes through an env var, not into the script text (no script injection)
+          MONTH_INPUT: ${{ inputs.month }}
+        run: |
+          MONTH="$MONTH_INPUT"
+          if [ -z "$MONTH" ]; then MONTH=$(date -u -d "$(date -u +%Y-%m-01) -1 day" +%Y-%m); fi
+          uv run python -m modules.m05_toolbox_talk.talk --month "$MONTH" --out reports/m05
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m05-toolbox-talk
+          path: reports/m05

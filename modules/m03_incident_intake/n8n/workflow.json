@@ -1,0 +1,56 @@
+{
+  "name": "EHS m03 incident intake",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ehs-incident-intake",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a1c0e5d2-0001-4a6b-9f10-000000000001",
+      "name": "Incident webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "a1c0e5d2-0001-4a6b-9f10-0000000000a1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8765/incident",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.body.text, reported_on: $json.body.reported_on, occurred_on: $json.body.occurred_on, employee_id: $json.body.employee_id }) }}",
+        "options": { "response": { "response": { "fullResponse": true, "neverError": true } } }
+      },
+      "id": "a1c0e5d2-0002-4a6b-9f10-000000000002",
+      "name": "Extract incident (m03 endpoint)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 0]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body) }}",
+        "options": { "responseCode": "={{ $json.statusCode }}" }
+      },
+      "id": "a1c0e5d2-0003-4a6b-9f10-000000000003",
+      "name": "Respond with incident",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [520, 0]
+    }
+  ],
+  "connections": {
+    "Incident webhook": {
+      "main": [[{ "node": "Extract incident (m03 endpoint)", "type": "main", "index": 0 }]]
+    },
+    "Extract incident (m03 endpoint)": {
+      "main": [[{ "node": "Respond with incident", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "active": false
+}

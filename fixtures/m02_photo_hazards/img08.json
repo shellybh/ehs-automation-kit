@@ -1,0 +1,11 @@
+{
+  "_note": "DEMO FIXTURE: hand-written example response for the demo, NOT output of any model.",
+  "hazards": [
+    {
+      "hazard": "Old rusted wheeled fire extinguisher, condition and inspection status unclear",
+      "risk_level": "medium",
+      "suggested_action": "Check inspection tag and pressure; replace or service if overdue"
+    }
+  ],
+  "unclear": []
+}

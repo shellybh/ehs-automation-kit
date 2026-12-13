@@ -1,0 +1,191 @@
+"""Free text (he/ar/ru) -> Incident via the shared LLM layer (common/llm.py).
+
+Rule: a field the report does not state is flagged in missing_fields and left empty,
+never guessed. The flagging is enforced in Python, not left to the model.
+"""
+import hashlib
+import re
+from dataclasses import dataclass
+from datetime import date
+
+from pydantic import BaseModel, Field, field_validator
+
+from common import llm
+from common.config import Settings, get_settings
+from common.data import load_employees, load_roles
+from common.schemas import Incident, Severity
+
+MODULE = "m03_incident_intake"
+CATEGORIES = ("noise_exposure", "near_miss_forklift", "struck_by_object", "electrical",
+              "machine_guarding", "ergonomic", "fire", "slip", "fall_from_height", "cut")
+# canonical flag names for the fields the form always needs
+REQUIRED = ("occurred_on", "occurred_time", "location")
+FACT, HYPOTHESIS = "עובדה מהדיווח:", "השערה לבדיקה:"
+# name parts that are also everyday Hebrew words: matched only as part of the full name
+AMBIGUOUS_NAME_PARTS = {"שמש", "מרום", "פאר", "בשיר", "מלכה", "דגן"}
+
+SYSTEM = ("You assist an occupational safety officer. You turn a worker's incident or near-miss "
+          "report into a structured form in Hebrew. Use only what the report says. Never invent "
+          "or guess a date, time, place, injury or cause that is not stated.")
+
+
+class NameInOutputError(ValueError):
+    """An employee name from data/employees.csv appeared in the model output."""
+
+
+class IncidentDraft(BaseModel):
+    """What the model returns. Dates and places may be null: null means 'not in the report'."""
+    occurred_on: date | None = None
+    occurred_time: str | None = None
+    location: str | None = None  # Hebrew
+    description_he: str
+    severity: Severity
+    category: str
+    five_why: list[str] = Field(default_factory=list)
+    routed_to: str
+    missing_fields: list[str] = Field(default_factory=list)
+
+    @field_validator("routed_to")
+    @classmethod
+    def _known_role(cls, v: str) -> str:
+        roles = [r.name for r in load_roles()]
+        if v not in roles:
+            raise ValueError(f"routed_to must be one of {roles}")
+        return v
+
+    @field_validator("five_why")
+    @classmethod
+    def _marked(cls, v: list[str]) -> list[str]:
+        if not all(w.startswith((FACT, HYPOTHESIS)) for w in v):
+            raise ValueError(f"every five_why step must start with '{FACT}' or '{HYPOTHESIS}'")
+        return v
+
+
+def _strings(value):
+    """Every string in a dumped model, list items included."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, (list, dict)):
+        for item in value.values() if isinstance(value, dict) else value:
+            yield from _strings(item)
+
+
+def names_in(text: str) -> list[str]:
+    """Employee names (full, or a distinctive first/last part) found as whole words in text.
+    Hebrew spelling only: see the README for what this does not catch."""
+    terms = set()
+    for e in load_employees():
+        terms.add(e.name)
+        terms.update(part for part in re.split(r"[\s-]+", e.name)
+                     if len(part) >= 3 and part not in AMBIGUOUS_NAME_PARTS)
+    # optional Hebrew prefix letters "and" / "to": "ולדני"
+    return sorted(t for t in terms if re.search(rf"(?<!\w)ו?ל?{re.escape(t)}(?!\w)", text))
+
+
+@dataclass(frozen=True)
+class IncompleteReport:
+    """No event date: nothing is created until the reporter supplies one."""
+    fields: dict  # Incident fields except occurred_on
+    missing_fields: list[str]
+    text_digest_source: str
+    reason: str = "event_date_missing"
+    message: str = ("Incomplete: the event date is missing from the report. "
+                    "Ask the reporter for the date the event happened.")
+
+    def complete(self, occurred_on: date) -> Incident:
+        if not isinstance(occurred_on, date):
+            raise ValueError("occurred_on (the event date) is required")
+        if occurred_on > date.today():
+            raise ValueError(f"The event date {occurred_on} is in the future. Check the event date.")
+        reported = self.fields["reported_on"]
+        if occurred_on > reported:
+            raise ValueError(f"The event date {occurred_on} is later than the report date "
+                             f"{reported}. Check the event date.")
+        flags = [f for f in self.missing_fields if f != "occurred_on"]
+        return _incident(self.text_digest_source, occurred_on, flags, self.fields)
+
+
+def _incident(text: str, occurred_on: date, missing: list[str], fields: dict) -> Incident:
+    digest = hashlib.sha256(f"{occurred_on}|{text}".encode("utf-8")).hexdigest()[:8]
+    return Incident(incident_id=f"M03-{digest}", occurred_on=occurred_on, missing_fields=missing,
+                    **fields)
+
+
+def detect_language(text: str) -> str:
+    counts = {"he": len(re.findall(r"[\u0590-\u05ff]", text)),
+              "ar": len(re.findall(r"[\u0600-\u06ff]", text)),
+              "ru": len(re.findall(r"[\u0400-\u04ff]", text))}
+    lang, n = max(counts.items(), key=lambda kv: kv[1])
+    if n == 0:
+        raise ValueError("Could not detect language: expected Hebrew, Arabic or Russian text")
+    return lang
+
+
+def build_prompt(text: str, language: str) -> str:
+    roles = ", ".join(r.name for r in load_roles())
+    return (
+        f"Worker report (language: {language}):\n<<<\n{text}\n>>>\n\n"
+        "Fill the incident form in Hebrew.\n"
+        "- occurred_on (YYYY-MM-DD), occurred_time (HH:MM) and location: ONLY if the report states "
+        "them; otherwise null and list the field name in missing_fields. Do not guess, do not infer "
+        "from context, do not use today's date.\n"
+        "- missing_fields: use exactly these names when absent: occurred_on, occurred_time, location. "
+        "You may add other important missing facts (for example injured_body_part).\n"
+        "- description_he: short factual Hebrew summary of what the report says, nothing added. Include "
+        "the time of day, only if the report states it.\n"
+        f"- severity: near_miss, minor, serious or critical. category: one of {', '.join(CATEGORIES)}.\n"
+        "- five_why: a draft 5-Why chain in Hebrew, one cause per step. Start every step with exactly "
+        f"one of two markers. '{FACT}' only for something the report states. '{HYPOTHESIS}' for a "
+        "plausible root cause that you propose, suited to this incident, for the officer to verify. "
+        "Propose such hypotheses where the report gives no cause. Never present a hypothesis as a "
+        "fact, and never move a hypothesis into any other field.\n"
+        f"- routed_to: the best role to handle it, exactly one of: {roles}.\n"
+        "- Do not include any person's name.")
+
+
+def _fixture_name(text: str) -> str | None:
+    for p in sorted((get_settings(load_env=False).fixtures_dir / MODULE / "inputs").glob("*.txt")):
+        if p.read_text(encoding="utf-8").strip() == text.strip():
+            return p.stem
+    return None
+
+
+def extract_incident(text: str, *, name: str | None = None, language: str | None = None,
+                     reported_on: date | None = None, occurred_on: date | None = None,
+                     settings: Settings | None = None) -> Incident | IncompleteReport:
+    """Return a validated Incident, or IncompleteReport when no event date is known.
+
+    occurred_on: event date supplied by the reporter (overrides what the model read).
+    reported_on: date the form is filled (default today); never used as the event date.
+    Demo mode: fixtures/m03_incident_intake/<name>.json, where name defaults to the sample whose
+    text matches. Raises llm.LLMError (bad output / no fixture) or NameInOutputError."""
+    if reported_on and reported_on > date.today():
+        raise ValueError(f"The report date {reported_on} is in the future. Check the report date.")
+    s = settings or get_settings()
+    language = language or detect_language(text)
+    name = name or _fixture_name(text) or "no-matching-sample"
+    draft = llm.generate(MODULE, name, IncidentDraft, build_prompt(text, language),
+                         system=SYSTEM, settings=s)
+    # each string raw: in dumped JSON a newline is a backslash and "n", which glues "n" to a name
+    if any(names_in(v) for v in _strings(draft.model_dump())):
+        raise NameInOutputError("The draft contains an employee name and was discarded. "
+                                "Remove names from the report text and try again.")
+
+    flagged = [f.strip() for f in draft.missing_fields if f.strip()]
+    values = {"occurred_on": draft.occurred_on, "occurred_time": draft.occurred_time,
+              "location": (draft.location or "").strip() or None}
+    for field in REQUIRED:
+        if values[field] is None or field in flagged:
+            values[field] = None  # the model said "missing": trust that over any value it filled in
+            if field not in flagged:
+                flagged.append(field)
+    flagged = list(dict.fromkeys(flagged))
+
+    pending = IncompleteReport(
+        fields=dict(reported_on=reported_on or date.today(), language=language,
+                    description_he=draft.description_he, location=values["location"],
+                    severity=draft.severity, category=draft.category, five_why=draft.five_why,
+                    routed_to=draft.routed_to),
+        missing_fields=flagged, text_digest_source=text.strip())
+    event_date = occurred_on or values["occurred_on"]
+    return pending.complete(event_date) if event_date else pending

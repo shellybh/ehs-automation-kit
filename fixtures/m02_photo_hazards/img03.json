@@ -1,0 +1,21 @@
+{
+  "_note": "DEMO FIXTURE: hand-written example response for the demo, NOT output of any model.",
+  "hazards": [
+    {
+      "hazard": "Worker grinding without eye protection",
+      "risk_level": "high",
+      "suggested_action": "Require safety glasses or a face shield for all grinding; supervise"
+    },
+    {
+      "hazard": "Worker without high-visibility vest near forklift traffic",
+      "risk_level": "high",
+      "suggested_action": "Enforce hi-vis clothing in forklift areas"
+    },
+    {
+      "hazard": "Forklift and pedestrians share the same area without separation",
+      "risk_level": "critical",
+      "suggested_action": "Separate pedestrian and forklift routes with physical barriers"
+    }
+  ],
+  "unclear": []
+}

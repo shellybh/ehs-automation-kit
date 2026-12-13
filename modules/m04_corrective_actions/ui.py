@@ -1,0 +1,110 @@
+"""Streamlit tab: overdue escalation (plain Python) and hierarchy-of-controls check (LLM)."""
+from datetime import date
+
+import pandas as pd
+import streamlit as st
+
+from app import labels as L
+from app import ui_kit
+from app.labels import bi
+from app.table_filter import filter_frame
+from app.table_labels import relabel
+from common import llm
+from common.config import get_settings
+from modules.m02_photo_hazards.ui import render_approval as render_photo_approval
+from modules.m03_incident_intake.ui import render_approval as render_incident_approval
+from modules.m04_corrective_actions.actions import load_actions
+from modules.m04_corrective_actions.classify import classify
+from modules.m04_corrective_actions.escalation import escalate
+
+TITLE = L.CORRECTIVE
+OVERDUE_LABELS = {"level": bi("Level", "רמה"), "escalate to": bi("Escalate to", "מועבר אל"),
+                  "owner": bi("Owner", "אחראי")}
+CLASS_LABELS = {"status": bi("Status", "סטטוס"), "class": bi("Control class", "סוג בקרה")}
+# Display only: the rules keep the raw codes; the tables show readable bilingual names.
+VALUE_LABELS = {
+    "escalate to": {"plant management": bi("Plant management", "הנהלת המפעל"),
+                    "safety officer": bi("Safety officer", "ממונה בטיחות"),
+                    "action owner": bi("Action owner", "אחראי הפעולה")},
+    "status": {"open": bi("Open", "פתוחה"), "closed": bi("Closed", "סגורה")},
+    "class": {"elimination": bi("Elimination", "ביטול הסכנה"),
+              "substitution": bi("Substitution", "החלפה"),
+              "engineering": bi("Engineering control", "בקרה הנדסית"),
+              "administrative": bi("Administrative control", "בקרה ארגונית"),
+              "ppe": bi("PPE", "ציוד מגן אישי"),
+              "not classified": bi("Not classified", "לא סווג")},
+}
+COLUMN_CONFIG = {
+    "id": bi("ID", "מזהה"), "level": bi("Level", "רמה"),
+    "escalate to": bi("Escalate to", "מועבר אל"), "days overdue": bi("Days overdue", "ימי איחור"),
+    "owner": bi("Owner", "אחראי"), "action": bi("Action", "פעולה"),
+    "status": bi("Status", "סטטוס"), "class": bi("Control class", "סוג בקרה"),
+    "stronger suggestion": bi("Stronger suggestion", "הצעה חזקה יותר"),
+    "why": bi("Why", "הנימוק"),
+}
+ROLE = "manager"
+KEY = "m04_classified"
+DEMO_DATE = date(2026, 11, 30)  # the demo data is frozen at this date
+
+
+def render() -> None:
+    s = get_settings()
+    ui_kit.title(L.NAME_CORRECTIVE,
+                 "Approval of incidents and photo findings, automatic detection of overdue actions, and fast "
+                 "AI classification of each control by the hierarchy of controls",
+                 "אישור אירועים וממצאים מתמונות, זיהוי אוטומטי של פעולות באיחור, וסיווג מהיר בעזרת AI "
+                 "של כל בקרה לפי מדרג הבקרות")
+    ui_kit.process_strip(ui_kit.CORRECTIVE)
+    st.info("Support tool: the classification and suggestion are drafts; the safety officer decides.")
+    # Approvals first: what is approved here joins the action list below.
+    render_incident_approval()
+    render_photo_approval()
+    ui_kit.subtitle("All corrective actions", "כל הפעולות המתקנות")
+    try:
+        actions = load_actions()
+    except ValueError as e:
+        st.error(str(e))
+        return
+
+    with ui_kit.section("input", "Report date", "תאריך הדוח", "m04_date"):
+        today = st.date_input("Report date", value=DEMO_DATE if s.mode == "demo" else date.today(),
+                              key="m04_today")
+    overdue = escalate(actions, today)
+    with ui_kit.section("result", "Overdue actions", "פעולות באיחור", "m04_overdue"):
+        st.caption("Plain Python, no AI.")
+        if overdue:
+            table = pd.DataFrame([{"id": e.action.action_id, "level": e.level,
+                                   "escalate to": e.escalate_to, "days overdue": e.days_overdue,
+                                   "owner": e.action.owner, "action": e.action.text}
+                                  for e in overdue])
+            shown = filter_frame(relabel(table, VALUE_LABELS), ["level", "escalate to", "owner"],
+                                 key="m04_overdue_filter", labels=OVERDUE_LABELS)
+            st.dataframe(shown, hide_index=True, column_config=COLUMN_CONFIG)
+        else:
+            st.success("No overdue actions.")
+
+    with ui_kit.section("action", "Hierarchy of controls", "מדרג הבקרות", "m04_classify"):
+        st.caption("One LLM call for all actions.")
+        if s.mode == "demo":
+            st.warning("Demo mode: classifications are a hand-written fixture for the seeded "
+                       "actions, not model output. Actions added from incidents or "
+                       "photos stay unclassified.")
+        if st.button(f"Check {len(actions)} actions", key="m04_run", type="primary"):
+            try:
+                st.session_state[KEY] = classify(actions, settings=s)
+            except llm.LLMError as e:
+                st.session_state.pop(KEY, None)
+                st.error(f"Could not classify: {e}")
+    result = st.session_state.get(KEY)
+    if result and [a.action_id for a in result] != [a.action_id for a in actions]:
+        st.info("The action list changed since the last check: run the check again.")
+        result = None
+    if result:
+        with ui_kit.section("result", "What the AI found", "מה ה-AI מצא", "m04_result"):
+            table = pd.DataFrame([{"id": a.action_id, "action": a.text, "status": a.status,
+                                   "class": a.control_class or "not classified",
+                                   "stronger suggestion": a.stronger_suggestion,
+                                   "why": a.classification_rationale} for a in result])
+            shown = filter_frame(relabel(table, VALUE_LABELS), ["status", "class"],
+                                 key="m04_class_filter", labels=CLASS_LABELS)
+            st.dataframe(shown, hide_index=True, column_config=COLUMN_CONFIG)

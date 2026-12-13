@@ -1,0 +1,9 @@
+{
+  "env": { "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet" },
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "shell": "powershell",
+          "command": "& \"$env:CLAUDE_PROJECT_DIR\\.claude\\hooks\\print-models.ps1\"" } ] }
+    ]
+  }
+}

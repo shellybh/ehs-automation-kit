@@ -1,0 +1,16 @@
+{
+  "_note": "DEMO FIXTURE: hand-written example response for the demo, NOT output of any model.",
+  "hazards": [
+    {
+      "hazard": "Forklift driver using a mobile phone while driving",
+      "risk_level": "critical",
+      "suggested_action": "Ban phone use on forklifts; discipline and retrain"
+    },
+    {
+      "hazard": "Seatbelt not fastened on the forklift",
+      "risk_level": "high",
+      "suggested_action": "Require seatbelt use; add a pre-shift check"
+    }
+  ],
+  "unclear": []
+}

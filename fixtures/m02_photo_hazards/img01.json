@@ -1,0 +1,11 @@
+{
+  "_note": "DEMO FIXTURE: hand-written example response for the demo, NOT output of any model.",
+  "hazards": [
+    {
+      "hazard": "Poor housekeeping: cardboard sheet, crate and loose debris stored next to the machine guarding",
+      "risk_level": "medium",
+      "suggested_action": "Clear and keep a marked free zone around the guarded machine cell; assign housekeeping ownership"
+    }
+  ],
+  "unclear": []
+}

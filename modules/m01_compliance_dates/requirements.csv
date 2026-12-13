@@ -1,0 +1,6 @@
+requirement_id,exposure_kind,name,kind,frequency_months,source_url,verified
+NOI-01,noise,Periodic hearing test (audiometry) / בדיקת שמיעה תקופתית,medical_check,12,https://www.nevo.co.il/law_html/law00/74815.htm,true
+NOI-02,noise,Noise training for exposed workers / הדרכת עובדים חשופים לרעש,training,12,https://www.nevo.co.il/law_html/law00/74815.htm,true
+GEN-01,general,Periodic safety training / הדרכה תקופתית,training,12,https://www.nevo.co.il/law_html/law00/74400.htm,true
+WAH-01,work_at_height,Work-at-height training and refresher / הדרכה לעבודה בגובה ורענון,training,24,https://www.nevo.co.il/law_html/law01/999_765.htm,true
+FLK-01,forklift,Forklift operator training / הדרכת מפעיל מלגזה,training,12,https://www.nevo.co.il/law_html/law00/74400.htm,true

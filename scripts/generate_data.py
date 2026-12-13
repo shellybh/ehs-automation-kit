@@ -1,0 +1,145 @@
+"""Generate the fictional plant in data/. Seeded: same output every run.
+
+Usage: python scripts/generate_data.py [--out DIR]
+All names come from Faker he_IL; nothing here refers to a real company or person.
+"""
+import argparse
+import csv
+import json
+import random
+from datetime import date, timedelta
+from pathlib import Path
+
+from faker import Faker
+
+SEED = 42
+TODAY = date(2026, 11, 30)  # fixed, so the data does not drift between runs
+
+ROLES = [  # id, English, Hebrew
+    ("R1", "Machine Operator", "מפעיל מכונה"),
+    ("R2", "Diesel Forklift Driver", "נהג מלגזת דיזל"),  # diesel = harmful noise (m01 rule)
+    ("R3", "Maintenance Technician", "טכנאי תחזוקה"),
+    ("R4", "Warehouse Worker (electric forklift)", "עובד מחסן (מלגזה חשמלית)"),  # electric = quiet
+    ("R5", "Line Supervisor", "מנהל קו"),
+    ("R6", "Safety Coordinator", "אחראי בטיחות"),
+    ("R7", "Warehouse Manager", "מנהל מחסן"),  # routing target only: no employees
+]
+# which exposure kinds each role has (everyone also gets "general" = periodic safety training)
+ROLE_EXPOSURES = {"R1": ["noise"], "R2": ["forklift", "noise"], "R3": ["work_at_height", "noise"],
+                  "R4": ["forklift"], "R5": ["noise"], "R6": [], "R7": []}
+
+# category, severity, location, Hebrew description, routed-to role, five-why draft
+INCIDENT_TEMPLATES = [
+    ("slip", "minor", "מחסן", "עובד החליק על רצפה רטובה ליד שער הטעינה",
+     "Line Supervisor", ["הרצפה הייתה רטובה", "דליפה ממשטח", "אין בדיקת רצפה בתחילת משמרת"]),
+    ("near_miss_forklift", "near_miss", "מעבר ראשי", "כמעט פגיעה בהולך רגל ממלגזה בצומת מעברים",
+     "Safety Coordinator", ["המלגזה לא האטה", "הצומת ללא מראה", "אין הפרדה בין הולכי רגל לתנועת מלגזות"]),
+    ("fall_from_height", "serious", "קו ייצור 2", "עובד איבד שיווי משקל על סולם בעת החלפת נורה",
+     "Maintenance Technician", ["הסולם לא יציב", "אין נקודת עיגון", "העבודה לא תוכננה כעבודה בגובה"]),
+    ("cut", "minor", "קו ייצור 1", "חתך באצבע בעת החלפת להב",
+     "Line Supervisor", ["הכפפות לא הותאמו", "אין נוהל החלפת להב"]),
+    ("noise_exposure", "near_miss", "אולם מכונות", "מדחס רועש ללא מגן אקוסטי; עובדים התלוננו על רעש",
+     "Safety Coordinator", ["המגן הוסר בתחזוקה", "לא הוחזר", "אין בדיקה לאחר תחזוקה"]),
+    ("struck_by_object", "serious", "מחסן", "קרטון נפל ממדף גבוה ופגע בכתף עובד",
+     "Safety Coordinator", ["המדף עמוס מדי", "אין שילוט עומס", "אין סקר מדפים תקופתי"]),
+    ("machine_guarding", "near_miss", "קו ייצור 3", "מגן בטיחות של מכונת חיתוך נמצא פתוח בזמן עבודה",
+     "Line Supervisor", ["המפעיל פתח לניקוי", "חיישן נעילה עקוף", "אין בקרה על עקיפות"]),
+    ("electrical", "minor", "חדר חשמל", "ניצוץ בלוח חשמל בעת חיבור מכשיר",
+     "Maintenance Technician", ["כבל פגום", "אין בדיקה חזותית תקופתית"]),
+    ("ergonomic", "minor", "קו אריזה", "כאבי גב אצל עובד אריזה לאחר הרמות חוזרות",
+     "Safety Coordinator", ["גובה השולחן לא מתאים", "אין רוטציה בין תחנות"]),
+    ("fire", "near_miss", "מחסן", "פסולת קרטון נערמה ליד לוח חשמל וזוהתה לפני אירוע",
+     "Safety Coordinator", ["הניקיון לא בוצע", "אין אחראי לאזור", "אין סיור בטיחות שבועי"]),
+]
+
+# text, source, how weak it is does not matter here: m04 classifies these later
+ACTION_TEXTS = [
+    "להזכיר לעובדים להיזהר ברצפה רטובה",
+    "להתקין פס מונע החלקה בשער הטעינה",
+    "לקיים הדרכה חוזרת לנהגי מלגזה",
+    "להתקין מראה קמורה בצומת המעברים",
+    "להחליף את הסולם בפיגום נייד עם מעקות",
+    "לשלוח הודעה לכל העובדים על עבודה בגובה",
+    "להחזיר את המגן האקוסטי ולהוסיף בדיקה לאחר תחזוקה",
+    "לספק כפפות עמידות חתך לעובדי קו 1",
+    "להחליף את חיישן הנעילה ולהוסיף נעילה כפולה",
+    "לסמן עומס מרבי על כל מדף במחסן",
+    "להוסיף רוטציה בין תחנות האריזה",
+    "לדבר עם המפעיל על חשיבות המגנים",
+    "להפריד פיזית בין נתיב הולכי רגל לנתיב המלגזות",
+    "להחליף כבל חשמל פגום ולתעד בדיקה חודשית",
+    "לחדש את נוהל החלפת להב ולהדריך את הצוות",
+]
+
+
+def build(out: Path) -> None:
+    rnd = random.Random(SEED)
+    fake = Faker("he_IL")
+    Faker.seed(SEED)
+    out.mkdir(parents=True, exist_ok=True)
+
+    def write_csv(name: str, header: list[str], rows: list[list]) -> None:
+        with (out / name).open("w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f, lineterminator="\n")
+            w.writerow(header)
+            w.writerows(rows)
+
+    write_csv("roles.csv", ["role_id", "name", "name_he"], [list(r) for r in ROLES])
+
+    # 40 employees: first two are supervisors (the managers), the rest report to one of them
+    role_ids = ["R5", "R5", "R6"] + rnd.choices(["R1", "R2", "R3", "R4"], [8, 6, 5, 8], k=37)
+    employees, exposures = [], []
+    for i, role in enumerate(role_ids, start=1):
+        eid = f"E{i:03d}"
+        manager = "" if role == "R5" else rnd.choice(["E001", "E002"])
+        hired = TODAY - timedelta(days=rnd.randint(60, 3000))
+        employees.append([eid, fake.name(), role, manager, hired.isoformat()])
+        for kind in ["general"] + ROLE_EXPOSURES[role]:
+            last = "" if rnd.random() < 0.05 else \
+                (TODAY - timedelta(days=rnd.randint(10, 900))).isoformat()
+            exposures.append([eid, kind, last])
+    write_csv("employees.csv", ["employee_id", "name", "role_id", "manager_id", "hire_date"],
+              employees)
+    write_csv("exposures.csv", ["employee_id", "kind", "last_done"], exposures)
+
+    incidents = []
+    for i in range(1, 31):
+        cat, sev, loc, desc, route, why = rnd.choice(INCIDENT_TEMPLATES)
+        missing = rnd.choice([[], [], [], ["location"], ["occurred_time"]])
+        incidents.append({
+            "incident_id": f"I{i:03d}",
+            "occurred_on": (TODAY - timedelta(days=rnd.randint(0, 180))).isoformat(),
+            "language": rnd.choice(["he", "he", "ar", "ru"]),
+            "description_he": desc, "location": None if "location" in missing else loc,
+            "severity": sev, "category": cat, "missing_fields": missing,
+            "five_why": why, "routed_to": route})
+    incidents.sort(key=lambda r: r["occurred_on"])
+    for n, row in enumerate(incidents, start=1):
+        row["incident_id"] = f"I{n:03d}"
+    # reported 0-2 days after the event (no rnd call, so the rest of the data stays unchanged)
+    incidents = [{"incident_id": r.pop("incident_id"), "occurred_on": r["occurred_on"],
+                  "reported_on": min(TODAY, date.fromisoformat(r.pop("occurred_on"))
+                                     + timedelta(days=n % 3)).isoformat(), **r}
+                 for n, r in enumerate(incidents)]
+    (out / "incidents.json").write_text(
+        json.dumps(incidents, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+    supervisors = [e[1] for e in employees if e[2] in ("R5", "R6")]
+    actions = []
+    for i in range(1, 26):
+        source = rnd.choices(["incident", "finding", "manual"], [14, 5, 6])[0]
+        ref = f"I{rnd.randint(1, 30):03d}" if source == "incident" else \
+            (f"F{rnd.randint(1, 10):03d}" if source == "finding" else "")
+        status = rnd.choices(["open", "closed"], [3, 1])[0]
+        actions.append([f"A{i:03d}", rnd.choice(ACTION_TEXTS), rnd.choice(supervisors),
+                        (TODAY + timedelta(days=rnd.randint(-60, 60))).isoformat(),
+                        source, ref, status, "", "", ""])
+    write_csv("corrective_actions.csv",
+              ["action_id", "text", "owner", "due_date", "source", "source_ref", "status",
+               "control_class", "stronger_suggestion", "classification_rationale"], actions)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", type=Path, default=Path(__file__).resolve().parents[1] / "data")
+    build(ap.parse_args().out)

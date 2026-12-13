@@ -1,0 +1,108 @@
+{
+ "items": [
+  {
+   "id": "A001",
+   "control_class": "administrative",
+   "rationale": "סימון מודיע על המגבלה אך אינו מונע העמסת יתר.",
+   "suggested_class": "engineering",
+   "stronger_suggestion": "מניעה פיזית של הנחת משטח כבד מדי על המדף.",
+   "missing_info": null
+  },
+  {
+   "id": "A002",
+   "control_class": "engineering",
+   "rationale": "הפרדה פיזית מבודדת את הולכי הרגל מהמלגזות.",
+   "suggested_class": "elimination",
+   "stronger_suggestion": "לתכנן מחדש את הזרימה כך שאין הולכי רגל באזור המלגזות.",
+   "missing_info": null
+  },
+  {
+   "id": "A003",
+   "control_class": "administrative",
+   "rationale": "נוהל והדרכה תלויים בהתנהגות העובד.",
+   "suggested_class": "engineering",
+   "stronger_suggestion": "מנגנון החלפת להב שמונע מגע בלהב.",
+   "missing_info": null
+  },
+  {
+   "id": "A004",
+   "control_class": "engineering",
+   "rationale": "חיישן ונעילה הם אמצעים טכניים שמונעים גישה לסכנה.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": null
+  },
+  {
+   "id": "A005",
+   "control_class": "engineering",
+   "rationale": "פס מונע החלקה משנה את המשטח עצמו.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": null
+  },
+  {
+   "id": "A007",
+   "control_class": "administrative",
+   "rationale": "הודעה היא מידע בלבד.",
+   "suggested_class": "engineering",
+   "stronger_suggestion": "מעקות או משטח עבודה קבוע בנקודות העבודה בגובה.",
+   "missing_info": null
+  },
+  {
+   "id": "A008",
+   "control_class": "administrative",
+   "rationale": "רוטציה מקצרת חשיפה אך אינה מסירה את הסכנה.",
+   "suggested_class": "engineering",
+   "stronger_suggestion": "אמצעי עזר מכני להרמה בתחנות האריזה.",
+   "missing_info": null
+  },
+  {
+   "id": "A009",
+   "control_class": "substitution",
+   "rationale": "הסולם מוחלף באמצעי גישה פחות מסוכן.",
+   "suggested_class": "elimination",
+   "stronger_suggestion": "לבחון ביצוע המשימה מגובה הרצפה.",
+   "missing_info": null
+  },
+  {
+   "id": "A010",
+   "control_class": "administrative",
+   "rationale": "המראה היא אמצעי עזר לאזהרה: היא תלויה בכך שאנשים יסתכלו ויגיבו, ואינה מפרידה בינם לבין המלגזות.",
+   "suggested_class": "engineering",
+   "stronger_suggestion": "להתקין מחסומים פיזיים שמפרידים בין הולכי הרגל למלגזות בצומת.",
+   "missing_info": null
+  },
+  {
+   "id": "A011",
+   "control_class": "ppe",
+   "rationale": "כפפות מגינות על העובד בלבד.",
+   "suggested_class": "engineering",
+   "stronger_suggestion": "מגן על הלהב או כלי חיתוך עם להב מוסתר.",
+   "missing_info": null
+  },
+  {
+   "id": "A017",
+   "control_class": "engineering",
+   "rationale": "המגן האקוסטי מבודד את הרעש במקור.",
+   "suggested_class": "substitution",
+   "stronger_suggestion": "לבחון ציוד שקט יותר בעת החלפה.",
+   "missing_info": null
+  },
+  {
+   "id": "A018",
+   "control_class": "engineering",
+   "rationale": "החלפת כבל פגום משיבה את הבידוד; התיעוד הוא מנהלי.",
+   "suggested_class": null,
+   "stronger_suggestion": null,
+   "missing_info": null
+  },
+  {
+   "id": "A019",
+   "control_class": "administrative",
+   "rationale": "שיחה עם המפעיל תלויה בהתנהגות.",
+   "suggested_class": "engineering",
+   "stronger_suggestion": "מגן עם נעילה שאינה מאפשרת הפעלה כשהוא פתוח.",
+   "missing_info": null
+  }
+ ]
+}

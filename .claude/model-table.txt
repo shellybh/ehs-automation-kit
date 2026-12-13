@@ -1,0 +1,5 @@
+EHS Kit - models (full table: ORCHESTRATION.md)
+lead: opusplan | shared-builder, module-builder, review-gate: sonnet
+module-builder-light (m01, m05, prep), test-runner, Explore: haiku
+no model: field -> sonnet | Opus only for planning
+Escalation: Haiku fails the same test twice -> Sonnet. Sonnet stuck on design -> ask the human reviewer.

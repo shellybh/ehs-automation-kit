@@ -1,0 +1,20 @@
+{
+  "_note": "DEMO FIXTURE: hand-written example response for the demo, NOT output of any model.",
+  "occurred_on": "2026-11-29",
+  "occurred_time": null,
+  "location": null,
+  "description_he": "נצפה חוט חשוף בכבל החשמל של מכונה. איש לא נפגע, המכונה הופסקה.",
+  "severity": "near_miss",
+  "category": "electrical",
+  "five_why": [
+    "עובדה מהדיווח: נמצא חוט חשוף בכבל החשמל של מכונה.",
+    "השערה לבדיקה: הכבל נשחק בחיכוך או נמחץ בתוואי שלו.",
+    "השערה לבדיקה: הכבל לא מוגן בתעלה או בשרוול.",
+    "השערה לבדיקה: בדיקה חזותית תקופתית של כבלים לא מבוצעת."
+  ],
+  "routed_to": "Maintenance Technician",
+  "missing_fields": [
+    "location",
+    "occurred_time"
+  ]
+}
