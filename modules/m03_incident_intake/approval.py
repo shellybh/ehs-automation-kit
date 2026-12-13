@@ -6,9 +6,9 @@ moves the incident to the approved store.
 """
 from datetime import date
 
+from common.action_queue import append_actions, default_queue_path
 from common.data import load_employees
 from common.schemas import CorrectiveAction, Employee
-from modules.m02_photo_hazards.action_queue import append_actions, default_queue_path
 from modules.m03_incident_intake import store
 
 OFFICER = "ממונה בטיחות"

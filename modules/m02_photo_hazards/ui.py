@@ -10,8 +10,9 @@ from app import labels as L
 from app import rtl, ui_kit
 from app.labels import bi
 from common import llm
+from common.action_queue import default_due_date, default_queue_path
 from common.config import get_settings
-from modules.m02_photo_hazards.action_queue import default_due_date, default_queue_path, enqueue_approved
+from modules.m02_photo_hazards.action_queue import enqueue_approved
 from modules.m02_photo_hazards.analyze import analyze_image
 
 TITLE = L.PHOTO_HAZARDS

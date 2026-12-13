@@ -1,38 +1,11 @@
 """Officer-approved findings -> the m04 corrective-action queue (JSON lines of CorrectiveAction)."""
-import json
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 
-from common.config import get_settings
+from common.action_queue import append_actions, default_due_date, default_queue_path
 from common.schemas import CorrectiveAction, Finding
 
-DAYS_BY_RISK = {"critical": 3, "high": 7, "medium": 30, "low": 60}  # default only; officer may change
-
-
-def default_queue_path() -> Path:
-    return get_settings(load_env=False).data_dir / "queue" / "m04_corrective_actions.jsonl"
-
-
-def default_due_date(risk_level: str, today: date | None = None) -> date:
-    return (today or date.today()) + timedelta(days=DAYS_BY_RISK[risk_level])
-
-
-def _existing_ids(path: Path) -> set[str]:
-    if not path.exists():
-        return set()
-    return {json.loads(line)["action_id"] for line in path.read_text(encoding="utf-8").splitlines()
-            if line.strip()}
-
-
-def append_actions(actions: list[CorrectiveAction], path: Path) -> int:
-    """Append the actions whose action_id is not queued yet. Returns how many were added."""
-    seen = _existing_ids(path)
-    rows = [a.model_dump_json() for a in actions if a.action_id not in seen]
-    if rows:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("a", encoding="utf-8") as fh:
-            fh.write("\n".join(rows) + "\n")
-    return len(rows)
+__all__ = ["default_due_date", "default_queue_path", "enqueue_approved"]
 
 
 def enqueue_approved(findings: list[Finding], owner: str, due_date: date,
