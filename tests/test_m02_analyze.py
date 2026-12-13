@@ -31,7 +31,7 @@ def test_demo_fixture_to_findings(tmp_path):
     findings, unclear = analyze_image(_img(), "imgX.jpg", settings=_settings(tmp_path))
     assert [f.finding_id[:5] for f in findings] == ["imgX-", "imgX-"]
     assert findings[0].finding_id.endswith("-01") and findings[1].finding_id.endswith("-02")
-    assert all(f.approved_by_officer is False and f.image_ref == "imgX.jpg" for f in findings)
+    assert all(f.image_ref == "imgX.jpg" for f in findings)
     assert findings[1].risk_level == "high" and unclear == []
 
 

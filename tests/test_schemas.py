@@ -12,12 +12,6 @@ def test_requirement_defaults_to_unverified():
     assert r.verified is False
 
 
-def test_finding_defaults_to_unapproved():
-    f = Finding(finding_id="F1", image_ref="img.jpg", hazard="x", risk_level="high",
-                suggested_action="fix")
-    assert f.approved_by_officer is False
-
-
 def test_finding_rejects_bad_risk_level():
     with pytest.raises(ValidationError):
         Finding(finding_id="F1", image_ref="i", hazard="x", risk_level="huge",

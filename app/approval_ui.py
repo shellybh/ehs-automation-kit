@@ -29,15 +29,33 @@ def render() -> None:
 
 
 def _card(item: approvals.Item, stage: str) -> None:
-    inc = item.incident
-    with st.expander(f"{inc.incident_id} | {inc.occurred_on} | {inc.severity} | {inc.category}",
-                     expanded=True):
+    with st.expander(_heading(item), expanded=True):
         if item.reporter_id:
             st.write(f"{bi('Reported by', 'דיווח של')}: "
                      f"{rtl.md_escape(approvals.person_name(item.reporter_id))}")
         st.write(f"{bi('Days waiting', 'ימים בהמתנה')}: {approvals.days_waiting(item)}")
-        _incident_details(item)
+        if item.incident:
+            _incident_details(item)
+        else:
+            _finding_details(item)
         _decision_fields(item, stage)
+
+
+def _heading(item: approvals.Item) -> str:
+    """The expander label is Markdown, and ids and categories can hold model or file-name text."""
+    if inc := item.incident:
+        parts = (inc.incident_id, str(inc.occurred_on), inc.severity, inc.category)
+    else:
+        f = item.finding
+        parts = (bi("Photo finding", "ממצא מתמונה"), f.finding_id, f.risk_level)
+    return " | ".join(rtl.md_escape(p) for p in parts)
+
+
+def _finding_details(item: approvals.Item) -> None:
+    finding = item.finding
+    if path := approvals.image_path(item):
+        st.image(str(path), width=480)
+    st.markdown(f"**{rtl.md_escape(finding.hazard)}** ({finding.risk_level})")
 
 
 def _incident_details(item: approvals.Item) -> None:

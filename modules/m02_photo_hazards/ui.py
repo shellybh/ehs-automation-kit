@@ -1,7 +1,5 @@
-"""Streamlit tab: the employee uploads a photo and sees the findings. The officer's part
-(render_approval: approve or delete each finding, send it to the m04 queue) is drawn inside the
-corrective-actions tab on the manager page, where those actions are tracked."""
-from datetime import date
+"""Streamlit tab: the employee uploads a photo, sees the draft findings and sends them for
+approval (the direct manager, then the safety officer: app/approval_ui.py)."""
 from pathlib import Path
 
 import streamlit as st
@@ -9,17 +7,15 @@ import streamlit as st
 from app import labels as L
 from app import rtl, ui_kit
 from app.labels import bi
-from common import llm
-from common.action_queue import default_due_date, default_queue_path
+from common import approvals, llm
 from common.config import get_settings
-from modules.m02_photo_hazards.action_queue import enqueue_approved
 from modules.m02_photo_hazards.analyze import analyze_image
+from modules.m02_photo_hazards.imaging import downscale
 
 TITLE = L.PHOTO_HAZARDS
 ROLE = "employee"
 IMG_DIR = Path(__file__).parent / "eval_images"
 KEY = "m02_findings"
-ORDER = ["low", "medium", "high", "critical"]
 
 
 def render() -> None:
@@ -29,8 +25,8 @@ def render() -> None:
                  "of the hazard",
                  "מעלים תמונה מסיור הבטיחות ומקבלים ניתוח מהיר ואוטומטי של המפגע")
     ui_kit.process_strip(ui_kit.PHOTO)
-    st.info("Support tool: the safety officer approves or deletes every finding on the manager page "
-            "(Corrective actions tab). Only approved findings go to the corrective-action queue.")
+    st.info("Support tool: the reporter's manager, then the safety officer, approve every finding. "
+            "Only approved findings become corrective actions.")
     if s.mode == "demo":
         st.warning("Demo mode: findings are hand-written fixtures for the 8 eval images, "
                    "not model output. Uploaded photos need live mode and an API key.")
@@ -49,7 +45,8 @@ def render() -> None:
     if analyze:
         try:
             findings, unclear = analyze_image(data, ref, settings=s)
-            st.session_state[KEY] = {"ref": ref, "findings": findings, "unclear": unclear}
+            st.session_state[KEY] = {"ref": ref, "findings": findings, "unclear": unclear,
+                                     "image": downscale(data)}
         except llm.LLMError as e:
             st.session_state.pop(KEY, None)
             st.error(f"Could not analyze: {e}")
@@ -67,51 +64,38 @@ def render() -> None:
         st.write(bi(f"Findings for {state['ref']}", f"ממצאים עבור {state['ref']}"))
         for f in state["findings"]:
             st.write(_finding_md(f))
-        st.caption("Waiting for the safety officer: see the manager page, tab Corrective actions.")
+    _submit_section(state)
+
+
+def _submit_section(state: dict) -> None:
+    staff = approvals.employees()
+    with ui_kit.section("action", "Send for approval", "שליחה לאישור", "m02_send"):
+        reporter = st.selectbox("Who is reporting (demo, no login)", list(staff), index=None,
+                                format_func=lambda i: f"{staff[i].name} ({i})", key="m02_reporter")
+        if not st.button("Send for approval", key="m02_submit", type="primary"):
+            return
+        if reporter is None:
+            st.warning("Choose who is reporting first.")
+            return
+        queued, known = 0, 0
+        for f in state["findings"]:
+            outcome = approvals.submit_finding(f, reporter, state["image"])
+            if outcome == "queued":
+                queued += 1
+            elif outcome == "already_rejected":
+                reason = approvals.rejection_reason(f"F-{f.finding_id}") or ""
+                st.error(f"Rejected earlier: {rtl.md_escape(f.hazard)}. "
+                         f"Reason: {rtl.md_escape(reason)}")
+            else:
+                known += 1
+        if queued:
+            first = approvals.person_name(approvals.manager_of(reporter))
+            st.success(f"Sent for approval to: {first} ({queued} finding(s))")
+        if known:
+            st.info(f"{known} finding(s) were already submitted.")
 
 
 def _finding_md(f) -> str:
     # model text is untrusted: the bold comes from here only
     return (f"**{rtl.md_escape(f.hazard)}** ({f.risk_level})  \n"
             f"Action: {rtl.md_escape(f.suggested_action)}")
-
-
-def render_approval() -> None:
-    """The officer's part, drawn inside the corrective-actions tab (modules/m04_corrective_actions)."""
-    ui_kit.subtitle("New findings from photos", "ממצאים חדשים מתמונות")
-    state = st.session_state.get(KEY)
-    if not state:
-        st.info("No photo analyzed yet. Analyze a photo on the employee page, tab Photo hazards.")
-        return
-    if not state["findings"]:
-        st.success("No hazards reported for this photo.")
-        return
-
-    with ui_kit.section("action", "Approve findings",
-                        "אישור ממצאים", "m02_decide"):
-        st.write(bi(f"Findings for {state['ref']}", f"ממצאים עבור {state['ref']}"))
-        for f in list(state["findings"]):
-            c1, c2, c3 = st.columns([6, 1, 1])
-            c1.write(_finding_md(f))
-            f.approved_by_officer = c2.checkbox("Approve", value=f.approved_by_officer,
-                                                key=f"ap_{f.finding_id}")
-            if c3.button("Delete", key=f"del_{f.finding_id}"):
-                state["findings"].remove(f)
-                st.rerun()
-
-    approved = [f for f in state["findings"] if f.approved_by_officer]
-    with ui_kit.section("input", "Owner and due date", "אחראי ותאריך יעד", "m02_owner"):
-        owner = st.text_input("Action owner", value="")
-        worst = max((f.risk_level for f in approved), key=ORDER.index, default="medium")
-        due = st.date_input("Due date", value=default_due_date(worst), min_value=date.today())
-    with ui_kit.section("action", "Send to the queue", "שליחה לתור", "m02_send"):
-        if st.button(f"Send {len(approved)} approved finding(s) to the m04 queue", type="primary"):
-            if not approved:
-                st.warning("Nothing approved yet.")
-            elif not owner.strip():
-                st.warning("Enter an action owner first.")
-            else:
-                n = enqueue_approved(state["findings"], owner.strip(), due)
-                st.success(f"{n} new action(s) written to {default_queue_path().name} "
-                           f"({len(approved) - n} already queued).")
-

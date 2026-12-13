@@ -36,7 +36,7 @@ def build_prompt() -> str:
 
 def analyze_image(image: bytes, image_ref: str, *, max_side: int = DEFAULT_MAX_SIDE,
                   settings: Settings | None = None) -> tuple[list[Finding], list[str]]:
-    """Downscale, ask the model, return (findings with approved_by_officer=False, unclear notes).
+    """Downscale, ask the model, return (draft findings, unclear notes).
 
     Demo mode reads fixtures/m02_photo_hazards/<image stem>.json (hand-written, not model output).
     Raises llm.LLMError on bad output (after llm.py's one retry) or unreadable images.
@@ -50,7 +50,6 @@ def analyze_image(image: bytes, image_ref: str, *, max_side: int = DEFAULT_MAX_S
     report = llm.generate(MODULE, stem, HazardReport, build_prompt(), system=SYSTEM,
                           image=small, settings=settings)
     findings = [Finding(finding_id=f"{stem}-{digest}-{i:02d}", image_ref=image_ref, hazard=h.hazard,
-                        risk_level=h.risk_level, suggested_action=h.suggested_action,
-                        approved_by_officer=False)
+                        risk_level=h.risk_level, suggested_action=h.suggested_action)
                 for i, h in enumerate(report.hazards, 1)]
     return findings, report.unclear

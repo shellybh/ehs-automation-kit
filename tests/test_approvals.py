@@ -1,12 +1,17 @@
 """The shared approval queue: the reporter's manager, then the safety officer."""
+import io
+import json
 from datetime import date, timedelta
 
 import pytest
+from PIL import Image
 
 from common import action_queue, approvals
 from common.action_queue import default_due_date, load_queue
+from common.config import Settings
 from common.data import load_employees
 from common.schemas import Finding, Incident
+from modules.m02_photo_hazards.analyze import analyze_image
 
 WORKER, MANAGER = "E003", "E001"  # E003 reports to E001; E001 has no manager
 NAMES = {e.employee_id: e.name for e in load_employees()}
@@ -171,3 +176,26 @@ def test_a_broken_line_is_an_error_not_skipped():
         fh.write("{broken\n")
     with pytest.raises(ValueError, match="approval_items.jsonl line 2"):
         approvals.waiting()
+
+
+def test_default_due_date_by_risk():
+    day = date(2026, 1, 1)
+    assert default_due_date("critical", day) < default_due_date("low", day)
+
+
+def test_same_file_name_different_images_are_both_queued(tmp_path):
+    fixtures = tmp_path / "fx" / "m02_photo_hazards"
+    fixtures.mkdir(parents=True)
+    (fixtures / "photo.json").write_text(json.dumps({"hazards": [
+        {"hazard": "h", "risk_level": "low", "suggested_action": "a"}], "unclear": []}))
+    settings = Settings(mode="demo", provider="gemini", gemini_model="g", gemini_key="k",
+                        fixtures_dir=tmp_path / "fx", log_path=tmp_path / "log.jsonl")
+
+    def submit(color):
+        buf = io.BytesIO()
+        Image.new("RGB", (64, 64), color).save(buf, "PNG")
+        [found], _ = analyze_image(buf.getvalue(), "photo.jpg", settings=settings)
+        return approvals.submit_finding(found, WORKER)
+
+    assert [submit((1, 1, 1)), submit((200, 0, 0))] == ["queued", "queued"]
+    assert submit((1, 1, 1)) == "already_pending"  # same image again

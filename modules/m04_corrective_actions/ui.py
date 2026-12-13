@@ -11,7 +11,6 @@ from app.table_filter import filter_frame
 from app.table_labels import relabel
 from common import llm
 from common.config import get_settings
-from modules.m02_photo_hazards.ui import render_approval as render_photo_approval
 from modules.m03_incident_intake.ui import render_sif_export
 from modules.m04_corrective_actions.actions import load_actions
 from modules.m04_corrective_actions.classify import classify
@@ -59,7 +58,6 @@ def render() -> None:
     # Approvals first: what is approved here joins the action list below.
     approval_ui.render()
     render_sif_export()
-    render_photo_approval()
     ui_kit.subtitle("All corrective actions", "כל הפעולות המתקנות")
     try:
         actions = load_actions()

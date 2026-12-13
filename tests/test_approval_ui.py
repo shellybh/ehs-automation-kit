@@ -8,6 +8,7 @@ from common import action_queue, approvals
 from common.action_queue import load_queue
 from common.config import ROOT, Settings
 from common.data import load_employees
+from common.schemas import Finding
 from modules.m03_incident_intake import server
 
 INPUTS = ROOT / "fixtures" / "m03_incident_intake" / "inputs"
@@ -100,3 +101,34 @@ def test_resubmitting_a_rejected_report_shows_the_reason(item):
 def test_card_shows_days_waiting_and_escapes_report_text(item):
     at = screen()
     assert any("Days waiting" in m.value for m in at.markdown)
+
+
+def photo_finding(**changes):
+    values = {"finding_id": "img01-aaaa-01", "image_ref": "img01.jpg", "hazard": "exposed cable",
+              "risk_level": "high", "suggested_action": "replace the cable"}
+    return Finding(**{**values, **changes})
+
+
+def test_card_renders_without_its_image():
+    approvals.submit_finding(photo_finding(), WORKER, b"jpeg-bytes")
+    [item] = approvals.waiting()[MANAGER]
+    approvals.image_path(item).unlink()
+    at = screen()
+    assert not at.exception and any("exposed cable" in m.value for m in at.markdown)
+
+
+def test_finding_card_prefills_the_model_suggestion():
+    approvals.submit_finding(photo_finding(), WORKER)
+    at = screen()
+    key = "ap_action_manager_F-img01-aaaa-01"
+    assert at.text_input(key=key).value == "replace the cable"
+
+
+def test_model_text_in_a_finding_card_is_escaped():
+    approvals.submit_finding(photo_finding(
+        finding_id="![x](http://e.test/a.png)", hazard="![x](http://e.test/a.png)",
+        suggested_action="[click](http://e.test)"), WORKER)
+    at = screen()
+    assert not at.exception
+    shown = " ".join([m.value for m in at.markdown] + [e.label for e in at.expander])
+    assert "![x](" not in shown and "[click](" not in shown

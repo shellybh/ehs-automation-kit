@@ -54,7 +54,6 @@ class Finding(BaseModel):
     hazard: str
     risk_level: RiskLevel
     suggested_action: str
-    approved_by_officer: bool = False
 
 
 class CorrectiveAction(BaseModel):

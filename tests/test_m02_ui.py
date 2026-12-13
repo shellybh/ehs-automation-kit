@@ -1,6 +1,7 @@
 from streamlit.testing.v1 import AppTest
 
 from app import registry
+from common import approvals
 
 
 def test_m02_tab_registered_and_renders_in_demo(monkeypatch):
@@ -14,45 +15,34 @@ def test_m02_tab_registered_and_renders_in_demo(monkeypatch):
     assert not at.exception
 
 
-def test_m02_approval_is_inside_the_corrective_actions_tab(monkeypatch):
-    monkeypatch.setenv("EHS_MODE", "demo")
-    from modules.m02_photo_hazards import ui
-    from modules.m04_corrective_actions import ui as m04
-    assert ui.ROLE == "employee" and m04.ROLE == "manager"
-    assert m04.render_photo_approval is ui.render_approval
-
+def analyzed_tab():
     def app():
         from modules.m02_photo_hazards import ui
         ui.render()
     at = AppTest.from_function(app).run(timeout=30)
-    at.button[0].click().run(timeout=30)  # Analyze photo
-    assert not at.exception
-    assert not at.checkbox  # the employee page has no approve box or send button
-    assert not [b for b in at.button if "Send" in b.label]
-
-    def approval(ui_state=None):
-        from modules.m02_photo_hazards import ui
-        ui.render_approval()
-    at2 = AppTest.from_function(approval)
-    at2.session_state[ui.KEY] = at.session_state[ui.KEY]
-    at2.run(timeout=30)
-    assert not at2.exception
-    assert at2.checkbox and [b for b in at2.button if "Send" in b.label]
+    return at.button[0].click().run(timeout=30)  # Analyze photo
 
 
-def test_model_text_in_findings_is_escaped(monkeypatch):
+def test_photo_is_sent_for_approval_from_the_employee_tab(monkeypatch):
     monkeypatch.setenv("EHS_MODE", "demo")
+    at = analyzed_tab()
+    at.button(key="m02_submit").click().run()
+    assert at.warning and approvals.waiting() == {}
+    at.selectbox(key="m02_reporter").set_value("E003").run()
+    at.button(key="m02_submit").click().run()
+    assert not at.exception and not at.checkbox
+    items = approvals.waiting()["E001"]
+    assert items and all(approvals.image_path(i).exists() for i in items)
+    assert any(approvals.person_name("E001") in s.value for s in at.success)
 
-    def app():
-        import streamlit as st
 
-        from common.schemas import Finding
-        from modules.m02_photo_hazards import ui
-        finding = Finding(finding_id="F1", image_ref="x.jpg", hazard="![x](http://e.test/a.png)",
-                          risk_level="high", suggested_action="[click](http://e.test)")
-        st.session_state[ui.KEY] = {"ref": "x.jpg", "findings": [finding], "unclear": []}
-        ui.render_approval()
-    at = AppTest.from_function(app).run(timeout=30)
-    assert not at.exception
-    shown = " ".join(m.value for m in at.markdown)
-    assert "![x](" not in shown and "[click](" not in shown
+def test_resending_a_rejected_finding_shows_the_reason(monkeypatch):
+    monkeypatch.setenv("EHS_MODE", "demo")
+    at = analyzed_tab()
+    at.selectbox(key="m02_reporter").set_value("E003").run()
+    at.button(key="m02_submit").click().run()
+    for item in approvals.waiting()["E001"]:
+        approvals.reject(item.item_id, "manager", "כפול")
+    at.button(key="m02_submit").click().run()
+    assert not at.exception and approvals.waiting() == {}
+    assert any("כפול" in e.value for e in at.error)
