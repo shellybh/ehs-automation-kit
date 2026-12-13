@@ -4,12 +4,12 @@ from datetime import date
 
 import pytest
 from pydantic import ValidationError
+from queue_helpers import add_approved, reject_incident
 
-from common import llm
+from common import approvals, llm
 from common.config import Settings
 from common.data import load_employees, load_incidents
 from common.schemas import Incident
-from modules.m03_incident_intake import store
 from modules.m05_toolbox_talk.privacy import REDACTED, has_personal_details, scrub
 from modules.m05_toolbox_talk.source import latest_month, month_incidents
 from modules.m05_toolbox_talk.talk import (
@@ -41,12 +41,10 @@ def make(title: str = "כותרת", sections: list[dict] | None = None,
 
 
 @pytest.fixture(autouse=True)
-def isolated(tmp_path, monkeypatch):
-    """Never touch data/queue/ and never call a live model, whatever .env says."""
-    path = tmp_path / "queue" / "m03_incidents.jsonl"
-    monkeypatch.setattr(store, "default_store_path", lambda: path)
+def isolated(monkeypatch):
+    """Never call a live model, whatever .env says (conftest.py keeps data/queue/ untouched)."""
     monkeypatch.setenv("EHS_MODE", "demo")
-    return path
+    return approvals.queue_dir()
 
 
 # --- independent checker (written here, not imported from the code under test) -----------------
@@ -117,15 +115,15 @@ def echo_talk(prompts: list):
 def test_month_is_selected_on_event_date_not_report_date(isolated):
     late = make_incident("M03-late0001", "2026-10-30").model_copy(
         update={"reported_on": date(2026, 11, 2)})  # reported in November, happened in October
-    store.submit(late)
+    add_approved(late)
     assert "M03-late0001" in [i.incident_id for i in month_incidents("2026-10")]
     assert "M03-late0001" not in [i.incident_id for i in month_incidents("2026-11")]
 
 
 def test_pending_and_rejected_incidents_are_never_read(isolated):
-    store.add_pending(make_incident("M03-pend0001", "2026-11-05"))
-    store.add_pending(make_incident("M03-rej00001", "2026-11-06"))
-    store.reject("M03-rej00001")
+    approvals.submit_incident(make_incident("M03-pend0001", "2026-11-05"))
+    approvals.submit_incident(make_incident("M03-rej00001", "2026-11-06"))
+    reject_incident("M03-rej00001")
     ids = {i.incident_id for i in month_incidents("2026-11")}
     assert "M03-pend0001" not in ids and "M03-rej00001" not in ids
 
@@ -138,7 +136,7 @@ def test_missing_store_counts_as_empty(isolated):
 
 def test_same_incident_in_seed_and_store_is_counted_once(isolated):
     seeded = next(i for i in load_incidents() if i.incident_id == "I025")
-    store.submit(seeded)
+    add_approved(seeded)
     assert [i.incident_id for i in month_incidents("2026-11")].count("I025") == 1
 
 
@@ -149,7 +147,7 @@ def test_bad_month_is_rejected():
 
 def test_latest_month_comes_from_seed_and_store(isolated):
     assert latest_month() == "2026-11"
-    store.submit(make_incident("M03-dec00001", "2026-12-02"))
+    add_approved(make_incident("M03-dec00001", "2026-12-02"))
     assert latest_month() == "2026-12"
 
 
@@ -213,7 +211,7 @@ def test_injected_names_reach_neither_prompt_nor_output(isolated, monkeypatch):
     talk that comes back. The model echoes the redacted lines, so the output is not empty."""
     e1, e2 = load_employees()[0], load_employees()[1]
     description = f"{e1.name} איבד שיווי משקל; {e2.name.split()[0]} דיווח על כך"
-    store.submit(make_incident("M03-inj00001", "2026-11-03", description=description,
+    add_approved(make_incident("M03-inj00001", "2026-11-03", description=description,
                                five_why=[f"השערה לבדיקה: {e2.name} פתח את המגן"]))
     prompts: list[str] = []
     monkeypatch.setattr(llm, "generate", echo_talk(prompts))
@@ -232,7 +230,7 @@ def test_injected_names_reach_neither_prompt_nor_output(isolated, monkeypatch):
 def test_name_after_a_paragraph_break_is_refused_in_every_field(where, isolated, monkeypatch):
     # first name only: the old JSON-dump check missed it, while a full name was partly caught
     name = load_employees()[0].name.split()[0]
-    store.submit(make_incident("M03-nl000001", "2026-11-03", description="נפילה מסולם"))
+    add_approved(make_incident("M03-nl000001", "2026-11-03", description="נפילה מסולם"))
 
     def generate(module, _name, schema, prompt, **_kwargs):
         title, questions = "כותרת", list(QUESTIONS_OK)
@@ -256,7 +254,7 @@ def test_name_after_a_paragraph_break_is_refused_in_every_field(where, isolated,
 
 def test_name_echoed_by_the_model_is_refused(isolated, monkeypatch):
     e1 = load_employees()[0]
-    store.submit(make_incident("M03-inj00002", "2026-11-03", description="נפילה מסולם"))
+    add_approved(make_incident("M03-inj00002", "2026-11-03", description="נפילה מסולם"))
     monkeypatch.setattr(llm, "generate", fake_talk([], body=f"{BODY_OK} {e1.name}"))
     with pytest.raises(PersonalDataError):
         make_talk("2026-11", settings=Settings(mode="demo"))

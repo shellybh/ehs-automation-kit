@@ -2,17 +2,17 @@ import http.client
 import json
 import threading
 import urllib.request
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
+from queue_helpers import approve_incident, pending, reject_incident
 from streamlit.testing.v1 import AppTest
 
 from app import registry
-from common import llm
+from common import approvals, llm
 from common.config import ROOT, Settings
-from common.schemas import Incident
-from modules.m03_incident_intake import approval, server, store, ui
+from modules.m03_incident_intake import server, ui
 from modules.m03_incident_intake.transcribe import TranscriptionError
 
 INPUTS = ROOT / "fixtures" / "m03_incident_intake" / "inputs"
@@ -20,33 +20,20 @@ WF = ROOT / "modules" / "m03_incident_intake" / "n8n" / "workflow.json"
 DEMO = Settings(mode="demo")
 
 
-@pytest.fixture(autouse=True)
-def tmp_store(tmp_path, monkeypatch):
-    path = tmp_path / "queue" / "incidents.jsonl"
-    monkeypatch.setattr(store, "default_store_path", lambda: path)  # never write to the real data/
-    queue = path.with_name("actions.jsonl")
-    monkeypatch.setattr(approval, "default_queue_path", lambda: queue)
-    return path
-
-
 def sample(name):
     return (INPUTS / f"{name}.txt").read_text(encoding="utf-8").strip()
 
 
-def lines(path):
-    return path.read_text(encoding="utf-8").splitlines() if path.exists() else []
-
-
-def test_endpoint_asks_for_event_date_then_creates_incident(tmp_store):
+def test_endpoint_asks_for_event_date_then_creates_incident():
     status, body = server.handle_request({"text": sample("he_03")}, DEMO)
     assert status == 200 and body["status"] == "incomplete"
     assert set(body) == {"status", "reason", "message"} and body["reason"] == "event_date_missing"
-    assert lines(tmp_store) == []
+    assert pending() == []
     status, body = server.handle_request(
         {"text": sample("he_03"), "occurred_on": "2026-12-01", "reported_on": "2026-12-05"}, DEMO)
     assert status == 200 and body["status"] == "pending_approval"
-    [queued] = store.list_pending()
-    assert body["incident_id"] == queued.incident_id and lines(tmp_store) == []
+    [queued] = pending()
+    assert body["incident_id"] == queued.incident_id and approvals.approved_incidents() == []
     assert (queued.occurred_on, queued.reported_on) == (date(2026, 12, 1), date(2026, 12, 5))
 
 
@@ -56,45 +43,82 @@ def post(name="he_01"):
     return body
 
 
-def test_endpoint_incident_waits_for_officer_and_is_queued_once(tmp_store):
+def test_endpoint_incident_waits_for_officer_and_is_queued_once():
     first, again = post(), post()
     assert first == again
     assert first["status"] == again["status"] == "pending_approval"
-    assert lines(tmp_store) == []  # nothing reaches the m05 store yet
-    assert [i.incident_id for i in store.list_pending()] == [first["incident_id"]]
-    assert store.pending_path().parent == tmp_store.parent
+    assert approvals.approved_incidents() == []  # nothing reaches m05 or the SIF export yet
+    assert [i.incident_id for i in pending()] == [first["incident_id"]]
+    assert list(approvals.waiting()) == [""]  # no employee id: the officer only
 
 
-def test_approve_moves_to_store_once(tmp_store):
+def test_approved_incident_is_reported_once():
     iid = post()["incident_id"]
-    assert store.approve(iid) is True
-    assert store.approve(iid) is False
-    assert store.list_pending() == []
-    assert Incident.model_validate_json(lines(tmp_store)[0]).incident_id == iid
-    body = post()
-    assert body["status"] == "already_approved"
-    assert len(lines(tmp_store)) == 1 and store.list_pending() == []
+    assert approve_incident(iid) is True
+    assert approve_incident(iid) is False
+    assert pending() == []
+    assert [i.incident_id for i in approvals.approved_incidents()] == [iid]
+    assert post()["status"] == "already_approved"
+    assert len(approvals.approved_incidents()) == 1 and pending() == []
 
 
-def test_reject_never_reaches_store_and_stays_rejected(tmp_store):
+def test_reject_is_never_approved_and_stays_rejected():
     iid = post()["incident_id"]
-    assert store.reject(iid) is True
-    assert store.reject(iid) is False and store.approve(iid) is False
+    assert reject_incident(iid) is True
+    assert reject_incident(iid) is False and approve_incident(iid) is False
     assert post()["status"] == "already_rejected"
-    assert store.list_pending() == [] and lines(tmp_store) == []
+    assert pending() == [] and approvals.approved_incidents() == []
 
 
-def test_endpoint_rejects_event_date_after_report_date(tmp_store):
+def test_unknown_employee_is_400_and_nothing_is_queued():
+    status, body = server.handle_request({"text": sample("he_01"), "employee_id": "E999"}, DEMO)
+    assert status == 400 and "employee_id" in body["error"]
+    assert pending() == []
+
+
+def test_reporter_is_not_part_of_the_incident_record():
+    server.handle_request({"text": sample("he_01"), "employee_id": "E003"}, DEMO)
+    [incident] = pending()
+    raw = incident.model_dump_json()
+    assert "E003" not in raw and approvals.person_name("E003") not in raw
+
+
+def submit_tab(reporter):
+    def app():
+        from modules.m03_incident_intake import ui
+        ui.render()
+    at = AppTest.from_function(app).run(timeout=30)
+    at.button(key="m03_analyze").click().run()
+    if reporter:
+        at.selectbox(key="m03_reporter").set_value(reporter).run()
+    return at.button(key="m03_submit").click().run()
+
+
+def test_employee_submit_names_the_manager_and_shows_no_approval(monkeypatch):
+    monkeypatch.setenv("EHS_MODE", "demo")
+    at = submit_tab("E003")
+    assert not at.exception and len(pending()) == 1 and approvals.approved_incidents() == []
+    assert any(approvals.person_name("E001") in s.value for s in at.success)
+    assert not [b for b in at.button if b.key.startswith("ap_")]
+    assert not list(at.get("download_button"))
+
+
+def test_employee_submit_needs_the_reporter(monkeypatch):
+    monkeypatch.setenv("EHS_MODE", "demo")
+    at = submit_tab(None)
+    assert not at.exception and pending() == [] and at.warning
+
+
+def test_endpoint_rejects_event_date_after_report_date():
     status, body = server.handle_request(
         {"text": sample("he_03"), "occurred_on": "2026-12-06", "reported_on": "2026-12-05"}, DEMO)
     assert status == 400 and "later than the report date" in body["error"]
-    assert store.list_pending() == [] and lines(tmp_store) == []
+    assert pending() == []
 
 
-def test_default_store_is_in_ignored_queue_folder(monkeypatch):
-    monkeypatch.undo()
-    p = store.default_store_path()
-    assert p.parent == ROOT / "data" / "queue" and p.name == "m03_incidents.jsonl"
+def test_queue_is_in_the_ignored_folder(monkeypatch):
+    monkeypatch.undo()  # also lifts the conftest patch; nothing is written here
+    assert approvals.queue_dir() == ROOT / "data" / "queue"
     assert "data/queue/" in (ROOT / ".gitignore").read_text(encoding="utf-8")
 
 
@@ -136,7 +160,7 @@ def test_translations_cover_every_clip_script():
     assert len(scripts) == 6 and all(f"## {s}" in doc for s in scripts)
 
 
-def test_ui_asks_for_date_then_submits(monkeypatch, tmp_store):
+def test_ui_asks_for_date_then_submits(monkeypatch):
     monkeypatch.setenv("EHS_MODE", "demo")
 
     def app():
@@ -151,15 +175,15 @@ def test_ui_asks_for_date_then_submits(monkeypatch, tmp_store):
     at.button(key="m03_add_date").click().run()
     at.selectbox(key="m03_reporter").set_value("E003").run()
     at.button(key="m03_submit").click().run()
-    assert not at.exception and len(store.list_pending()) == 1 and lines(tmp_store) == []
+    assert not at.exception and len(pending()) == 1 and approvals.approved_incidents() == []
 
 
 @pytest.mark.parametrize("name", ["he_01", "he_02", "ar_01", "ru_01"])
 def test_response_carries_no_report_content_before_or_after_decision(name):
     first = post(name)
     iid = first["incident_id"]
-    incident = store.list_pending()[0]
-    store.approve(iid)
+    incident = pending()[0]
+    approve_incident(iid)
     for body in (first, post(name)):
         assert set(body) == {"status", "incident_id", "message"}
         raw = json.dumps(body, ensure_ascii=False)
@@ -177,27 +201,35 @@ def test_extraction_error_does_not_echo_model_output(monkeypatch):
     assert status == 502 and "private" not in body["error"]
 
 
-def test_sif_of_approved_incidents_is_downloadable_only_after_approval(monkeypatch):
+def test_sif_of_approved_incidents_is_downloadable_only_after_both_approvals(monkeypatch):
     monkeypatch.setenv("EHS_MODE", "demo")
-    iid = post()["incident_id"]
+    status, body = server.handle_request({"text": sample("he_01"), "employee_id": "E003"}, DEMO)
+    iid = body["incident_id"]
 
     def app():
+        from app import approval_ui
         from modules.m03_incident_intake import ui
-        ui.render_approval()
+        approval_ui.render()
+        ui.render_sif_export()
 
     def labels(at):
         return [d.proto.label for d in at.get("download_button")]
 
+    def fill_and_approve(at, stage):
+        at.text_input(key=f"ap_action_{stage}_I-{iid}").set_value("פעולה")
+        at.date_input(key=f"ap_due_{stage}_I-{iid}").set_value(date.today() + timedelta(days=7))
+        at.button(key=f"ap_ok_{stage}_I-{iid}").click().run()
+
     at = AppTest.from_function(app).run(timeout=30)
-    assert not [x for x in labels(at) if "approved" in x]
-    assert json.loads(ui.approved_sif_json())["incidents"] == []
-    at.text_input(key=f"m03_action_{iid}").set_value("פעולה")
-    at.date_input(key=f"m03_due_{iid}").set_value(date(2026, 12, 20))
-    at.button(key=f"m03_ok_{iid}").click().run()
+    assert not labels(at) and json.loads(ui.approved_sif_json())["incidents"] == []
+    fill_and_approve(at, "manager")
+    assert not labels(at)
+    fill_and_approve(at, "officer")
     assert "Download SIF JSON of approved incidents (1)" in labels(at)
     doc = json.loads(ui.approved_sif_json())
     assert doc["schema"] == "ehs-kit.incident.v1" and doc["count"] == 1
     assert doc["incidents"][0]["incident_id"] == iid
+    assert approvals.person_name("E003") not in ui.approved_sif_json()
 
 
 def test_handle_request_bad_input_is_400_not_500():
@@ -294,10 +326,10 @@ def test_m03_tab_demo_flow_shows_missing_fields(monkeypatch):
     assert any("location" in w.value for w in at.warning)
 
 
-def test_rejected_incident_cannot_be_submitted_from_the_tab(monkeypatch, tmp_store):
+def test_rejected_incident_cannot_be_submitted_from_the_tab(monkeypatch):
     monkeypatch.setenv("EHS_MODE", "demo")
     iid = post()["incident_id"]
-    store.reject(iid)
+    reject_incident(iid)
 
     def app():
         from modules.m03_incident_intake import ui
@@ -307,7 +339,7 @@ def test_rejected_incident_cannot_be_submitted_from_the_tab(monkeypatch, tmp_sto
     at.button(key="m03_analyze").click().run()
     at.selectbox(key="m03_reporter").set_value("E003").run()
     at.button(key="m03_submit").click().run()
-    assert not at.exception and lines(tmp_store) == [] and store.list_pending() == []
+    assert not at.exception and pending() == [] and approvals.approved_incidents() == []
     assert any("rejected" in e.value for e in at.error)
 
 

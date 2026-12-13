@@ -5,8 +5,9 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from app import registry, rtl
+from common import approvals
 from common.schemas import Incident
-from modules.m03_incident_intake import store, ui
+from modules.m03_incident_intake import ui
 from modules.m05_toolbox_talk import ui as talk_ui
 from modules.m05_toolbox_talk.talk import TalkPoint, TalkSection, ToolboxTalk
 
@@ -17,9 +18,8 @@ INCIDENT = Incident(incident_id="M03-test", occurred_on=date(2026, 12, 1), repor
 
 
 @pytest.fixture(autouse=True)
-def demo(monkeypatch, tmp_path):
+def demo(monkeypatch):
     monkeypatch.setenv("EHS_MODE", "demo")
-    monkeypatch.setattr(store, "default_store_path", lambda: tmp_path / "m03_incidents.jsonl")
 
 
 def assert_safe(at, marker: str, count: int):
@@ -71,11 +71,11 @@ def test_m03_form_is_escaped(monkeypatch):
 
 
 def test_m03_pending_incident_is_escaped():
-    store.add_pending(INCIDENT)
+    approvals.submit_incident(INCIDENT)
 
     def app():
-        from modules.m03_incident_intake import ui
-        ui.render_approval()
+        from app import approval_ui
+        approval_ui.render()
     at = AppTest.from_function(app).run(timeout=30)
     assert not at.exception
     assert_safe(at, "שלום", 2)

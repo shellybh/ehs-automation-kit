@@ -6,7 +6,6 @@ import yaml
 from streamlit.testing.v1 import AppTest
 
 from app import registry
-from modules.m03_incident_intake import store
 
 ROOT = Path(__file__).resolve().parents[1]
 WF = ROOT / ".github" / "workflows" / "m05_monthly.yml"
@@ -22,8 +21,7 @@ def test_tab_is_registered():
     assert "Toolbox talk · שיחת בטיחות" in [title for title, _ in registry.discover()]
 
 
-def test_tab_renders_and_writes_the_demo_talk(tmp_path, monkeypatch):
-    monkeypatch.setattr(store, "default_store_path", lambda: tmp_path / "m03_incidents.jsonl")
+def test_tab_renders_and_writes_the_demo_talk(monkeypatch):
     monkeypatch.setenv("EHS_MODE", "demo")
 
     def app():
@@ -37,8 +35,7 @@ def test_tab_renders_and_writes_the_demo_talk(tmp_path, monkeypatch):
     assert any("2026-11" in m.value for m in at.markdown)
 
 
-def test_tab_shows_no_incident_note_for_an_empty_month(tmp_path, monkeypatch):
-    monkeypatch.setattr(store, "default_store_path", lambda: tmp_path / "m03_incidents.jsonl")
+def test_tab_shows_no_incident_note_for_an_empty_month(monkeypatch):
     monkeypatch.setenv("EHS_MODE", "demo")
 
     def app():

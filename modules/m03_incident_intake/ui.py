@@ -1,7 +1,6 @@
 """Streamlit tab: report text or voice note -> structured Hebrew form with missing fields flagged."""
 import json
 import tempfile
-from datetime import date
 from pathlib import Path
 
 import streamlit as st
@@ -9,9 +8,8 @@ import streamlit as st
 from app import labels as L
 from app import rtl, ui_kit
 from app.labels import bi
-from common import llm
+from common import approvals, llm
 from common.config import get_settings
-from modules.m03_incident_intake import approval, store
 from modules.m03_incident_intake.extract import HYPOTHESIS, IncompleteReport, extract_incident
 from modules.m03_incident_intake.sif_export import SCHEMA_ID, to_sif
 from modules.m03_incident_intake.transcribe import TranscriptionError, transcribe_audio
@@ -101,7 +99,7 @@ def render() -> None:
 
 
 def _submit_section(inc) -> None:
-    staff = approval.employees()
+    staff = approvals.employees()
     with ui_kit.section("action", "Send for approval", "שליחה לאישור", "m03_submit"):
         reporter = st.selectbox("Who is reporting (demo, no login)", list(staff), index=None,
                                 format_func=lambda i: f"{staff[i].name} ({i})", key="m03_reporter")
@@ -110,12 +108,14 @@ def _submit_section(inc) -> None:
         if reporter is None:
             st.warning("Choose who is reporting first.")
             return
-        outcome = store.add_pending(inc, reporter_id=reporter)
+        outcome = approvals.submit_incident(inc, reporter_id=reporter)
         if outcome == "queued":
-            manager = approval.owner_name(approval.manager_of(reporter))
-            st.success(f"Sent for approval to: {manager}")
+            first = approvals.person_name(approvals.manager_of(reporter))
+            st.success(f"Sent for approval to: {first}")
         elif outcome == "already_rejected":
-            st.error("This incident was rejected; it cannot be submitted.")
+            reason = approvals.rejection_reason(f"I-{inc.incident_id}") or ""
+            st.error("This incident was rejected; it cannot be submitted. "
+                     f"Reason: {rtl.md_escape(reason)}")
         else:
             st.info("This incident was already submitted.")
 
@@ -131,72 +131,18 @@ def transcribe_upload(name: str, data: bytes) -> str:
 
 
 def approved_sif_json() -> str:
-    return _sif_json(*store.list_approved())
+    return _sif_json(*approvals.approved_incidents())
 
 
-def render_approval() -> None:
-    """Shown inside the Corrective actions tab: approvals, then the SIF export of approved ones."""
-    ui_kit.subtitle("Incidents from workers", "אירועים מהעובדים")
-    _pending_section()
-    _approved_section()
-
-
-def _approved_section() -> None:
-    n = len(store.list_approved())
+def render_sif_export() -> None:
+    """Shown inside the Corrective actions tab: the SIF export of approved incidents."""
+    n = len(approvals.approved_incidents())
     if n:
         with ui_kit.section("action", "Approved incidents", "אירועים שאושרו", "m03_approved"):
             st.download_button(f"Download SIF JSON of approved incidents ({n})",
                                data=approved_sif_json(), file_name="m03_approved_sif.json",
                                mime="application/json", key="m03_download")
             st.caption(f"Export format: {SCHEMA_ID}")
-
-
-def _pending_section() -> None:
-    """Each approver (the reporter's manager, or the officer) sees only their own incidents."""
-    pending = store.list_pending()
-    if not pending:
-        st.caption("No incidents are waiting for approval.")
-        return
-    mine: dict[str, list] = {}  # "" = the safety officer
-    for p in pending:
-        mine.setdefault(approval.approver_id(p.incident_id) or "", []).append(p)
-    n = len(pending)
-    with ui_kit.section("action", f"Waiting for approval: {n}",
-                        f"ממתינים לאישור: {n}", "m03_pending"):
-        approver = st.selectbox(
-            "Approver (demo, no login)", sorted(mine), key="m03_approver",
-            format_func=lambda i: f"{approval.owner_name(i or None)} ({len(mine[i])})")
-        for p in mine[approver]:
-            _pending_incident(p)
-
-
-def _pending_incident(p) -> None:
-    reporter = store.reporter_of(p.incident_id)
-    with st.expander(f"{p.incident_id} | {p.occurred_on} | {p.severity} | {p.category}",
-                     expanded=True):
-        with rtl.block(f"m03_description_{p.incident_id}"):
-            st.markdown(rtl.md_escape(p.description_he))
-        st.write(f"Location: {p.location or 'MISSING'} | Routed to: {p.routed_to} "
-                 f"| Reported on: {p.reported_on}")
-        if reporter:
-            st.write(f"{bi('Reported by', 'דיווח של')}: {approval.owner_name(reporter)}")
-        if p.missing_fields:
-            st.warning("Missing: " + ", ".join(p.missing_fields))
-        _five_why(f"m03_why_{p.incident_id}", p.five_why)
-        action = st.text_input(bi("Corrective action", "פעולה מתקנת"),
-                               key=f"m03_action_{p.incident_id}")
-        due = st.date_input(bi("Due date", "תאריך יעד"), value=None,
-                            min_value=date.today(), key=f"m03_due_{p.incident_id}")
-        c1, c2 = st.columns(2)
-        if c1.button("Approve", key=f"m03_ok_{p.incident_id}", type="primary"):
-            if not action.strip() or due is None:
-                st.warning("Write the corrective action and pick a due date first.")
-            else:
-                approval.approve(p.incident_id, action, due)
-                st.rerun()
-        if c2.button("Reject", key=f"m03_no_{p.incident_id}"):
-            store.reject(p.incident_id)
-            st.rerun()
 
 
 def _five_why(key: str, steps: list[str]) -> None:

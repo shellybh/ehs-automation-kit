@@ -7,9 +7,8 @@ import json
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from common import llm
+from common import approvals, llm
 from common.config import Settings, get_settings
-from modules.m03_incident_intake import approval, store
 from modules.m03_incident_intake.extract import (
     IncompleteReport,
     NameInOutputError,
@@ -19,7 +18,7 @@ from modules.m03_incident_intake.extract import (
 DEFAULT_PORT = 8765
 MAX_BODY = 64_000
 MESSAGES = {"pending_approval": "Report received. It awaits the approval of the reporter's manager "
-                                "(or the safety officer).",
+                                "and of the safety officer.",
             "already_approved": "Report received earlier. It was approved.",
             "already_rejected": "Report received earlier. It was rejected."}
 
@@ -29,7 +28,7 @@ def handle_request(payload: dict, settings: Settings | None = None) -> tuple[int
     if not isinstance(text, str) or not text.strip():
         return 400, {"error": "field 'text' (non-empty string) is required"}
     reporter = payload.get("employee_id") or None  # optional: without it the officer approves
-    if reporter is not None and str(reporter) not in approval.employees():
+    if reporter is not None and str(reporter) not in approvals.employees():
         return 400, {"error": "unknown employee_id"}
     try:
         dates = {k: date.fromisoformat(payload[k]) if payload.get(k) else None
@@ -45,7 +44,7 @@ def handle_request(payload: dict, settings: Settings | None = None) -> tuple[int
         return 200, {"status": "incomplete", "reason": result.reason,
                      "message": result.message + " Resend with 'occurred_on' (YYYY-MM-DD)."}
     # approved in the app before m05 sees it
-    outcome = store.add_pending(result, reporter_id=reporter)
+    outcome = approvals.submit_incident(result, reporter_id=reporter)
     status = "pending_approval" if outcome in ("queued", "already_pending") else outcome
     # no report content leaves the endpoint: the SIF record is downloaded in the app after approval
     return 200, {"status": status, "incident_id": result.incident_id, "message": MESSAGES[status]}

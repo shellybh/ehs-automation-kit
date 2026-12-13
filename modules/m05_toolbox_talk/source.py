@@ -1,18 +1,18 @@
-"""Incidents for the toolbox talk: the seeded demo rows plus the approved m03 store.
+"""Incidents for the toolbox talk: the seeded demo rows plus the approved queue.
 
-Only approved incidents are read (store.list_approved). The pending and rejected files are
-never opened. The month is the event date (occurred_on), not the report date.
+Only incidents the safety officer approved are read (approvals.approved_incidents).
+The month is the event date (occurred_on), not the report date.
 """
 from datetime import date
 
+from common import approvals
 from common.data import load_incidents
 from common.schemas import Incident
-from modules.m03_incident_intake import store
 
 
 def _all_approved() -> dict[str, Incident]:
     # the seed and the store can hold the same incident: keep one copy per incident_id
-    return {i.incident_id: i for i in load_incidents() + store.list_approved()}
+    return {i.incident_id: i for i in load_incidents() + approvals.approved_incidents()}
 
 
 def month_incidents(month: str) -> list[Incident]:

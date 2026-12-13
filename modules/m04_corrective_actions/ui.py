@@ -4,15 +4,15 @@ from datetime import date
 import pandas as pd
 import streamlit as st
 
+from app import approval_ui, ui_kit
 from app import labels as L
-from app import ui_kit
 from app.labels import bi
 from app.table_filter import filter_frame
 from app.table_labels import relabel
 from common import llm
 from common.config import get_settings
 from modules.m02_photo_hazards.ui import render_approval as render_photo_approval
-from modules.m03_incident_intake.ui import render_approval as render_incident_approval
+from modules.m03_incident_intake.ui import render_sif_export
 from modules.m04_corrective_actions.actions import load_actions
 from modules.m04_corrective_actions.classify import classify
 from modules.m04_corrective_actions.escalation import escalate
@@ -57,7 +57,8 @@ def render() -> None:
     ui_kit.process_strip(ui_kit.CORRECTIVE)
     st.info("Support tool: the classification and suggestion are drafts; the safety officer decides.")
     # Approvals first: what is approved here joins the action list below.
-    render_incident_approval()
+    approval_ui.render()
+    render_sif_export()
     render_photo_approval()
     ui_kit.subtitle("All corrective actions", "כל הפעולות המתקנות")
     try:

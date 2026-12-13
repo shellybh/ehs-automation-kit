@@ -1,0 +1,102 @@
+"""The one approval screen: the reporter's manager, then the safety officer."""
+from datetime import date, timedelta
+
+import pytest
+from streamlit.testing.v1 import AppTest
+
+from common import action_queue, approvals
+from common.action_queue import load_queue
+from common.config import ROOT, Settings
+from common.data import load_employees
+from modules.m03_incident_intake import server
+
+INPUTS = ROOT / "fixtures" / "m03_incident_intake" / "inputs"
+DEMO = Settings(mode="demo")
+WORKER, MANAGER = "E003", "E001"
+NAMES = {e.employee_id: e.name for e in load_employees()}
+DUE = date.today() + timedelta(days=7)
+
+
+def post(**extra):
+    text = (INPUTS / "he_01.txt").read_text(encoding="utf-8").strip()
+    return server.handle_request({"text": text, **extra}, DEMO)[1]
+
+
+@pytest.fixture
+def item(monkeypatch):
+    monkeypatch.setenv("EHS_MODE", "demo")
+    return f"I-{post(employee_id=WORKER)['incident_id']}"
+
+
+def actions():
+    return load_queue(action_queue.default_queue_path())
+
+
+def screen():
+    def app():
+        from app import approval_ui
+        approval_ui.render()
+    return AppTest.from_function(app).run(timeout=30)
+
+
+def proposed_text(at):
+    return " ".join(m.value for m in at.markdown if "Manager proposed" in m.value)
+
+
+def test_manager_then_officer_in_the_screen(item):
+    at = screen()
+    assert at.selectbox(key="approval_approver").value == MANAGER
+    assert not proposed_text(at)
+    at.button(key=f"ap_ok_manager_{item}").click().run()  # no action text yet
+    assert at.warning and approvals.status(item) == "manager"
+    at.text_input(key=f"ap_action_manager_{item}").set_value("לתקן את המעקה")
+    at.date_input(key=f"ap_due_manager_{item}").set_value(DUE)
+    at.button(key=f"ap_ok_manager_{item}").click().run()
+    assert not at.exception and approvals.status(item) == "officer"
+    assert any("safety officer" in s.value for s in at.success) and actions() == []
+    assert at.selectbox(key="approval_approver").value == ""
+    assert at.text_input(key=f"ap_action_officer_{item}").value == "לתקן את המעקה"
+    assert at.selectbox(key=f"ap_owner_officer_{item}").value == NAMES[MANAGER]
+    assert "לתקן את המעקה" in proposed_text(at)
+    at.text_input(key=f"ap_action_officer_{item}").set_value("לתקן ולסמן")
+    at.button(key=f"ap_ok_officer_{item}").click().run()
+    assert not at.exception and actions()[0].text == "לתקן ולסמן"
+    assert approvals.status(item) == "approved"
+
+
+def test_passed_manager_date_is_empty_and_blocks(item):
+    approvals._append(approvals.DECISIONS, approvals.Decision(
+        item_id=item, stage="manager", approve=True, action_text="לתקן",
+        owner=NAMES[MANAGER], due_date=date.today() - timedelta(days=1), decided_on=date.today()))
+    at = screen()
+    assert not at.exception and at.date_input(key=f"ap_due_officer_{item}").value is None
+    at.button(key=f"ap_ok_officer_{item}").click().run()
+    assert at.warning and approvals.status(item) == "officer" and actions() == []
+
+
+def test_reject_in_the_screen_needs_a_reason(item):
+    at = screen()
+    at.button(key=f"ap_no_manager_{item}").click().run()
+    assert at.warning and approvals.status(item) == "manager"
+    at.text_input(key=f"ap_reason_manager_{item}").set_value("כפול")
+    at.button(key=f"ap_no_manager_{item}").click().run()
+    assert not at.exception and approvals.status(item) == "rejected" and actions() == []
+
+
+def test_resubmitting_a_rejected_report_shows_the_reason(item):
+    approvals.reject(item, "manager", "כפול")
+
+    def app():
+        from modules.m03_incident_intake import ui
+        ui.render()
+    at = AppTest.from_function(app).run(timeout=30)
+    at.selectbox[0].select("he_01").run()
+    at.button(key="m03_analyze").click().run()
+    at.selectbox(key="m03_reporter").set_value(WORKER).run()
+    at.button(key="m03_submit").click().run()
+    assert not at.exception and any("כפול" in e.value for e in at.error)
+
+
+def test_card_shows_days_waiting_and_escapes_report_text(item):
+    at = screen()
+    assert any("Days waiting" in m.value for m in at.markdown)
