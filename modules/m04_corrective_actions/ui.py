@@ -57,7 +57,12 @@ def _overdue_rows(actions, today: date) -> list[dict]:
              "escalate to": e.escalate_to, "days": e.days_overdue, "owner": e.action.owner,
              "action": e.action.text} for e in escalate(actions, today)]
     levels = {to: level for _, level, to in LADDER}
-    for w in escalate_waiting(today):
+    try:
+        waiting = escalate_waiting(today)
+    except ValueError as e:  # a broken queue file: the overdue actions are still shown
+        st.error(str(e))
+        waiting = []
+    for w in waiting:
         item = w.item
         holder = approvals.manager_of(item.reporter_id) if w.stage == "manager" else None
         rows.append({"id": item.item_id, "kind": "waiting approval", "level": levels[w.escalate_to],

@@ -75,7 +75,7 @@ Automation around the app: GitHub Actions schedules for m01 (weekly), m04 (weekl
 
 | Check | Result (demo mode) | What it shows |
 |---|---|---|
-| `pytest` | 383 passed | Rules, validation, queues, privacy checks, UI and workflow files |
+| `pytest` | 392 passed | Rules, validation, queues, privacy checks, UI and workflow files |
 | m02 recall on 8 labelled images | 13/15 = 87% (real photos 3/3, synthetic 10/12) | Pipeline and keyword matcher. The 2 misses were left out of the fixtures on purpose |
 | m04 accuracy on 22 labelled actions | 19/22 = 86% | Pipeline and scoring. The 3 misses were written into the fixture on purpose |
 
@@ -281,7 +281,7 @@ flowchart RL
 
 | בדיקה | תוצאה (מצב הדגמה) | מה היא מראה |
 |---|---|---|
-| `pytest` | 383 עברו | חוקים, אימות, תורים, בדיקות פרטיות, ממשק וקובצי workflow |
+| `pytest` | 392 עברו | חוקים, אימות, תורים, בדיקות פרטיות, ממשק וקובצי workflow |
 | recall של m02 על 8 תמונות מתויגות | 13/15 = 87% (תמונות אמיתיות 3/3, סינתטיות 10/12) | הצינור ומתאם מילות המפתח. 2 ההחמצות הושמטו מה-fixtures בכוונה |
 | דיוק m04 על 22 פעולות מתויגות | 19/22 = 86% | הצינור והניקוד. 3 ההחמצות נכתבו ל-fixture בכוונה |
 

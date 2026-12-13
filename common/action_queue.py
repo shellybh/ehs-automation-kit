@@ -22,7 +22,7 @@ def default_due_date(risk_level: str, today: date | None = None) -> date:
 def _existing_ids(path: Path) -> set[str]:
     if not path.exists():
         return set()
-    return {json.loads(line)["action_id"] for line in path.read_text(encoding="utf-8").splitlines()
+    return {json.loads(line)["action_id"] for line in path.read_text(encoding="utf-8").split("\n")
             if line.strip()}
 
 
@@ -42,7 +42,7 @@ def load_queue(path: Path) -> list[CorrectiveAction]:
     if not path.exists():
         return []
     rows = []
-    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+    for number, line in enumerate(path.read_text(encoding="utf-8").split("\n"), 1):
         if not line.strip():
             continue
         try:

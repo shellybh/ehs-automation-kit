@@ -108,7 +108,11 @@ def _submit_section(inc) -> None:
         if reporter is None:
             st.warning("Choose who is reporting first.")
             return
-        outcome = approvals.submit_incident(inc, reporter_id=reporter)
+        try:
+            outcome = approvals.submit_incident(inc, reporter_id=reporter)
+        except ValueError as e:  # a broken queue file
+            st.error(str(e))
+            return
         if outcome == "queued":
             first = approvals.person_name(approvals.manager_of(reporter))
             st.success(f"Sent for approval to: {first}")
@@ -116,8 +120,10 @@ def _submit_section(inc) -> None:
             reason = approvals.rejection_reason(f"I-{inc.incident_id}") or ""
             st.error("This incident was rejected; it cannot be submitted. "
                      f"Reason: {rtl.md_escape(reason)}")
+        elif outcome == "already_approved":
+            st.info("This incident was already approved.")
         else:
-            st.info("This incident was already submitted.")
+            st.info("This incident is already waiting for approval.")
 
 
 def transcribe_upload(name: str, data: bytes) -> str:
@@ -136,7 +142,10 @@ def approved_sif_json() -> str:
 
 def render_sif_export() -> None:
     """Shown inside the Corrective actions tab: the SIF export of approved incidents."""
-    n = len(approvals.approved_incidents())
+    try:
+        n = len(approvals.approved_incidents())
+    except ValueError:  # the approval section above already shows the error
+        return
     if n:
         with ui_kit.section("action", "Approved incidents", "אירועים שאושרו", "m03_approved"):
             st.download_button(f"Download SIF JSON of approved incidents ({n})",

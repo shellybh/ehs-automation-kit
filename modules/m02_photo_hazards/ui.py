@@ -77,22 +77,30 @@ def _submit_section(state: dict) -> None:
         if reporter is None:
             st.warning("Choose who is reporting first.")
             return
-        queued, known = 0, 0
+        queued, waiting, approved = 0, 0, 0
         for f in state["findings"]:
-            outcome = approvals.submit_finding(f, reporter, state["image"])
+            try:
+                outcome = approvals.submit_finding(f, reporter, state["image"])
+            except ValueError as e:  # a broken queue file
+                st.error(str(e))
+                return
             if outcome == "queued":
                 queued += 1
             elif outcome == "already_rejected":
                 reason = approvals.rejection_reason(f"F-{f.finding_id}") or ""
                 st.error(f"Rejected earlier: {rtl.md_escape(f.hazard)}. "
                          f"Reason: {rtl.md_escape(reason)}")
+            elif outcome == "already_approved":
+                approved += 1
             else:
-                known += 1
+                waiting += 1
         if queued:
             first = approvals.person_name(approvals.manager_of(reporter))
             st.success(f"Sent for approval to: {first} ({queued} finding(s))")
-        if known:
-            st.info(f"{known} finding(s) were already submitted.")
+        if waiting:
+            st.info(f"{waiting} finding(s) are already waiting for approval.")
+        if approved:
+            st.info(f"{approved} finding(s) were already approved.")
 
 
 def _finding_md(f) -> str:

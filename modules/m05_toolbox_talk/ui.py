@@ -1,4 +1,6 @@
 """Streamlit tab: this month's approved events -> a 5-minute toolbox talk and 3 questions."""
+from datetime import date
+
 import pandas as pd
 import streamlit as st
 
@@ -26,9 +28,14 @@ def _events_table(month: str) -> None:
     """What the talk is built from, computed in Python. No free text, so no personal details."""
     with ui_kit.section("result", "Events in this talk", "האירועים בשיחה", "m05_events"):
         try:
-            events = month_events(month)
+            date.fromisoformat(f"{month}-01")
         except ValueError:
             st.error("Write the month as YYYY-MM.")
+            return
+        try:
+            events = month_events(month)
+        except ValueError as e:  # a broken queue file
+            st.error(str(e))
             return
         if not events:
             st.caption("No approved events in this month.")
@@ -52,7 +59,10 @@ def render() -> None:
         st.warning("Demo mode: the talk comes from a hand-written fixture, which exists for 2026-11 "
                    "only. Other months need live mode and an API key.")
     with ui_kit.section("input", "Month", "חודש", "m05_month"):
-        default = DEMO_MONTH if s.mode == "demo" else latest_month() or ""
+        try:
+            default = DEMO_MONTH if s.mode == "demo" else latest_month() or ""
+        except ValueError:  # the events table below shows the error
+            default = DEMO_MONTH
         month = st.text_input("Month (YYYY-MM)", value=default, key="m05_month")
     _events_table(month)
     with ui_kit.section("action", "Write the talk", "כתיבת השיחה", "m05_write"):

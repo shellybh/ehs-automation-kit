@@ -34,6 +34,10 @@ def build_prompt() -> str:
             "hazard, return an empty 'hazards' list.")
 
 
+def _short(hazard: str) -> str:
+    return hashlib.sha256(hazard.strip().casefold().encode("utf-8")).hexdigest()[:6]
+
+
 def analyze_image(image: bytes, image_ref: str, *, max_side: int = DEFAULT_MAX_SIDE,
                   settings: Settings | None = None) -> tuple[list[Finding], list[str]]:
     """Downscale, ask the model, return (draft findings, unclear notes).
@@ -49,7 +53,9 @@ def analyze_image(image: bytes, image_ref: str, *, max_side: int = DEFAULT_MAX_S
     digest = hashlib.sha256(image).hexdigest()[:8]  # same name, different bytes -> different ids
     report = llm.generate(MODULE, stem, HazardReport, build_prompt(), system=SYSTEM,
                           image=small, settings=settings)
-    findings = [Finding(finding_id=f"{stem}-{digest}-{i:02d}", image_ref=image_ref, hazard=h.hazard,
+    # the hazard text is part of the id: a new analysis of the same photo can find other hazards
+    findings = [Finding(finding_id=f"{stem}-{digest}-{_short(h.hazard)}-{i:02d}",
+                        image_ref=image_ref, hazard=h.hazard,
                         risk_level=h.risk_level, suggested_action=h.suggested_action)
                 for i, h in enumerate(report.hazards, 1)]
     return findings, report.unclear
