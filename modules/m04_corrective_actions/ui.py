@@ -9,19 +9,22 @@ from app import labels as L
 from app.labels import bi
 from app.table_filter import filter_frame
 from app.table_labels import relabel
-from common import llm
+from common import approvals, llm
 from common.config import get_settings
 from modules.m03_incident_intake.ui import render_sif_export
 from modules.m04_corrective_actions.actions import load_actions
 from modules.m04_corrective_actions.classify import classify
-from modules.m04_corrective_actions.escalation import escalate
+from modules.m04_corrective_actions.escalation import LADDER, escalate, escalate_waiting
 
 TITLE = L.CORRECTIVE
-OVERDUE_LABELS = {"level": bi("Level", "רמה"), "escalate to": bi("Escalate to", "מועבר אל"),
+OVERDUE_LABELS = {"kind": bi("Kind", "סוג"),
+                  "level": bi("Level", "רמה"), "escalate to": bi("Escalate to", "מועבר אל"),
                   "owner": bi("Owner", "אחראי")}
 CLASS_LABELS = {"status": bi("Status", "סטטוס"), "class": bi("Control class", "סוג בקרה")}
 # Display only: the rules keep the raw codes; the tables show readable bilingual names.
 VALUE_LABELS = {
+    "kind": {"overdue action": bi("Overdue action", "פעולה באיחור"),
+             "waiting approval": bi("Waiting approval", "ממתין לאישור")},
     "escalate to": {"plant management": bi("Plant management", "הנהלת המפעל"),
                     "safety officer": bi("Safety officer", "ממונה בטיחות"),
                     "action owner": bi("Action owner", "אחראי הפעולה")},
@@ -35,7 +38,8 @@ VALUE_LABELS = {
 }
 COLUMN_CONFIG = {
     "id": bi("ID", "מזהה"), "level": bi("Level", "רמה"),
-    "escalate to": bi("Escalate to", "מועבר אל"), "days overdue": bi("Days overdue", "ימי איחור"),
+    "escalate to": bi("Escalate to", "מועבר אל"), "days": bi("Days", "ימים"),
+    "kind": bi("Kind", "סוג"),
     "owner": bi("Owner", "אחראי"), "action": bi("Action", "פעולה"),
     "status": bi("Status", "סטטוס"), "class": bi("Control class", "סוג בקרה"),
     "stronger suggestion": bi("Stronger suggestion", "הצעה חזקה יותר"),
@@ -44,6 +48,23 @@ COLUMN_CONFIG = {
 ROLE = "manager"
 KEY = "m04_classified"
 DEMO_DATE = date(2026, 11, 30)  # the demo data is frozen at this date
+
+
+def _overdue_rows(actions, today: date) -> list[dict]:
+    """Overdue actions, then items left waiting for approval. A waiting item is owned by whoever
+    has to decide now, and takes the ladder level of the role it is escalated to."""
+    rows = [{"id": e.action.action_id, "kind": "overdue action", "level": e.level,
+             "escalate to": e.escalate_to, "days": e.days_overdue, "owner": e.action.owner,
+             "action": e.action.text} for e in escalate(actions, today)]
+    levels = {to: level for _, level, to in LADDER}
+    for w in escalate_waiting(today):
+        item = w.item
+        holder = approvals.manager_of(item.reporter_id) if w.stage == "manager" else None
+        rows.append({"id": item.item_id, "kind": "waiting approval", "level": levels[w.escalate_to],
+                     "escalate to": w.escalate_to, "days": w.days_waiting,
+                     "owner": approvals.person_name(holder),
+                     "action": item.incident.description_he if item.incident else item.finding.hazard})
+    return rows
 
 
 def render() -> None:
@@ -68,15 +89,13 @@ def render() -> None:
     with ui_kit.section("input", "Report date", "תאריך הדוח", "m04_date"):
         today = st.date_input("Report date", value=DEMO_DATE if s.mode == "demo" else date.today(),
                               key="m04_today")
-    overdue = escalate(actions, today)
+    rows = _overdue_rows(actions, today)
     with ui_kit.section("result", "Overdue actions", "פעולות באיחור", "m04_overdue"):
-        st.caption("Plain Python, no AI.")
-        if overdue:
-            table = pd.DataFrame([{"id": e.action.action_id, "level": e.level,
-                                   "escalate to": e.escalate_to, "days overdue": e.days_overdue,
-                                   "owner": e.action.owner, "action": e.action.text}
-                                  for e in overdue])
-            shown = filter_frame(relabel(table, VALUE_LABELS), ["level", "escalate to", "owner"],
+        st.caption("Plain Python, no AI. Days are counted up to the report date, also for items "
+                   "waiting for approval.")
+        if rows:
+            shown = filter_frame(relabel(pd.DataFrame(rows), VALUE_LABELS),
+                                 ["kind", "level", "escalate to", "owner"],
                                  key="m04_overdue_filter", labels=OVERDUE_LABELS)
             st.dataframe(shown, hide_index=True, column_config=COLUMN_CONFIG)
         else:

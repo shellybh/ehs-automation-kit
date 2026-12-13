@@ -1,4 +1,5 @@
-"""Overdue escalation in plain Python (no LLM). Writes a file; nothing is sent.
+"""Overdue escalation in plain Python (no LLM): overdue actions, and reports or findings left
+waiting for approval. Writes a file; nothing is sent.
 
 Usage: python -m modules.m04_corrective_actions.escalation [--today YYYY-MM-DD] [--out reports/m04]
 """
@@ -7,12 +8,17 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
+from common import approvals
 from common.schemas import CorrectiveAction
 from modules.m04_corrective_actions.actions import load_actions
 
 DEFAULT_OUT = Path("reports") / "m04"
 # (minimum days overdue, level, who is told). Demo policy, not a legal requirement.
 LADDER = [(31, 3, "plant management"), (8, 2, "safety officer"), (1, 1, "action owner")]
+# Days an item may wait for approval, by risk level or severity, counted from submission. Demo policy.
+WAIT_LIMIT_DAYS = {"critical": 1, "high": 3, "serious": 3}
+DEFAULT_WAIT_DAYS = 7
+WAIT_TARGET = {"manager": "safety officer", "officer": "plant management"}
 
 
 @dataclass
@@ -35,7 +41,28 @@ def escalate(actions: list[CorrectiveAction], today: date) -> list[Escalation]:
     return sorted(out, key=lambda e: (-e.days_overdue, e.action.action_id))
 
 
-def format_report(items: list[Escalation], today: date) -> str:
+@dataclass
+class WaitingEscalation:
+    item: approvals.Item
+    stage: approvals.Stage
+    days_waiting: int
+    escalate_to: str
+
+
+def escalate_waiting(today: date) -> list[WaitingEscalation]:
+    """Items still waiting longer than their limit, longest wait first."""
+    out = []
+    for approver, items in approvals.waiting().items():
+        stage = "manager" if approver else "officer"
+        for item in items:
+            days = approvals.days_waiting(item, today)
+            if days > WAIT_LIMIT_DAYS.get(approvals.level(item), DEFAULT_WAIT_DAYS):
+                out.append(WaitingEscalation(item, stage, days, WAIT_TARGET[stage]))
+    return sorted(out, key=lambda w: (-w.days_waiting, w.item.item_id))
+
+
+def format_report(items: list[Escalation], today: date,
+                  waiting: list[WaitingEscalation] | None = None) -> str:
     lines = [f"# Overdue corrective actions {today:%Y-%m-%d}", ""]
     if not items:
         lines += ["No overdue actions.", ""]
@@ -46,6 +73,11 @@ def format_report(items: list[Escalation], today: date) -> str:
             lines += [f"- {e.action.action_id} ({e.days_overdue} days, due {e.action.due_date:%Y-%m-%d}, "
                       f"owner {e.action.owner}): {e.action.text}" for e in group]
             lines.append("")
+    if waiting:
+        lines.append("## Waiting for approval")
+        lines += [f"- {w.item.item_id} ({w.days_waiting} days, {approvals.level(w.item)}, "
+                  f"at the {w.stage} stage): escalate to {w.escalate_to}" for w in waiting]
+        lines.append("")
     lines += ["---", "Demo data (fictional plant). A support tool for the safety officer, "
                      "not a substitute for a professional decision."]
     return "\n".join(lines) + "\n"
@@ -55,7 +87,8 @@ def write_report(out_dir: Path, today: date, actions: list[CorrectiveAction] | N
     actions = load_actions() if actions is None else actions
     path = out_dir / today.isoformat() / "escalation.md"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(format_report(escalate(actions, today), today), encoding="utf-8")
+    path.write_text(format_report(escalate(actions, today), today, escalate_waiting(today)),
+                    encoding="utf-8")
     return path
 
 

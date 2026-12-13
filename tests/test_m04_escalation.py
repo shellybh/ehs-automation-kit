@@ -2,7 +2,8 @@ from datetime import date, timedelta
 
 import pytest
 
-from common.schemas import CorrectiveAction
+from common import approvals
+from common.schemas import CorrectiveAction, Finding
 from modules.m04_corrective_actions import escalation
 from modules.m04_corrective_actions.actions import load_actions
 
@@ -59,3 +60,47 @@ def test_broken_queue_line_is_a_clear_error(tmp_path):
     q.write_text("{not json\n", encoding="utf-8")
     with pytest.raises(ValueError, match="line 1"):
         load_actions(q)
+
+
+def submit(level="high", reporter="E003", fid="img01-aaaa-01"):
+    approvals.submit_finding(Finding(finding_id=fid, image_ref="img01.jpg", hazard="exposed cable",
+                                     risk_level=level, suggested_action="replace it"), reporter)
+    return f"F-{fid}"
+
+
+def later(days):
+    return date.today() + timedelta(days=days)
+
+
+@pytest.mark.parametrize("level,days,escalated", [
+    ("critical", 1, False), ("critical", 2, True),
+    ("high", 3, False), ("high", 4, True),
+    ("low", 7, False), ("low", 8, True)])
+def test_waiting_finding_is_escalated_after_its_limit(level, days, escalated):
+    submit(level)
+    got = escalation.escalate_waiting(later(days))
+    assert [w.days_waiting for w in got] == ([days] if escalated else [])
+
+
+def test_target_depends_on_the_stage():
+    item_id = submit()
+    [w] = escalation.escalate_waiting(later(10))
+    assert (w.stage, w.escalate_to) == ("manager", "safety officer")
+    approvals.approve(item_id, "manager", "a", approvals.OFFICER, later(20))
+    [w] = escalation.escalate_waiting(later(10))
+    assert (w.stage, w.escalate_to) == ("officer", "plant management")
+
+
+def test_decided_items_are_never_escalated():
+    approved, rejected = submit(reporter=None), submit(fid="img02-bbbb-01")
+    approvals.approve(approved, "officer", "a", approvals.OFFICER, later(20))
+    approvals.reject(rejected, "manager", "duplicate")
+    assert escalation.escalate_waiting(later(30)) == []
+
+
+def test_oldest_wait_first_and_report_lists_them(tmp_path):
+    item_id = submit("critical")
+    text = escalation.write_report(tmp_path, later(5), []).read_text(encoding="utf-8")
+    assert "No overdue actions" in text and "## Waiting for approval" in text
+    assert item_id in text and "safety officer" in text
+    assert "E003" not in text  # the reporter is not part of the report
