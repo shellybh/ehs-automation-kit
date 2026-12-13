@@ -24,17 +24,17 @@ def _overview() -> None:
     st.write("Five small EHS automations on a fictional plant, on two pages:")
     st.markdown(
         f"**{L.EMPLOYEES}**\n"
-        f"- **{L.PHOTO_HAZARDS}:** a safety-walk photo to draft findings (approved on the "
-        "manager page, tab Corrective actions).\n"
+        f"- **{L.PHOTO_HAZARDS}:** a safety-walk photo to draft findings, approved by the "
+        "reporter's manager and then the safety officer.\n"
         f"- **{L.INCIDENT_INTAKE}:** a Hebrew, Arabic or Russian report to a structured Hebrew "
-        "form, approved by the reporter's manager.\n\n"
+        "form, approved by the reporter's manager and then the safety officer.\n\n"
         f"**{L.MANAGERS}**\n"
         f"- **{L.COMPLIANCE}:** due and overdue medical checks and training "
         "(Python rules, no AI).\n"
-        f"- **{L.CORRECTIVE}:** incident approval (by the direct manager) and photo "
-        "findings into the action queue; "
-        "overdue escalation and the hierarchy-of-controls level of each action.\n"
-        f"- **{L.TOOLBOX}:** the month's incidents to a 5-minute talk and 3 questions.")
+        f"- **{L.CORRECTIVE}:** the two-step approval (direct manager, then safety officer) of "
+        "reports and photo findings, escalation of overdue actions and of items left waiting, "
+        "and the hierarchy-of-controls level of each action.\n"
+        f"- **{L.TOOLBOX}:** the month's approved incidents and findings to a 5-minute talk and 3 questions.")
     st.info("Support tool for the safety officer, not a substitute for a professional decision.")
 
 

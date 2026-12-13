@@ -143,7 +143,7 @@ def test_process_strip_joins_separate_steps_with_arrows():
         ui_kit.process_strip(ui_kit.INCIDENT)
     at = AppTest.from_function(app).run(timeout=30)
     html = "".join(_html(at))
-    assert html.count('role="listitem"') == 4 and html.count('class="ehs-arrow"') == 3
+    assert html.count('role="listitem"') == 5 and html.count('class="ehs-arrow"') == 4
 
 
 def test_header_art_is_static():

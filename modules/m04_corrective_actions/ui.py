@@ -70,9 +70,9 @@ def _overdue_rows(actions, today: date) -> list[dict]:
 def render() -> None:
     s = get_settings()
     ui_kit.title(L.NAME_CORRECTIVE,
-                 "Approval of incidents and photo findings, automatic detection of overdue actions, and fast "
+                 "Manager and safety officer approval of reports and findings, detection of delays, and fast "
                  "AI classification of each control by the hierarchy of controls",
-                 "אישור אירועים וממצאים מתמונות, זיהוי אוטומטי של פעולות באיחור, וסיווג מהיר בעזרת AI "
+                 "אישור מנהל וממונה לדיווחים ולממצאים, זיהוי אוטומטי של איחורים, וסיווג מהיר בעזרת AI "
                  "של כל בקרה לפי מדרג הבקרות")
     ui_kit.process_strip(ui_kit.CORRECTIVE)
     st.info("Support tool: the classification and suggestion are drafts; the safety officer decides.")

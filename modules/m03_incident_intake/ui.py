@@ -31,8 +31,8 @@ def render() -> None:
                  "From a free-text report in Hebrew, Russian or Arabic to a full incident form "
                  "in Hebrew, quickly and easily",
                  "מדיווח חופשי בעברית, ברוסית או בערבית לטופס דיווח מלא בעברית, במהירות ובקלות")
-    st.info("Support tool: the reporter's manager approves every report. Fields the report does not "
-            "state are flagged as missing, never guessed.")
+    st.info("Support tool: the reporter's manager, then the safety officer, approve every report. "
+            "Fields the report does not state are flagged as missing, never guessed.")
     if s.mode == "demo":
         st.warning("Demo mode: the form comes from hand-written fixtures for the sample reports, "
                    "not from a model. New text or audio needs live mode and an API key.")

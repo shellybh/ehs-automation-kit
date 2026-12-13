@@ -4,6 +4,7 @@ from datetime import date, timedelta
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from app import ui_kit
 from common import action_queue, approvals
 from common.action_queue import load_queue
 from common.config import ROOT, Settings
@@ -132,3 +133,9 @@ def test_model_text_in_a_finding_card_is_escaped():
     assert not at.exception
     shown = " ".join([m.value for m in at.markdown] + [e.label for e in at.expander])
     assert "![x](" not in shown and "[click](" not in shown
+
+
+def test_both_process_strips_show_manager_then_officer():
+    for strip in (ui_kit.PHOTO, ui_kit.INCIDENT):
+        steps = [en for en, _ in strip]
+        assert steps.index("Manager approves") + 1 == steps.index("Officer approves")

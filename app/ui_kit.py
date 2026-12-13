@@ -19,9 +19,10 @@ CARD_KINDS = ("over", "soon", "ok", "exc", "found")
 
 # the steps of every module tab
 PHOTO = [("Photo", "תמונה"), ("AI drafts", "AI מנסח"), ("Python checks", "בדיקת Python"),
-         ("Officer approves", "אישור הממונה"), ("Action queue", "תור פעולות")]
+         ("Manager approves", "אישור המנהל"), ("Officer approves", "אישור הממונה"),
+         ("Action queue", "תור פעולות")]
 INCIDENT = [("Report", "דיווח"), ("AI drafts", "AI מנסח"), ("Python checks", "בדיקת Python"),
-            ("Manager approves", "אישור המנהל")]
+            ("Manager approves", "אישור המנהל"), ("Officer approves", "אישור הממונה")]
 COMPLIANCE = [("Data", "נתונים"), ("Python checks", "בדיקת Python"), ("You review", "בדיקה שלך"),
               ("Manager e-mail", "מייל למנהל")]
 CORRECTIVE = [("Actions", "פעולות"), ("Overdue check", "בדיקת איחורים"), ("AI classifies", "AI מסווג"),
