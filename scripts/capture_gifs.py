@@ -106,6 +106,22 @@ def m01(t: Tab) -> None:
     t.shot(3000)
 
 
+def approve_first(t: Tab) -> None:
+    """Press Approve on the first waiting card."""
+    t.panel.get_by_role("button", name="Approve", exact=True).first.click()
+    t.settle()
+
+
+def officer_turn(t: Tab) -> None:
+    """Switch the approver to the safety officer and frame what the manager proposed."""
+    t.select("Approver (demo, no login)", "ממונה בטיחות")
+    t.expect("Manager proposed")
+    t.scroll_to("Approver (demo, no login)")
+    t.shot(3000)
+    t.scroll_to("Manager proposed")
+    t.shot(3000)
+
+
 def m02(t: Tab) -> None:
     t.expect("Demo mode")
     t.panel.get_by_role("button", name="Analyze photo").wait_for()
@@ -117,22 +133,20 @@ def m02(t: Tab) -> None:
     t.expect("Findings for img05.jpg")
     t.scroll_to("Findings for img05.jpg")
     t.shot(3000)
-    t.open(MANAGERS, labels.CORRECTIVE)  # the officer approves photo findings in this tab
-    t.expect("Findings for img05.jpg")
-    boxes = t.panel.get_by_test_id("stCheckbox")
-    for i in range(boxes.count()):
-        boxes.nth(i).locator("label").click()
-        t.settle()
-    owner = t.panel.get_by_role("textbox", name="Action owner")
-    owner.fill("Demo owner")
-    owner.press("Enter")
-    t.settle()
-    t.scroll_to("Findings for img05.jpg")
-    t.shot()
-    t.panel.get_by_role("button", name="approved finding").click()
-    t.settle()
-    t.expect("written to")
-    t.scroll_to("Findings for img05.jpg")
+    t.select("Who is reporting", 2)  # a worker with a direct manager
+    t.click("Send for approval")
+    t.expect("Sent for approval")
+    t.panel.get_by_text("Sent for approval").scroll_into_view_if_needed()
+    t.shot(2500)
+    t.open(MANAGERS, labels.CORRECTIVE)  # the direct manager approves in this tab
+    t.expect("Waiting for approval")
+    t.scroll_to("Approver (demo, no login)")
+    t.shot(3000)
+    approve_first(t)
+    officer_turn(t)
+    approve_first(t)
+    t.expect("Approved: the corrective action was added")
+    t.scroll_to("Approved: the corrective action was added")
     t.shot(3000)
 
 
@@ -165,7 +179,11 @@ def m03(t: Tab) -> None:
     t.settle()
     t.scroll_to("Reported by")
     t.shot(3000)
-    t.click("Approve")
+    approve_first(t)
+    t.expect("Manager proposed")  # only the officer's card is left, so the selector moved there
+    t.scroll_to("Manager proposed")
+    t.shot(3000)
+    approve_first(t)
     t.expect("Approved incidents")
     t.scroll_to("Approved incidents")
     t.shot(3000)
@@ -187,6 +205,9 @@ def m05(t: Tab) -> None:
     t.expect("Demo mode")
     t.panel.get_by_role("button", name="Write talk").wait_for()
     t.shot()
+    t.scroll_to("Events in this talk")
+    t.wait_for_tables()
+    t.shot(3000)
     t.click("Write talk")
     t.expect("שאלות לדיון")
     t.scroll_to("Month (YYYY-MM")

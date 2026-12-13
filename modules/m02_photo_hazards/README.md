@@ -4,9 +4,9 @@
 On a safety walk the officer takes photos, then has to write each hazard and a corrective action by hand. It is slow and easy to forget.
 
 ## What is automated
-Photo to a draft list of findings (hazard, risk level, suggested action) using a vision LLM. The officer approves or deletes each finding on the manager page (tab "Corrective actions"); only approved findings are written to the m04 corrective-action queue (`data/queue/m04_corrective_actions.jsonl`, one `CorrectiveAction` per line, `source="finding"`, `source_ref` = finding id). The model is told to put anything it cannot judge in an `unclear` list instead of guessing.
+Photo to a draft list of findings (hazard, risk level, suggested action) using a vision LLM. The person who took the photo picks their name and sends the findings for approval. Each finding is its own item: the direct manager, then the safety officer, approve or reject it (tab "Corrective actions"; `common/approvals.py`). Only officer-approved findings are written to the m04 corrective-action queue (`data/queue/m04_corrective_actions.jsonl`, one `CorrectiveAction` per line, `source="finding"`, `source_ref` = finding id). The model is told to put anything it cannot judge in an `unclear` list instead of guessing.
 
-Pipeline: downscale (Pillow, longest side 1024 px by default, JPEG) -> `common/llm.py` (Gemini default, Claude optional) -> validated `Finding` objects (`approved_by_officer=False`) -> officer approval -> queue. Bad JSON gets one retry (in `llm.py`), then a clear error.
+Pipeline: downscale (Pillow, longest side 1024 px by default, JPEG) -> `common/llm.py` (Gemini default, Claude optional) -> validated `Finding` objects -> manager approval -> officer approval -> queue. Bad JSON gets one retry (in `llm.py`), then a clear error.
 
 ## How to run
 - Demo (no API key): `uv run python -m modules.m02_photo_hazards.eval` and `uv run python -m streamlit run app/streamlit_app.py` (tab "Photo hazards"). Demo reads `fixtures/m02_photo_hazards/*.json`: hand-written example responses, labelled as such, available only for the 8 eval images.
@@ -22,13 +22,13 @@ Precision is not measured (extra findings are not penalised).
 
 ## Limitations
 - In live mode the photo is sent to the model provider as it is, only downscaled. People in it are not blurred: photograph hazards, not people.
-- Findings wait for approval in the browser session only (`st.session_state`): approval works in the same browser window that analyzed the photo. An officer on another browser does not see them.
+- Submitted findings and their downscaled photos are saved under `data/queue/` (not committed). Findings not yet sent for approval live in the browser session only.
 - Only 8 images (3 real Wikimedia Commons photos, 5 synthetic Gemini images): a small eval, not a reliable accuracy estimate.
 - Synthetic images are weaker evidence than field photos.
 - Demo scores come from hand-written fixtures, not a model: they test the pipeline only.
 - The fixtures deliberately omit 2 labelled hazards (img02 oil stain, img03 metal bars on the floor) so the eval shows misses. The demo recall (87%, 13/15) is a pipeline check, not model accuracy.
 - Live mode model names are placeholders, and the LLM judge currently uses the same provider as the analyzer (self-grading bias). Set the models and split the judge before a real live run.
-- Risk levels are the model's draft judgement; the officer decides.
+- Risk levels are the model's draft judgement; the approvers decide, and cannot change the level, which also sets the waiting limit before escalation.
 - A photo shows a moment, not the whole workplace; the model can miss hazards or see ones that are not there.
 - The keyword matcher is approximate; the LLM judge is itself a model.
 

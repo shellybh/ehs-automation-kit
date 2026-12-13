@@ -8,7 +8,7 @@ All data is fictional. Every LLM answer you see in the demo is a hand-written fi
 
 ## Demo
 
-One Streamlit app in demo mode, with two pages: **For employees** (m02 photo hazards, m03 incident intake) and **For managers** (m01 checks and training due, m04 corrective actions with the incident and photo approvals, m05 toolbox talk), one tab per module on each page. Every tab opens with the module name in Hebrew and English on one line, one line that says what it does, and a small process strip. The look is hi-vis (black and yellow, thick frames); the stripe on top of each box shows its purpose: green for what you enter, blue for what the system found, orange for what you do. The GIFs are recorded by [`scripts/capture_gifs.py`](scripts/capture_gifs.py).
+One Streamlit app in demo mode, with two pages: **For employees** (m02 photo hazards, m03 incident intake) and **For managers** (m01 checks and training due, m04 corrective actions with the approval screen, m05 toolbox talk), one tab per module on each page. Every tab opens with the module name in Hebrew and English on one line, one line that says what it does, and a small process strip. The look is hi-vis (black and yellow, thick frames); the stripe on top of each box shows its purpose: green for what you enter, blue for what the system found, orange for what you do. The GIFs are recorded by [`scripts/capture_gifs.py`](scripts/capture_gifs.py).
 
 ### m01 Checks and training due (no LLM)
 Which periodic checks and trainings are due or overdue, and a weekly e-mail file per manager. [Module README](modules/m01_compliance_dates/README.md)
@@ -16,22 +16,22 @@ Which periodic checks and trainings are due or overdue, and a weekly e-mail file
 ![m01 tab: overdue counts, exceptions and a manager e-mail preview](docs/gifs/m01.gif)
 
 ### m02 Photo hazards
-A safety-walk photo becomes draft findings; only the ones the officer approves (on the manager page, in the Corrective actions tab) go to the corrective-action queue. [Module README](modules/m02_photo_hazards/README.md)
+A safety-walk photo becomes draft findings. The person who took it sends them for approval: first the direct manager, then the safety officer. Only officer-approved findings become corrective actions. [Module README](modules/m02_photo_hazards/README.md)
 
-![m02 tab: a forklift photo, two findings, approval and sending to the queue](docs/gifs/m02.gif)
+![m02 tab: a photo, its findings sent for approval, approved by the manager and then by the safety officer](docs/gifs/m02.gif)
 
 ### m03 Incident intake
-A worker's report in Hebrew, Arabic or Russian becomes a structured Hebrew form; missing fields are flagged. The report waits for the worker's direct manager (the safety officer if there is none), who approves it on the manager page, in the Corrective actions tab, by writing the corrective action and its due date. [Module README](modules/m03_incident_intake/README.md)
+A worker's report in Hebrew, Arabic or Russian becomes a structured Hebrew form; missing fields are flagged. The direct manager writes the corrective action, owner and due date; the safety officer reviews them, may edit them, and approves or rejects. A worker with no manager goes to the officer only. [Module README](modules/m03_incident_intake/README.md)
 
-![m03 tab: a Russian report turned into a Hebrew form with missing location and time, sent to the direct manager and approved with a corrective action](docs/gifs/m03.gif)
+![m03 tab: a Russian report turned into a Hebrew form with missing location and time, approved by the manager and then by the safety officer](docs/gifs/m03.gif)
 
 ### m04 Corrective actions
-Managers approve incidents and the officer approves photo findings into the action queue; overdue escalation in plain Python; a hierarchy-of-controls class with a stronger suggestion. [Module README](modules/m04_corrective_actions/README.md)
+One approval screen for reports and photo findings (manager, then safety officer); escalation of overdue actions and of items left waiting, in plain Python; a hierarchy-of-controls class with a stronger suggestion. [Module README](modules/m04_corrective_actions/README.md)
 
 ![m04 tab: overdue escalation table and classified corrective actions](docs/gifs/m04.gif)
 
 ### m05 Toolbox talk
-The month's incidents become a 5-minute talk in Hebrew and 3 questions, with names removed before the prompt. [Module README](modules/m05_toolbox_talk/README.md)
+The month's approved incidents and photo findings, with their corrective actions, become a 5-minute talk in Hebrew and 3 questions. Names are removed before the prompt, and a table shows what the talk is built from. [Module README](modules/m05_toolbox_talk/README.md)
 
 ![m05 tab: a Hebrew toolbox talk and three discussion questions](docs/gifs/m05.gif)
 
@@ -44,25 +44,25 @@ flowchart LR
     m01 --> mail["manager e-mail files"]
 
     photo["safety-walk photo"] --> m02["m02 Photo hazards<br/>vision LLM"]
-    m02 --> ok1{"officer<br/>approves"}
-    ok1 -->|"m02 to m04 queue"| m04["m04 Corrective actions<br/>LLM class + Python escalation"]
-    data --> m04
+    m02 --> ok1{"direct manager<br/>approves"}
 
     report["report: he / ar / ru"] --> m03["m03 Incident intake<br/>LLM form + Python checks"]
-    m03 --> ok2{"direct manager<br/>approves"}
-    ok2 -->|"corrective action"| m04
-    ok2 -->|"m03 to m05 incidents"| m05["m05 Toolbox talk<br/>Python scrub + LLM"]
+    m03 --> ok1
+    ok1 --> ok2{"safety officer<br/>approves"}
+    ok2 -->|"corrective action"| m04["m04 Corrective actions<br/>LLM class + Python escalation"]
+    ok2 -->|"incidents and findings"| m05["m05 Toolbox talk<br/>Python scrub + LLM"]
+    data --> m04
     data --> m05
 ```
 
-Two connections make it one system: approved photo findings (m02) and the corrective actions of approved incidents (m03) join the corrective-action queue (m04), and approved incidents also feed the toolbox talk (m05). Both go through local JSON-lines files in `data/queue/` (not committed).
+One approval queue makes it one system: photo findings (m02) and incident reports (m03) pass the direct manager and then the safety officer. What the officer approves joins the corrective-action queue (m04) and feeds the toolbox talk (m05). The queue is two local JSON-lines files in `data/queue/` (not committed).
 
 | Module | LLM? | Why / why not |
 |---|---|---|
 | m01 Checks and training due | No | A due date is a fixed legal rule (last done + frequency). It must be the same every time and explainable to an inspector. A model could get it wrong or invent a missing date. |
-| m02 Photo hazards | Yes (vision) | Seeing a hazard in a photo cannot be written as rules. The result is a draft; the officer approves or deletes each finding. |
+| m02 Photo hazards | Yes (vision) | Seeing a hazard in a photo cannot be written as rules. The result is a draft; the manager and then the officer approve or reject each finding. |
 | m03 Incident intake | Yes | Free text in three languages needs language understanding. Python enforces the missing-field flags, the event date rule and the name check. |
-| m04 Corrective actions | Partly | Judging the control level of a free-text action needs a model. Overdue escalation is a date comparison, so it is plain Python. |
+| m04 Corrective actions | Partly | Judging the control level of a free-text action needs a model. Escalation is a date comparison, so it is plain Python. |
 | m05 Toolbox talk | Partly | Turning incidents into a readable talk is writing work. The month filter, name scrubbing and "no incident, no talk" rule are plain Python. |
 
 All LLM calls go through one thin layer, [`common/llm.py`](common/llm.py): demo mode reads a saved fixture; live mode calls Gemini (default) or Claude, validates the answer with Pydantic, retries once, then fails with a clear error.
@@ -75,7 +75,7 @@ Automation around the app: GitHub Actions schedules for m01 (weekly), m04 (weekl
 
 | Check | Result (demo mode) | What it shows |
 |---|---|---|
-| `pytest` | 349 passed | Rules, validation, queues, privacy checks, UI and workflow files |
+| `pytest` | 383 passed | Rules, validation, queues, privacy checks, UI and workflow files |
 | m02 recall on 8 labelled images | 13/15 = 87% (real photos 3/3, synthetic 10/12) | Pipeline and keyword matcher. The 2 misses were left out of the fixtures on purpose |
 | m04 accuracy on 22 labelled actions | 19/22 = 86% | Pipeline and scoring. The 3 misses were written into the fixture on purpose |
 
@@ -95,11 +95,11 @@ uv run python -m modules.m04_corrective_actions.eval
 
 - **Model quality is unmeasured.** Nothing here says how well Gemini or Claude does any of these tasks.
 - **Live path is untested.** Model names are empty in `.env.example` and must be chosen first. The optional Claude path in `common/llm.py` caps output at `max_tokens=2048`, which may be too small for the m04 single call or a long Hebrew talk in m05 (untested).
-- **Demo mode answers only the saved samples:** the 8 eval images, 7 sample reports, the seeded actions and the November 2026 talk.
+- **Demo mode answers only the saved samples:** the 8 eval images, 7 sample reports, the seeded actions and the November 2026 talk. Items approved during the demo do not change that talk: choose their month in the m05 tab to see them in its events table.
 - **Voice notes** are supported in code (faster-whisper) but have never been run on real audio.
 - **Privacy checks are a safety net, not anonymisation.** m03 and m05 look for names from the employee list and, in m05, some contact formats. Contractors, nicknames and misspellings get through. In m03 live mode the raw report text reaches the provider, and in m04 live mode the text of each corrective action is sent as written, with no name check.
 - **Photos are not anonymised.** In m02 live mode the photo, including any people in it, is sent to the model provider; it is only downscaled. Photograph hazards, not people.
-- **Demo approvals have no login.** Anyone can pick who is reporting and who is approving. Photo findings wait in the browser session only, so their approval works in the same browser window that analyzed the photo; a worker and an officer on two browsers do not see each other's findings. Incidents are saved to a file and do not have this limit.
+- **Demo approvals have no login.** Anyone can pick who is reporting and who is approving. The officer cannot return an item to the manager, and nobody is notified: rejection is final, and the reason is shown only when the same report or photo is sent again.
 - **m01 covers** noise, periodic safety training, work at height and forklift only, for Israel. No chemicals or dust: their frequency depends on environmental monitoring results.
 - **Small evals:** 8 images (5 of them synthetic) and 22 short Hebrew actions.
 - **Not a product:** no user accounts or audit trail, no links to real systems, nothing is sent, and the n8n endpoint has no authentication (localhost only).
@@ -133,7 +133,7 @@ Method and assumptions:
 | Demo mode with saved fixtures by default | Anyone can run it with no key and no cost; tests are deterministic | A live-only demo: needs a key, costs money, changes between runs |
 | Rules in Python wherever a rule exists (dates, overdue, month filter) | Exact, testable, explainable | Asking the LLM for everything |
 | "Missing, never guessed" enforced in code | A prompt instruction alone is not a guarantee | Trusting the model to return null |
-| A person approves before anything enters a queue | The judgement and responsibility stay with a person | Writing model output straight to the task list |
+| Two people approve before anything enters a queue: the direct manager, then the safety officer | The judgement and responsibility stay with people, and everything passes the same two stations | Writing model output straight to the task list; a separate approval flow per module |
 | Only rows verified by a safety officer in the m01 matrix, each with an official source | A wrong regulatory frequency is worse than a missing one | Frequencies taken from a model's memory or secondary sites |
 | Gemini free tier as the default, Claude optional | Live use can start at $0 | Claude only |
 | One thin LLM layer with Pydantic validation | One place for retry, errors and the cost log | A framework, or SDK calls in every module |
@@ -210,7 +210,7 @@ A support tool for the safety officer, not a substitute for a professional decis
 
 ## הדגמה
 
-אפליקציית Streamlit אחת במצב הדגמה, עם שני דפים: **For employees** (m02 זיהוי מפגעים בתמונה, m03 דיווח על אירוע) ו-**For managers** (m01 מועדי בדיקות והדרכות, m04 פעולות מתקנות עם אישור האירועים וממצאי התמונה, m05 שיחת בטיחות), ולשונית לכל מודול בכל דף. כל לשונית נפתחת בשם המודול בעברית ובאנגלית בשורה אחת, שורה שמסבירה מה הוא עושה, ותרשים תהליך קטן. העיצוב בולט לעין (שחור וצהוב, מסגרות עבות); הפס שבראש כל תיבה מראה את תפקידה: ירוק למה שמזינים, כחול למה שהמערכת מצאה, כתום למה שעושים. את ה-GIF מקליט הסקריפט [`scripts/capture_gifs.py`](scripts/capture_gifs.py).
+אפליקציית Streamlit אחת במצב הדגמה, עם שני דפים: **For employees** (m02 זיהוי מפגעים בתמונה, m03 דיווח על אירוע) ו-**For managers** (m01 מועדי בדיקות והדרכות, m04 פעולות מתקנות עם מסך האישור, m05 שיחת בטיחות), ולשונית לכל מודול בכל דף. כל לשונית נפתחת בשם המודול בעברית ובאנגלית בשורה אחת, שורה שמסבירה מה הוא עושה, ותרשים תהליך קטן. העיצוב בולט לעין (שחור וצהוב, מסגרות עבות); הפס שבראש כל תיבה מראה את תפקידה: ירוק למה שמזינים, כחול למה שהמערכת מצאה, כתום למה שעושים. את ה-GIF מקליט הסקריפט [`scripts/capture_gifs.py`](scripts/capture_gifs.py).
 
 ### m01 מועדי בדיקות והדרכות (בלי מודל שפה)
 אילו בדיקות והדרכות תקופתיות מגיעות או באיחור, וקובץ דוא"ל שבועי לכל מנהל. [README המודול](modules/m01_compliance_dates/README.md)
@@ -218,22 +218,22 @@ A support tool for the safety officer, not a substitute for a professional decis
 ![לשונית m01: מספר הפריטים באיחור, חריגים ותצוגה מקדימה של דוא"ל למנהל](docs/gifs/m01.gif)
 
 ### m02 זיהוי מפגעים בתמונה
-תמונה מסיור בטיחות הופכת לטיוטת ממצאים; רק ממצאים שהממונה מאשר (בדף המנהלים, בלשונית פעולות מתקנות) עוברים לתור הפעולות המתקנות. [README המודול](modules/m02_photo_hazards/README.md)
+תמונה מסיור בטיחות הופכת לטיוטת ממצאים. מי שצילם שולח אותם לאישור: קודם המנהל הישיר, ואחריו ממונה הבטיחות. רק ממצאים שהממונה אישר הופכים לפעולות מתקנות. [README המודול](modules/m02_photo_hazards/README.md)
 
-![לשונית m02: תמונת מלגזה, שני ממצאים, אישור ושליחה לתור](docs/gifs/m02.gif)
+![לשונית m02: תמונה וממצאים שנשלחים לאישור, אישור מנהל ואישור ממונה](docs/gifs/m02.gif)
 
 ### m03 דיווח על אירוע
-דיווח עובד בעברית, ערבית או רוסית הופך לטופס מובנה בעברית; שדות חסרים מסומנים. הדיווח ממתין למנהל הישיר של העובד (ואם אין כזה, לממונה הבטיחות), שמאשר אותו בדף המנהלים, בלשונית פעולות מתקנות, וכותב את הפעולה המתקנת ואת תאריך היעד. [README המודול](modules/m03_incident_intake/README.md)
+דיווח עובד בעברית, ערבית או רוסית הופך לטופס מובנה בעברית; שדות חסרים מסומנים. המנהל הישיר כותב את הפעולה המתקנת, האחראי ותאריך היעד; ממונה הבטיחות בודק, יכול לתקן, ומאשר או דוחה. עובד בלי מנהל ישיר עובר לממונה בלבד. [README המודול](modules/m03_incident_intake/README.md)
 
-![לשונית m03: דיווח ברוסית שהופך לטופס בעברית, עם מקום ושעה חסרים, נשלח למנהל הישיר ומאושר עם פעולה מתקנת](docs/gifs/m03.gif)
+![לשונית m03: דיווח ברוסית שהופך לטופס בעברית, עם מקום ושעה חסרים, ומאושר על ידי המנהל ואחריו הממונה](docs/gifs/m03.gif)
 
 ### m04 פעולות מתקנות
-מנהלים מאשרים אירועים והממונה מאשר ממצאי תמונה אל תור הפעולות; פעולות שמתעכבות מדווחות לדרג גבוה יותר ככל שהאיחור גדל (בפייתון רגיל); וסיווג לפי מדרג הבקרות עם הצעה חזקה יותר. [README המודול](modules/m04_corrective_actions/README.md)
+מסך אישור אחד לדיווחים ולממצאי תמונה (מנהל, ואחריו ממונה); פעולות באיחור ופריטים שמחכים לאישור יותר מדי זמן מדווחים לדרג גבוה יותר (בפייתון רגיל); וסיווג לפי מדרג הבקרות עם הצעה חזקה יותר. [README המודול](modules/m04_corrective_actions/README.md)
 
 ![לשונית m04: טבלת הסלמה ופעולות מתקנות מסווגות](docs/gifs/m04.gif)
 
 ### m05 שיחת בטיחות
-אירועי החודש הופכים לשיחה של 5 דקות בעברית ו-3 שאלות, ושמות מוסרים לפני ה-prompt. [README המודול](modules/m05_toolbox_talk/README.md)
+האירועים וממצאי התמונה שאושרו בחודש, עם הפעולות המתקנות שלהם, הופכים לשיחה של 5 דקות בעברית ו-3 שאלות. שמות מוסרים לפני ה-prompt, וטבלה מראה ממה השיחה נבנתה. [README המודול](modules/m05_toolbox_talk/README.md)
 
 ![לשונית m05: שיחת בטיחות בעברית ושלוש שאלות לדיון](docs/gifs/m05.gif)
 
@@ -248,27 +248,27 @@ flowchart RL
     m01 --> mail["קובצי דואל למנהלים"]
 
     photo["תמונה מסיור"] --> m02["m02 זיהוי מפגעים בתמונה<br/>מודל ראייה"]
-    m02 --> ok1{"אישור<br/>הממונה"}
-    ok1 -->|"תור m02 אל m04"| m04["m04 פעולות מתקנות<br/>סיווג במודל + הסלמה בפייתון"]
-    data --> m04
+    m02 --> ok1{"אישור<br/>המנהל הישיר"}
 
     report["דיווח: he / ar / ru"] --> m03["m03 דיווח על אירוע<br/>טופס במודל + בדיקות בפייתון"]
-    m03 --> ok2{"אישור<br/>המנהל הישיר"}
-    ok2 -->|"פעולה מתקנת"| m04
-    ok2 -->|"אירועי m03 אל m05"| m05["m05 שיחת בטיחות<br/>ניקוי בפייתון + מודל"]
+    m03 --> ok1
+    ok1 --> ok2{"אישור<br/>ממונה הבטיחות"}
+    ok2 -->|"פעולה מתקנת"| m04["m04 פעולות מתקנות<br/>סיווג במודל + הסלמה בפייתון"]
+    ok2 -->|"אירועים וממצאים"| m05["m05 שיחת בטיחות<br/>ניקוי בפייתון + מודל"]
+    data --> m04
     data --> m05
 ```
 
 <div dir="rtl">
 
-שני חיבורים הופכים את זה למערכת אחת: ממצאי תמונה מאושרים (m02) והפעולות המתקנות של אירועים מאושרים (m03) נכנסים לתור הפעולות המתקנות (m04), והאירועים המאושרים מזינים גם את שיחת הבטיחות (m05). שניהם עוברים דרך קובצי JSON-lines מקומיים ב-`data/queue/` (לא נשמרים ב-git).
+תור אישורים אחד הופך את זה למערכת אחת: ממצאי תמונה (m02) ודיווחי אירועים (m03) עוברים מנהל ישיר ואחריו ממונה בטיחות. מה שהממונה אישר נכנס לתור הפעולות המתקנות (m04) ומזין את שיחת הבטיחות (m05). התור הוא שני קובצי JSON-lines מקומיים ב-`data/queue/` (לא נשמרים ב-git).
 
 | מודול | מודל שפה? | למה כן / למה לא |
 |---|---|---|
 | m01 מועדי בדיקות והדרכות | לא | מועד הבא הוא חוק קבוע (ביצוע אחרון + תדירות). הוא חייב להיות זהה בכל הרצה וניתן להסבר מול מפקח. מודל עלול לטעות או להמציא תאריך חסר. |
-| m02 זיהוי מפגעים בתמונה | כן (ראייה) | אי אפשר לכתוב חוקים שמזהים מפגע בתמונה. התוצאה היא טיוטה; הממונה מאשר או מוחק כל ממצא. |
+| m02 זיהוי מפגעים בתמונה | כן (ראייה) | אי אפשר לכתוב חוקים שמזהים מפגע בתמונה. התוצאה היא טיוטה; המנהל ואחריו הממונה מאשרים או דוחים כל ממצא. |
 | m03 דיווח על אירוע | כן | טקסט חופשי בשלוש שפות דורש הבנת שפה. פייתון אוכף את סימון השדות החסרים, את כלל תאריך האירוע ואת בדיקת השמות. |
-| m04 פעולות מתקנות | חלקית | שיפוט רמת הבקרה של פעולה בטקסט חופשי דורש מודל. הסלמת איחורים היא השוואת תאריכים, ולכן פייתון רגיל. |
+| m04 פעולות מתקנות | חלקית | שיפוט רמת הבקרה של פעולה בטקסט חופשי דורש מודל. הסלמה היא השוואת תאריכים, ולכן פייתון רגיל. |
 | m05 שיחת בטיחות | חלקית | הפיכת אירועים לשיחה קריאה היא עבודת כתיבה. סינון החודש, ניקוי השמות והכלל "אין אירוע, אין שיחה" הם פייתון רגיל. |
 
 כל קריאות המודל עוברות בשכבה דקה אחת, [`common/llm.py`](common/llm.py): מצב הדגמה קורא fixture שמור; מצב חי קורא ל-Gemini (ברירת מחדל) או ל-Claude, מאמת את התשובה עם Pydantic, מנסה שוב פעם אחת, ואז נכשל עם שגיאה ברורה.
@@ -281,7 +281,7 @@ flowchart RL
 
 | בדיקה | תוצאה (מצב הדגמה) | מה היא מראה |
 |---|---|---|
-| `pytest` | 349 עברו | חוקים, אימות, תורים, בדיקות פרטיות, ממשק וקובצי workflow |
+| `pytest` | 383 עברו | חוקים, אימות, תורים, בדיקות פרטיות, ממשק וקובצי workflow |
 | recall של m02 על 8 תמונות מתויגות | 13/15 = 87% (תמונות אמיתיות 3/3, סינתטיות 10/12) | הצינור ומתאם מילות המפתח. 2 ההחמצות הושמטו מה-fixtures בכוונה |
 | דיוק m04 על 22 פעולות מתויגות | 19/22 = 86% | הצינור והניקוד. 3 ההחמצות נכתבו ל-fixture בכוונה |
 
@@ -305,11 +305,11 @@ uv run python -m modules.m04_corrective_actions.eval
 
 - **איכות המודל לא נמדדה.** שום דבר כאן לא אומר כמה טוב Gemini או Claude מבצעים את המשימות.
 - **המסלול החי לא נבדק.** שמות המודלים ריקים ב-`.env.example` וצריך לבחור אותם. במסלול Claude האופציונלי, `common/llm.py` מגביל את הפלט ל-`max_tokens=2048`, וייתכן שזה קטן מדי לקריאה היחידה של m04 או לשיחה ארוכה בעברית ב-m05 (לא נבדק).
-- **מצב הדגמה עונה רק על הדוגמאות השמורות:** 8 תמונות ההערכה, 7 דיווחים לדוגמה, פעולות הדמו והשיחה של נובמבר 2026.
+- **מצב הדגמה עונה רק על הדוגמאות השמורות:** 8 תמונות ההערכה, 7 דיווחים לדוגמה, פעולות הדמו והשיחה של נובמבר 2026. פריטים שאושרו בזמן ההדגמה לא משנים את השיחה: בוחרים את החודש שלהם בלשונית m05 כדי לראות אותם בטבלת האירועים.
 - **הודעות קוליות** נתמכות בקוד (faster-whisper) אבל מעולם לא הורצו על אודיו אמיתי.
 - **בדיקות הפרטיות הן רשת ביטחון, לא אנונימיזציה.** m03 ו-m05 מחפשים שמות מרשימת העובדים, ו-m05 גם חלק מפורמטי יצירת הקשר. קבלנים, כינויים ושגיאות כתיב עוברים. במצב חי ב-m03 טקסט הדיווח המקורי מגיע לספק, וב-m04 הטקסט של כל פעולה מתקנת נשלח כפי שנכתב, בלי בדיקת שמות.
 - **התמונות לא עוברות אנונימיזציה.** במצב חי ב-m02 התמונה, כולל אנשים שמופיעים בה, נשלחת לספק המודל; היא רק מוקטנת. מצלמים מפגעים, לא אנשים.
-- **באישורים בהדגמה אין התחברות.** כל אחד יכול לבחור מי מדווח ומי מאשר. ממצאי תמונה ממתינים רק בזיכרון הגלישה, ולכן אישורם עובד רק באותו חלון דפדפן שניתח את התמונה; עובד וממונה בשני דפדפנים לא רואים את הממצאים זה של זה. אירועים נשמרים לקובץ, והמגבלה הזו לא חלה עליהם.
+- **באישורים בהדגמה אין התחברות.** כל אחד יכול לבחור מי מדווח ומי מאשר. הממונה לא יכול להחזיר פריט למנהל, ואין התראות: דחייה היא סופית, והסיבה מוצגת רק כששולחים שוב את אותו דיווח או תמונה.
 - **m01 מכסה** רעש, הדרכת בטיחות תקופתית, עבודה בגובה ומלגזה בלבד, לפי הדין בישראל. בלי כימיקלים או אבק: התדירות שלהם תלויה בתוצאות ניטור סביבתי.
 - **הערכות קטנות:** 8 תמונות (5 מהן סינתטיות) ו-22 פעולות קצרות בעברית.
 - **זה לא מוצר:** אין חשבונות משתמשים או תיעוד פעולות, אין חיבור למערכות אמיתיות, שום דבר לא נשלח, ולנקודת הקצה של n8n אין אימות (localhost בלבד).
@@ -343,7 +343,7 @@ uv run python -m modules.m04_corrective_actions.eval
 | מצב הדגמה עם fixtures שמורים כברירת מחדל | כל אחד יכול להריץ בלי מפתח ובלי עלות; הטסטים דטרמיניסטיים | הדגמה חיה בלבד: דורשת מפתח, עולה כסף ומשתנה בין הרצות |
 | חוקי פייתון בכל מקום שיש בו חוק (תאריכים, איחורים, סינון חודש) | מדויק, ניתן לבדיקה ולהסבר | לבקש הכול ממודל השפה |
 | "חסר, לעולם לא ניחוש" נאכף בקוד | הוראה ב-prompt לבדה אינה ערובה | לסמוך על המודל שיחזיר null |
-| אדם מאשר לפני שמשהו נכנס לתור | השיפוט והאחריות נשארים אצל אדם | לכתוב את פלט המודל ישירות לרשימת המשימות |
+| שני אנשים מאשרים לפני שמשהו נכנס לתור: המנהל הישיר ואחריו ממונה הבטיחות | השיפוט והאחריות נשארים אצל בני אדם, והכול עובר את אותן שתי תחנות | לכתוב את פלט המודל ישירות לרשימת המשימות; תהליך אישור נפרד לכל מודול |
 | רק שורות במטריצת m01 שאומתו על ידי ממונה בטיחות, כל אחת עם מקור רשמי | תדירות רגולטורית שגויה גרועה מתדירות חסרה | תדירויות מזיכרון של מודל או מאתרים משניים |
 | Gemini free tier כברירת מחדל, Claude אופציונלי | שימוש חי יכול להתחיל ב-$0 | Claude בלבד |
 | שכבת LLM דקה אחת עם אימות Pydantic | מקום אחד לניסיון חוזר, לשגיאות וליומן העלויות | framework, או קריאות SDK בכל מודול |

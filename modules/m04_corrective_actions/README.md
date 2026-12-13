@@ -6,8 +6,10 @@ Corrective actions are often the weakest kind ("talk to the worker", "send a mes
 ## What is automated
 - **Hierarchy-of-controls check (LLM):** every action is classified as elimination, substitution, engineering, administrative or PPE, with a one-line reason and, where realistic, a stronger action from a higher level. This needs judgement on free text, so it uses an LLM. All actions go in one call (identical texts once). Only the action id and text are sent, not the owner field. If the text is too vague, the model is told to say what is missing instead of guessing. Code rejects a "stronger" suggestion that is not on a higher level.
 - **Overdue escalation (plain Python, no AI):** a date comparison needs no model. Open actions past their due date: 1-7 days to the action owner, 8-30 to the safety officer, 31 or more to plant management. These thresholds are an example policy, not a legal requirement; in a real plant they are agreed with management. They depend only on days overdue, not on hazard severity, so an overdue action on a life-threatening hazard climbs no faster. The report is a file; nothing is sent.
+- **Waiting items (plain Python):** a report or finding still waiting for approval is escalated after 1 day if critical, 3 days if high or serious, 7 days otherwise, counted from submission to the report date. Waiting at the manager goes to the safety officer; waiting at the officer goes to plant management. Also an example policy.
+- **Approval screen:** the two-step approval of m02 and m03 items is drawn at the top of this tab (`app/approval_ui.py`).
 
-Inputs: `data/corrective_actions.csv` plus the queue `data/queue/m04_corrective_actions.jsonl` (missing file = empty queue), which holds approved photo findings (m02) and the corrective actions written when an incident is approved (m03). Both approvals happen in this tab.
+Inputs: `data/corrective_actions.csv` plus the queue `data/queue/m04_corrective_actions.jsonl` (missing file = empty queue), which holds the corrective actions of officer-approved photo findings (m02) and incidents (m03).
 
 ## How to run
 - App (no API key): `uv run python -m streamlit run app/streamlit_app.py`, tab "Corrective actions".
@@ -26,6 +28,7 @@ Inputs: `data/corrective_actions.csv` plus the queue `data/queue/m04_corrective_
 - Demo mode cannot classify actions that are not in the fixture (for example new m02 findings).
 - The shared Claude adapter caps output at 2048 tokens, which may be too small for one call on this list; the call would then fail with an error. Not tested live.
 - The scheduled Action sees only the committed demo data (the queue is not committed) and a frozen date.
+- In demo mode the tab's report date is the frozen data date, so items submitted now show as waiting only after moving the report date forward.
 
 ## Disclaimer
 Demo data only. This is a support tool for the safety officer, not a substitute for a professional safety decision.
