@@ -1,6 +1,8 @@
 # Design: one approval queue for photo findings and incident reports
 
-Date: 2026-12-13. Status: approved. Amends `SPEC.md` (§2, §6, §7).
+Date: 2026-12-13. Status: approved. Amended 2026-12-13 after review: rejection reason, owner
+from a list, escalation of waiting items, the manager's proposal shown to the officer, the m05
+events table. Amends `SPEC.md` (§2, §6, §7).
 
 ## 1. Intent
 
@@ -45,11 +47,26 @@ officer's approval; a reporter's name reaching a prompt or the SIF export.
    final. There is no return to the manager.
 5. **All three fields are required** to approve at either stage; the due date cannot be in the past.
    An officer approving after the manager's date passed must pick a new one.
+   The owner is chosen from a list: every employee plus "ממונה בטיחות". No free text, so the
+   overdue escalation always names a real person.
+   **A reason is required to reject** at either stage. It is stored with the decision.
 6. **On officer approval:** one `CorrectiveAction` is written to the m04 queue (`I-<incident_id>` or
    `F-<finding_id>`, source `incident` / `finding`), and the item becomes visible to m05 and, for
    incidents, to the SIF export.
 7. **Resubmitting** the same report or photo creates no second item (ids already depend on content);
-   the message says whether it is pending, approved or rejected.
+   the message says whether it is pending, approved or rejected, and for a rejected item shows the
+   rejection reason.
+8. **Waiting items are escalated** (plain Python, no AI). An item still waiting for approval longer
+   than its limit, counted in days from submission, joins the escalation report:
+
+   | Level | Limit |
+   |---|---|
+   | finding `critical` / incident `critical` | 1 day |
+   | finding `high` / incident `serious` | 3 days |
+   | anything else | 7 days |
+
+   Waiting at the manager: escalated to the safety officer. Waiting at the officer: escalated to
+   plant management. (Lead's call: the targets reuse the existing ladder names.)
 
 Prefill at the manager stage:
 
@@ -70,7 +87,8 @@ For an item that starts at the officer, the owner prefill is "ממונה בטי�
   from its decisions.
 - **Item:** id, source, reporter id (may be empty), submission date, the payload (`Incident` or
   `Finding`), and for findings the saved downscaled image.
-- **Decision:** item id, stage (manager / officer), approve or reject, the three fields, date.
+- **Decision:** item id, stage (manager / officer), approve or reject, the three fields, the
+  rejection reason, date.
 - The action is written before the officer's decision, so a retry after a failure skips the action
   that already exists (same as today).
 - `Finding.approved_by_officer` is removed: the decisions file is now the only source of truth.
@@ -83,14 +101,19 @@ For an item that starts at the officer, the owner prefill is "ממונה בטי�
 - One selector, "Approver (demo, no login)": each manager who has items waiting, and the safety
   officer, each with a count. Each sees only the items at their own stage.
 - A card shows the source (photo or report), risk or severity, the reporter, the details (photo and
-  hazard, or description, missing fields and 5 Why), the three editable fields, Approve and Reject.
-  The report details themselves are not editable.
+  hazard, or description, missing fields and 5 Why), the three editable fields (owner as a list),
+  a rejection reason field, Approve and Reject. The report details themselves are not editable.
+- At the officer stage, a read-only line above the fields shows what the manager proposed
+  (action, owner, due date), so a change by the officer is visible.
+- Days waiting are shown on each card.
 - After a manager approves, a message says the item moved to the safety officer.
 - The SIF download stays in the same tab and counts officer-approved incidents only.
 - m02 employee tab: gains the reporter selector and the send button; the old owner / due date /
   "send to queue" controls are removed.
 - Process strips, info texts, the overview text and the endpoint message say
   "manager, then safety officer".
+- The overdue table in the Corrective actions tab and the escalation report file (`escalation.py`)
+  list waiting items (rule 8) next to overdue actions, with a column saying which it is.
 
 ## 7. Toolbox talk (m05)
 
@@ -98,6 +121,9 @@ For an item that starts at the officer, the owner prefill is "ממונה בטי�
 - Month: an incident by its event date, a finding by its submission date.
 - For each approved item the prompt also gets the approved corrective action. All text goes through
   the existing name and contact scrubbing; the answer is checked as today.
+- The tab shows, before the talk, a table of the events the talk is built from: date, source
+  (incident / photo finding), severity or risk, category. Computed in Python, so it reflects newly
+  approved items in demo mode too. No description text in the table.
 - **Demo mode:** the talk is a fixture for 2026-11 only, so the default month stays 2026-11 even
   after newer items are approved, and newly approved items do not change the demo text. The m05
   README states this.
@@ -109,7 +135,11 @@ For an item that starts at the officer, the owner prefill is "ממונה בטי�
 - Rejection at either stage: the same three stay empty, and resubmitting is refused.
 - A reporter with no manager, and a report with no employee id, need the officer only.
 - The officer's edits are what reaches the action queue.
-- A missing field or a past due date blocks approval.
+- A missing field or a past due date blocks approval; an owner outside the list is refused; a
+  reject without a reason is refused.
+- A waiting item past its limit is escalated to the right target; one within it is not; an
+  approved or rejected item is never escalated.
+- The m05 events table lists a newly approved finding in demo mode.
 - No reporter name in the m05 prompt, its output or the SIF export.
 - Existing approval, queue and UI tests are rewritten to the new module; m01 tests are untouched.
 
