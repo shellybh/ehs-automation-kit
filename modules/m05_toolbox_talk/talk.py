@@ -13,9 +13,8 @@ from pydantic import BaseModel, Field, model_validator
 from app.rtl import md_escape
 from common import llm
 from common.config import Settings, get_settings
-from common.schemas import Incident
 from modules.m05_toolbox_talk.privacy import has_personal_details, scrub
-from modules.m05_toolbox_talk.source import month_incidents
+from modules.m05_toolbox_talk.source import Event, month_events
 
 MODULE = "m05_toolbox_talk"
 MIN_WORDS, MAX_WORDS = 450, 800  # about 5 minutes read aloud at 90-160 words a minute
@@ -68,15 +67,21 @@ class NoIncidents:
     message: str = "אין אירועים בחודש זה, לכן לא נכתבה שיחה."
 
 
-def build_prompt(month: str, incidents: list[Incident]) -> str:
-    """Only scrubbed text leaves Python: no incident id, no reporter, no employee name."""
-    lines = []
-    for i in incidents:
-        causes = "; ".join(scrub(w) for w in i.five_why) or "none stated"
-        lines.append(f"- severity: {i.severity}; category: {i.category}; "
-                     f"what happened: {scrub(i.description_he)}; causes: {causes}")
-    return (f"Month: {month}. Incidents of this month (names and contact details removed):\n"
-            + "\n".join(lines)
+def _line(event: Event) -> str:
+    what = scrub(event.what)
+    if event.source == "finding":
+        line = f"- risk: {event.level}; safety-walk photo finding; hazard: {what}"
+    else:
+        causes = "; ".join(scrub(w) for w in event.causes) or "none stated"
+        line = (f"- severity: {event.level}; category: {event.category}; "
+                f"what happened: {what}; causes: {causes}")
+    return f"{line}; corrective action: {scrub(event.action)}" if event.action else line
+
+
+def build_prompt(month: str, events: list[Event]) -> str:
+    """Only scrubbed text leaves Python: no id, no reporter, no employee name."""
+    return (f"Month: {month}. Events of this month (incidents and safety-walk findings; names and "
+            "contact details removed):\n" + "\n".join(_line(e) for e in events)
             + "\n\nWrite a 5-minute toolbox talk in Hebrew for production workers: one main lesson, "
               "what happened in general terms, what to do, and why it matters. Split it into 2-5 "
               "sections, one per topic (heading_he plus 2-6 points). Each point has a short key "
@@ -87,11 +92,11 @@ def build_prompt(month: str, incidents: list[Incident]) -> str:
 
 
 def make_talk(month: str, settings: Settings | None = None) -> ToolboxTalk | NoIncidents:
-    incidents = month_incidents(month)
-    if not incidents:
+    events = month_events(month)
+    if not events:
         return NoIncidents(month)
     s = settings or get_settings()
-    talk = llm.generate(MODULE, month, ToolboxTalk, build_prompt(month, incidents),
+    talk = llm.generate(MODULE, month, ToolboxTalk, build_prompt(month, events),
                         system=SYSTEM, settings=s)
     # raw strings, not the JSON dump: JSON writes a line break as the two characters \n
     if any(has_personal_details(f) for f in talk.all_strings()):

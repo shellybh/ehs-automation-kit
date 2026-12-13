@@ -1,6 +1,6 @@
 """m05 toolbox talk: month selection, scrubbing before the prompt, output check, no-incident months."""
 import re
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 from pydantic import ValidationError
@@ -9,9 +9,9 @@ from queue_helpers import add_approved, reject_incident
 from common import approvals, llm
 from common.config import Settings
 from common.data import load_employees, load_incidents
-from common.schemas import Incident
+from common.schemas import Finding, Incident
 from modules.m05_toolbox_talk.privacy import REDACTED, has_personal_details, scrub
-from modules.m05_toolbox_talk.source import latest_month, month_incidents
+from modules.m05_toolbox_talk.source import Event, latest_month, month_events
 from modules.m05_toolbox_talk.talk import (
     NoIncidents,
     PersonalDataError,
@@ -116,33 +116,33 @@ def test_month_is_selected_on_event_date_not_report_date(isolated):
     late = make_incident("M03-late0001", "2026-10-30").model_copy(
         update={"reported_on": date(2026, 11, 2)})  # reported in November, happened in October
     add_approved(late)
-    assert "M03-late0001" in [i.incident_id for i in month_incidents("2026-10")]
-    assert "M03-late0001" not in [i.incident_id for i in month_incidents("2026-11")]
+    assert "M03-late0001" in [e.event_id for e in month_events("2026-10")]
+    assert "M03-late0001" not in [e.event_id for e in month_events("2026-11")]
 
 
 def test_pending_and_rejected_incidents_are_never_read(isolated):
     approvals.submit_incident(make_incident("M03-pend0001", "2026-11-05"))
     approvals.submit_incident(make_incident("M03-rej00001", "2026-11-06"))
     reject_incident("M03-rej00001")
-    ids = {i.incident_id for i in month_incidents("2026-11")}
+    ids = {e.event_id for e in month_events("2026-11")}
     assert "M03-pend0001" not in ids and "M03-rej00001" not in ids
 
 
 def test_missing_store_counts_as_empty(isolated):
     assert not isolated.exists()
-    ids = [i.incident_id for i in month_incidents("2026-11")]
+    ids = [e.event_id for e in month_events("2026-11")]
     assert len(ids) == 8 and all(i.startswith("I") for i in ids)  # seeded demo rows only
 
 
 def test_same_incident_in_seed_and_store_is_counted_once(isolated):
     seeded = next(i for i in load_incidents() if i.incident_id == "I025")
     add_approved(seeded)
-    assert [i.incident_id for i in month_incidents("2026-11")].count("I025") == 1
+    assert [e.event_id for e in month_events("2026-11")].count("I025") == 1
 
 
 def test_bad_month_is_rejected():
     with pytest.raises(ValueError):
-        month_incidents("2026-13")
+        month_events("2026-13")
 
 
 def test_latest_month_comes_from_seed_and_store(isolated):
@@ -187,13 +187,13 @@ def test_every_employee_in_every_hard_form_is_removed_from_the_prompt(employee, 
     assert leaked_words(scrub(description)) == []
     assert REDACTED in scrub(description)
     inc = make_incident("M03-hc0001", "2026-11-05", description=description)
-    assert leaked_words(build_prompt("2026-11", [inc])) == []
+    assert leaked_words(build_prompt("2026-11", [Event.from_incident(inc)])) == []
 
 
 def test_prompt_has_no_contact_details(isolated):
     inc = make_incident("M03-pii00001", "2026-11-04",
                         description="התקשר ל-050-1234567 או a.b@plant.example, ת.ז. 123456789")
-    prompt = build_prompt("2026-11", [inc])
+    prompt = build_prompt("2026-11", [Event.from_incident(inc)])
     for pii in ("050-1234567", "a.b@plant.example", "123456789"):
         assert pii not in prompt
 
@@ -201,7 +201,7 @@ def test_prompt_has_no_contact_details(isolated):
 def test_prompt_contains_only_scrubbed_summaries(isolated):
     inc = make_incident("M03-only0001", "2026-11-04", description="נפילה מסולם",
                         five_why=["השערה לבדיקה: הסולם לא יציב"])
-    prompt = build_prompt("2026-11", [inc])
+    prompt = build_prompt("2026-11", [Event.from_incident(inc)])
     assert "M03-only0001" not in prompt  # the incident id is not sent
     assert "נפילה מסולם" in prompt and "הסולם לא יציב" in prompt
 
@@ -348,3 +348,44 @@ def test_ui_escapes_every_field_so_model_markdown_stays_inert():
     assert "<b>" not in md.replace("\\<b\\>", "")
     # structure is unchanged by the evil text: headings and bullets exist only where rendered
     assert md.count("\n### ") == 2
+
+
+# --- findings and approved corrective actions ----------------------------------------------------
+
+THIS_MONTH = date.today().strftime("%Y-%m")
+
+
+def approve_finding(hazard="כבל חשוף", action="להחליף את הכבל", officer=True) -> str:
+    approvals.submit_finding(Finding(finding_id="img01-aaaa-01", image_ref="img01.jpg",
+                                     hazard=hazard, risk_level="high", suggested_action="x"),
+                             "E003")
+    item_id, due = "F-img01-aaaa-01", date.today() + timedelta(days=7)
+    approvals.approve(item_id, "manager", action, approvals.OFFICER, due)
+    if officer:
+        approvals.approve(item_id, "officer", action, approvals.OFFICER, due)
+    return "img01-aaaa-01"
+
+
+def test_approved_finding_and_its_action_reach_the_prompt():
+    approve_finding()
+    prompt = build_prompt(THIS_MONTH, month_events(THIS_MONTH))
+    assert "כבל חשוף" in prompt and "להחליף את הכבל" in prompt
+
+
+def test_manager_approval_alone_is_not_read():
+    finding_id = approve_finding(officer=False)
+    assert finding_id not in [e.event_id for e in month_events(THIS_MONTH)]
+
+
+def test_names_in_an_approved_action_are_scrubbed():
+    name = load_employees()[1].name
+    approve_finding(action=f"להדריך את {name}")
+    prompt = build_prompt(THIS_MONTH, month_events(THIS_MONTH))
+    assert leaked_words(prompt) == [] and REDACTED in prompt
+
+
+def test_approved_incident_carries_its_action_and_replaces_the_seed_row():
+    seeded = next(i for i in load_incidents() if i.incident_id == "I025")
+    add_approved(seeded)
+    [event] = [e for e in month_events("2026-11") if e.event_id == "I025"]
+    assert event.action == "פעולה"

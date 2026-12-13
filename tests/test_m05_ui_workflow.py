@@ -1,11 +1,14 @@
 """m05 Streamlit tab, tab registry and the monthly GitHub Action (structure only, nothing runs)."""
 import importlib.util
+from datetime import date, timedelta
 from pathlib import Path
 
 import yaml
 from streamlit.testing.v1 import AppTest
 
 from app import registry
+from common import approvals
+from common.schemas import Finding
 
 ROOT = Path(__file__).resolve().parents[1]
 WF = ROOT / ".github" / "workflows" / "m05_monthly.yml"
@@ -62,3 +65,43 @@ def test_m05_readme_has_required_sections_and_disclaimer():
     text = README.read_text(encoding="utf-8")
     assert checker.missing_sections(text) == []
     assert "Demo data only" in text and "hand-written" in text
+
+
+def approve_finding():
+    approvals.submit_finding(Finding(finding_id="img01-aaaa-01", image_ref="img01.jpg",
+                                     hazard="exposed cable", risk_level="high",
+                                     suggested_action="x"), None)
+    approvals.approve("F-img01-aaaa-01", "officer", "replace it", approvals.OFFICER,
+                      date.today() + timedelta(days=7))
+
+
+def m05_tab():
+    def app():
+        from modules.m05_toolbox_talk import ui
+        ui.render()
+    return AppTest.from_function(app).run(timeout=30)
+
+
+def test_demo_default_month_stays_november(monkeypatch):
+    monkeypatch.setenv("EHS_MODE", "demo")
+    approve_finding()
+    assert m05_tab().text_input(key="m05_month").value == "2026-11"
+
+
+def test_events_table_shows_an_approved_finding_in_demo(monkeypatch):
+    monkeypatch.setenv("EHS_MODE", "demo")
+    approve_finding()
+    at = m05_tab()
+    at.text_input(key="m05_month").set_value(date.today().strftime("%Y-%m")).run(timeout=30)
+    assert not at.exception
+    table = at.dataframe[0].value
+    assert any("Photo finding" in s for s in table["source"])
+    assert list(table.columns) == ["date", "source", "level", "category"]
+    assert "exposed cable" not in table.to_string()
+
+
+def test_bad_month_shows_an_error_not_a_crash(monkeypatch):
+    monkeypatch.setenv("EHS_MODE", "demo")
+    at = m05_tab()
+    at.text_input(key="m05_month").set_value("2026-13").run(timeout=30)
+    assert not at.exception and at.error
