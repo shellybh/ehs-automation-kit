@@ -156,3 +156,62 @@ def test_gemini_answer_cut_off_is_not_retried(tmp_path, monkeypatch):
     with pytest.raises(llm.LLMError, match="cut off"):
         llm.generate("m99", "n", Out, "p", settings=settings("live", tmp_path=tmp_path))
     assert Cut.calls == 1
+
+
+def _busy(code):
+    class Busy(Exception):
+        pass
+    e = Busy("secret-detail")
+    e.code = code
+    return e
+
+
+@pytest.mark.parametrize("code", [429, 503])
+def test_busy_provider_is_waited_out_then_succeeds(tmp_path, monkeypatch, code):
+    sleeps = []
+    monkeypatch.setattr(llm.time, "sleep", sleeps.append)
+
+    class Flaky(FakeGemini):
+        def generate_content(self, model, contents, config):
+            type(self).calls += 1
+            if type(self).calls < 3:
+                raise _busy(code)
+            return SimpleNamespace(text='{"label": "x", "score": 1}',
+                                   usage_metadata=SimpleNamespace(prompt_token_count=1,
+                                                                  candidates_token_count=1))
+
+    Flaky.calls = 0
+    monkeypatch.setattr(llm.genai, "Client", Flaky)
+    assert llm.generate("m", "n", Out, "p", settings=settings("live", tmp_path=tmp_path)).label == "x"
+    assert sleeps == list(llm.BUSY_WAITS_SECONDS[:2])
+
+
+def test_busy_forever_gives_up_with_code_and_no_detail(tmp_path, monkeypatch):
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+
+    class Down(FakeGemini):
+        def generate_content(self, **kw):
+            type(self).calls += 1
+            raise _busy(429)
+
+    Down.calls = 0
+    monkeypatch.setattr(llm.genai, "Client", Down)
+    with pytest.raises(llm.LLMError, match="429") as e:
+        llm.generate("m", "n", Out, "p", settings=settings("live", tmp_path=tmp_path))
+    assert "secret-detail" not in str(e.value)
+    assert Down.calls == len(llm.BUSY_WAITS_SECONDS) + 1
+
+
+def test_a_plain_client_error_is_not_retried(tmp_path, monkeypatch):
+    monkeypatch.setattr(llm.time, "sleep", lambda s: pytest.fail("must not wait"))
+
+    class Bad(FakeGemini):
+        def generate_content(self, **kw):
+            type(self).calls += 1
+            raise _busy(404)
+
+    Bad.calls = 0
+    monkeypatch.setattr(llm.genai, "Client", Bad)
+    with pytest.raises(llm.LLMError, match="404"):
+        llm.generate("m", "n", Out, "p", settings=settings("live", tmp_path=tmp_path))
+    assert Bad.calls == 1

@@ -5,6 +5,7 @@ generate() always returns a validated Pydantic object or raises LLMError.
 import base64
 import json
 import re
+import time
 from typing import TypeVar
 
 import anthropic
@@ -25,6 +26,14 @@ class LLMError(RuntimeError):
 # Output cap for the Claude path. A cut-off answer is never retried (the retry would be cut at the
 # same place): it raises LLMError("... cut off ...") so the caller sees the real cause.
 CLAUDE_MAX_TOKENS = 8192
+# Provider overload (HTTP 429 / 5xx): wait and try again, up to len(...) more times. These waits
+# are separate from the one retry for an invalid answer. Free tiers allow only ~15 calls a minute.
+BUSY_WAITS_SECONDS = (20, 45, 90)
+
+
+def _is_busy(e: Exception) -> bool:
+    code = getattr(e, "code", None) or getattr(e, "status_code", None)
+    return isinstance(code, int) and (code == 429 or code >= 500)
 
 
 def _mime(image: bytes) -> str:
@@ -106,12 +115,19 @@ def generate(module: str, name: str, schema: type[T], prompt: str, *,
             f"{json.dumps(schema.model_json_schema())}")
     last_error = ""
     for _attempt in (1, 2):  # one retry on a broken response
-        try:
-            text, t_in, t_out = call(s, full, system, image)
-        except LLMError:
-            raise  # truncation: a retry would be cut off at the same place
-        except Exception as e:  # SDK errors may echo request details: never pass them on raw
-            raise LLMError(f"{s.provider} call failed ({type(e).__name__})") from None
+        for wait in (*BUSY_WAITS_SECONDS, None):
+            try:
+                text, t_in, t_out = call(s, full, system, image)
+                break
+            except LLMError:
+                raise  # truncation: a retry would be cut off at the same place
+            except Exception as e:  # SDK errors may echo request details: never pass them on raw
+                if wait is not None and _is_busy(e):
+                    time.sleep(wait)
+                    continue
+                code = getattr(e, "code", None) or getattr(e, "status_code", None)
+                raise LLMError(f"{s.provider} call failed ({type(e).__name__}"
+                               f"{f' {code}' if isinstance(code, int) else ''})") from None
         log_call(s.provider, model, t_in, t_out, path=s.log_path)
         try:
             return _parse(text, schema)
