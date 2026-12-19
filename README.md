@@ -85,16 +85,18 @@ m04 per class: elimination 3/4, substitution 2/4, engineering 4/4, administrativ
 uv run pytest
 uv run python -m modules.m02_photo_hazards.eval
 uv run python -m modules.m04_corrective_actions.eval
+uv run python -m modules.m03_incident_intake.eval
+uv run python -m modules.m05_toolbox_talk.eval
 ```
 
 - A safety officer approved the m02 images and labelled the expected hazards, and verified the m04 labels (2026-12-08).
 - m02 measures recall only; extra findings are not penalised. In live mode it would use an LLM judge on the same provider as the analyzer, which risks self-grading bias.
-- m03 and m05 have tests but no eval set; the spec requires one only for m02 and m04.
+- m03 has a small field-extraction check on its 7 sample reports (event date, time and place flagged exactly when the text states them, and nothing invented), with draft labels read from the texts and not yet checked by the safety officer. m05 has a name-leak and shape check (prompt and output, N runs per month). Both are scripts for a live run; in demo mode they only show the pipeline works.
 
 ## Limitations
 
 - **Model quality is unmeasured.** Nothing here says how well Gemini or Claude does any of these tasks.
-- **Live path is untested.** Model names are empty in `.env.example` and must be chosen first. The optional Claude path in `common/llm.py` caps output at `max_tokens=2048`, which may be too small for the m04 single call or a long Hebrew talk in m05 (untested).
+- **Live path is untested.** Model names are empty in `.env.example` and must be chosen first. The optional Claude path in `common/llm.py` caps output at `max_tokens=8192` (raised from 2048). A cut-off answer from Claude or Gemini now raises a clear error instead of being retried the same way; whether 8192 is enough for m04 and m05 has not been measured on a real model.
 - **Demo mode answers only the saved samples:** the 8 eval images, 7 sample reports, the seeded actions and the November 2026 talk. Items approved during the demo do not change that talk: choose their month in the m05 tab to see them in its events table.
 - **Voice notes** are supported in code (faster-whisper) but have never been run on real audio.
 - **Privacy checks are a safety net, not anonymisation.** m03 and m05 look for names from the employee list and, in m05, some contact formats. Contractors, nicknames and misspellings get through. In m03 live mode the raw report text reaches the provider, and in m04 live mode the text of each corrective action is sent as written, with no name check.
@@ -293,18 +295,20 @@ m04 לפי קטגוריה: ביטול המפגע 3/4, החלפה 2/4, בקרה �
 uv run pytest
 uv run python -m modules.m02_photo_hazards.eval
 uv run python -m modules.m04_corrective_actions.eval
+uv run python -m modules.m03_incident_intake.eval
+uv run python -m modules.m05_toolbox_talk.eval
 ```
 
 <div dir="rtl">
 
 - תמונות m02, תיוג המפגעים הצפויים בהן ותוויות m04 אושרו על ידי ממונה בטיחות (2026-12-08).
 - m02 מודד recall בלבד; ממצאים עודפים לא נענשים. במצב חי הוא ישתמש בשופט מודל מאותו ספק של המנתח, ויש בכך סיכון להטיית ציון עצמי.
-- ל-m03 ול-m05 יש טסטים אבל אין סט הערכה; האפיון דורש כזה רק ל-m02 ול-m04.
+- ל-m03 יש בדיקת חילוץ שדות קטנה על 7 דיווחי הדוגמה (תאריך, שעה ומקום מסומנים חסרים בדיוק כשהטקסט לא מציין אותם, ושום דבר לא הומצא). התוויות הן טיוטה שנקראה מהטקסטים ועוד לא נבדקה על ידי ממונה הבטיחות. ל-m05 יש בדיקת דליפת שמות ומבנה (בפרומפט ובפלט, N הרצות לחודש). שתיהן סקריפטים להרצה חיה; במצב דמו הן מראות רק שהצינור עובד.
 
 ## מגבלות
 
 - **איכות המודל לא נמדדה.** שום דבר כאן לא אומר כמה טוב Gemini או Claude מבצעים את המשימות.
-- **המסלול החי לא נבדק.** שמות המודלים ריקים ב-`.env.example` וצריך לבחור אותם. במסלול Claude האופציונלי, `common/llm.py` מגביל את הפלט ל-`max_tokens=2048`, וייתכן שזה קטן מדי לקריאה היחידה של m04 או לשיחה ארוכה בעברית ב-m05 (לא נבדק).
+- **המסלול החי לא נבדק.** שמות המודלים ריקים ב-`.env.example` וצריך לבחור אותם. במסלול Claude האופציונלי, `common/llm.py` מגביל את הפלט ל-`max_tokens=8192` (הועלה מ-2048). תשובה שנקטעה, ב-Claude או ב-Gemini, מעלה עכשיו שגיאה ברורה במקום ניסיון חוזר זהה; לא נמדד על מודל אמיתי אם 8192 מספיק ל-m04 ול-m05.
 - **מצב הדגמה עונה רק על הדוגמאות השמורות:** 8 תמונות ההערכה, 7 דיווחים לדוגמה, פעולות הדמו והשיחה של נובמבר 2026. פריטים שאושרו בזמן ההדגמה לא משנים את השיחה: בוחרים את החודש שלהם בלשונית m05 כדי לראות אותם בטבלת האירועים.
 - **הודעות קוליות** נתמכות בקוד (faster-whisper) אבל מעולם לא הורצו על אודיו אמיתי.
 - **בדיקות הפרטיות הן רשת ביטחון, לא אנונימיזציה.** m03 ו-m05 מחפשים שמות מרשימת העובדים, ו-m05 גם חלק מפורמטי יצירת הקשר. קבלנים, כינויים ושגיאות כתיב עוברים. במצב חי ב-m03 טקסט הדיווח המקורי מגיע לספק, וב-m04 הטקסט של כל פעולה מתקנת נשלח כפי שנכתב, בלי בדיקת שמות.

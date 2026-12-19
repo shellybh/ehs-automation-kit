@@ -120,3 +120,39 @@ def test_error_message_never_contains_key(tmp_path, monkeypatch):
     with pytest.raises(llm.LLMError) as e:
         llm.generate("m", "n", Out, "p", settings=s)
     assert "super-secret" not in str(e.value)
+
+
+def test_claude_answer_cut_off_at_max_tokens_is_not_retried(tmp_path, monkeypatch):
+    calls = []
+
+    class Cut(FakeAnthropic):
+        def create(self, model, max_tokens, messages, system=None):
+            calls.append(max_tokens)
+            return SimpleNamespace(stop_reason="max_tokens",
+                                   content=[SimpleNamespace(text='{"label": "c"')],
+                                   usage=SimpleNamespace(input_tokens=1, output_tokens=max_tokens))
+
+    monkeypatch.setattr(llm.anthropic, "Anthropic", Cut)
+    with pytest.raises(llm.LLMError, match="cut off"):
+        llm.generate("m99", "n", Out, "p", settings=settings("live", "claude", tmp_path))
+    assert calls == [llm.CLAUDE_MAX_TOKENS]  # one call, no identical retry
+
+
+def test_claude_cap_fits_the_biggest_answers():
+    assert llm.CLAUDE_MAX_TOKENS >= 8192
+
+
+def test_gemini_answer_cut_off_is_not_retried(tmp_path, monkeypatch):
+    class Cut(FakeGemini):
+        def generate_content(self, model, contents, config):
+            type(self).calls += 1
+            stop = SimpleNamespace(finish_reason=SimpleNamespace(name="MAX_TOKENS"))
+            return SimpleNamespace(
+                text='{"label": ', candidates=[stop],
+                usage_metadata=SimpleNamespace(prompt_token_count=1, candidates_token_count=1))
+
+    Cut.calls = 0
+    monkeypatch.setattr(llm.genai, "Client", Cut)
+    with pytest.raises(llm.LLMError, match="cut off"):
+        llm.generate("m99", "n", Out, "p", settings=settings("live", tmp_path=tmp_path))
+    assert Cut.calls == 1

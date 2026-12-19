@@ -22,6 +22,11 @@ class LLMError(RuntimeError):
     pass
 
 
+# Output cap for the Claude path. A cut-off answer is never retried (the retry would be cut at the
+# same place): it raises LLMError("... cut off ...") so the caller sees the real cause.
+CLAUDE_MAX_TOKENS = 8192
+
+
 def _mime(image: bytes) -> str:
     """Sniff the image type so JPEG (m02 downscale output) and PNG both work."""
     return "image/jpeg" if image[:3] == bytes([0xFF, 0xD8, 0xFF]) else "image/png"
@@ -37,6 +42,9 @@ def _call_gemini(s: Settings, prompt: str, system: str | None, image: bytes | No
         config=types.GenerateContentConfig(system_instruction=system,
                                            response_mime_type="application/json"))
     u = resp.usage_metadata
+    cands = getattr(resp, "candidates", None) or []
+    if cands and getattr(getattr(cands[0], "finish_reason", None), "name", "") == "MAX_TOKENS":
+        raise LLMError("gemini answer was cut off at the output limit (MAX_TOKENS)")
     return resp.text or "", u.prompt_token_count or 0, u.candidates_token_count or 0
 
 
@@ -48,8 +56,10 @@ def _call_claude(s: Settings, prompt: str, system: str | None, image: bytes | No
             "data": base64.b64encode(image).decode()}})
     client = anthropic.Anthropic(api_key=s.anthropic_key)
     kwargs = {"system": system} if system else {}
-    resp = client.messages.create(model=s.claude_model, max_tokens=2048,
+    resp = client.messages.create(model=s.claude_model, max_tokens=CLAUDE_MAX_TOKENS,
                                   messages=[{"role": "user", "content": content}], **kwargs)
+    if getattr(resp, "stop_reason", None) == "max_tokens":
+        raise LLMError(f"claude answer was cut off at max_tokens={CLAUDE_MAX_TOKENS}")
     return resp.content[0].text, resp.usage.input_tokens, resp.usage.output_tokens
 
 
@@ -98,6 +108,8 @@ def generate(module: str, name: str, schema: type[T], prompt: str, *,
     for _attempt in (1, 2):  # one retry on a broken response
         try:
             text, t_in, t_out = call(s, full, system, image)
+        except LLMError:
+            raise  # truncation: a retry would be cut off at the same place
         except Exception as e:  # SDK errors may echo request details: never pass them on raw
             raise LLMError(f"{s.provider} call failed ({type(e).__name__})") from None
         log_call(s.provider, model, t_in, t_out, path=s.log_path)
