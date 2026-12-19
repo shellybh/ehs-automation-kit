@@ -1,0 +1,24 @@
+Labels are drafts read from the report texts, not yet checked by the safety officer.
+Event date: 5/6
+Time flagged correctly: 5/6
+Location flagged correctly: 4/6
+Invented a field the report does not state: 0/6 (should be 0)
+Blocked for an employee name: 0/7
+No valid answer: 1/7
+MISS he_03: location
+MISS ar_01: date
+MISS ar_01: time
+MISS ar_01: location
+ERROR ru_02: LLMError: m03_incident_intake/ru_02: no valid IncidentDraft after 2 attempts: 4 validation errors for IncidentDraft
+description_he
+  Field required [type=missing, input_value={'description': 'Incident...red_time', 'location']}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+severity
+  Field required [type=missing, input_value={'description': 'Incident...red_time', 'location']}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+category
+  Field required [type=missing, input_value={'description': 'Incident...red_time', 'location']}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+routed_to
+  Field required [type=missing, input_value={'description': 'Incident...red_time', 'location']}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing

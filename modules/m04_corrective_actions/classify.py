@@ -32,7 +32,7 @@ Write the free text in the language of the action. Be brief. Return one item per
 class Item(BaseModel):
     id: str
     control_class: ControlClass | None
-    rationale: str
+    rationale: str | None = None  # an unclassifiable action has missing_info instead
     suggested_class: ControlClass | None = None
     stronger_suggestion: str | None = None
     missing_info: str | None = None

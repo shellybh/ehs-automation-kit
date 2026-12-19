@@ -1,0 +1,29 @@
+Runs: 12
+Valid talks: 0/12
+Refused (name or contact detail in output): 0/12
+No valid answer: 12/12
+Months whose PROMPT held a name or contact detail: 0 (should be 0)
+2026-06: LLMError: gemini call failed (ServerError 503)
+2026-06: LLMError: m05_toolbox_talk/2026-06: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk
+  Invalid JSON: key 
+2026-07: LLMError: m05_toolbox_talk/2026-07: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk
+  Value error, the t
+2026-07: LLMError: m05_toolbox_talk/2026-07: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk
+  Value error, the t
+2026-08: LLMError: m05_toolbox_talk/2026-08: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk
+sections.2.heading_h
+2026-08: LLMError: m05_toolbox_talk/2026-08: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk
+  Value error, the t
+2026-09: LLMError: m05_toolbox_talk/2026-09: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk
+sections.3.points
+  
+2026-09: LLMError: m05_toolbox_talk/2026-09: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk
+  Value error, the t
+2026-10: LLMError: m05_toolbox_talk/2026-10: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk
+  Value error, the t
+2026-10: LLMError: m05_toolbox_talk/2026-10: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk
+  Invalid JSON: key 
+2026-11: LLMError: m05_toolbox_talk/2026-11: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk
+  Value error, the t
+2026-11: LLMError: m05_toolbox_talk/2026-11: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk
+  Value error, the t

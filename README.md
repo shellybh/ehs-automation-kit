@@ -71,9 +71,18 @@ Automation around the app: GitHub Actions schedules for m01 (weekly), m04 (weekl
 
 ## Evaluation
 
-**No live model run has been made for any module (m02, m03, m04, m05).** The demo fixtures are hand-written, so the scores below check the pipeline. They are **not model accuracy**.
+**One live run was made on 2026-12-19, with `gemini-3.5-flash-lite` (the smallest current Gemini model, free tier, one run per eval). It is the only evidence of model quality here.** The demo fixtures are hand-written, so the demo scores further below check the pipeline. They are **not model accuracy**. Raw outputs: [`docs/evals/`](docs/evals/).
 
-| Check | Result (demo mode) | What it shows |
+| Module | Live result (`gemini-3.5-flash-lite`) | What it means |
+|---|---|---|
+| m02 photo hazards | recall 7/15 = 47% (real photos 1/3, synthetic 6/12) | Weak. It misses a third of the labelled hazards on synthetic images and two of three real photos |
+| m03 incident intake | event date 5/6, time flagged 5/6, place flagged 4/6, **0 fields invented**, 1 of 7 reports without a valid answer | The "never guess" rule held on all valid answers. Extraction is not reliable yet (one Arabic report missed on all three checks) |
+| m04 corrective actions | 22/22 = 100% | The 22 hand-written actions are small and clear, so this is a ceiling on an easy set, not proof of general accuracy |
+| m05 toolbox talk | 0/12 valid talks | The model wrote about 210 words (2 calls measured); the schema requires 450 to 800. The check works as designed; this model does not follow the length |
+
+What the live run also found: the first m04 run failed on the 2 "not enough information" actions because our schema required a rationale the model rightly left empty (fixed, with a test). Providers answer 429 and 5xx under load, and the free tier allows about 15 calls a minute, so `common/llm.py` now waits and retries. A stronger model (`gemini-3.5-flash`) was too slow to finish a run that day (one trivial call took 116 s), so it was not measured. The labels for m03 are drafts, not yet checked by the safety officer.
+
+| Check | Result (demo mode, fixtures) | What it shows |
 |---|---|---|
 | `pytest` | 392 passed | Rules, validation, queues, privacy checks, UI and workflow files |
 | m02 recall on 8 labelled images | 13/15 = 87% (real photos 3/3, synthetic 10/12) | Pipeline and keyword matcher. The 2 misses were left out of the fixtures on purpose |
@@ -95,8 +104,8 @@ uv run python -m modules.m05_toolbox_talk.eval
 
 ## Limitations
 
-- **Model quality is unmeasured.** Nothing here says how well Gemini or Claude does any of these tasks.
-- **Live path is untested.** Model names are empty in `.env.example` and must be chosen first. The optional Claude path in `common/llm.py` caps output at `max_tokens=8192` (raised from 2048). A cut-off answer from Claude or Gemini now raises a clear error instead of being retried the same way; whether 8192 is enough for m04 and m05 has not been measured on a real model.
+- **Model quality is measured once, on one small model.** One run of `gemini-3.5-flash-lite` (see Evaluation): m02 recall 47%, m05 produced no valid talk. Claude and larger Gemini models were not measured, and a single run does not show run-to-run variation.
+- **Live path is tested only with Gemini.** `.env.example` leaves the model names empty on purpose; names change fast (`gemini-2.5-flash` was already closed to new users in December 2026). The optional Claude path in `common/llm.py` caps output at `max_tokens=8192` and has never run against the real API; a cut-off answer from either provider now raises a clear error.
 - **Demo mode answers only the saved samples:** the 8 eval images, 7 sample reports, the seeded actions and the November 2026 talk. Items approved during the demo do not change that talk: choose their month in the m05 tab to see them in its events table.
 - **Voice notes** are supported in code (faster-whisper) but have never been run on real audio.
 - **Privacy checks are a safety net, not anonymisation.** m03 and m05 look for names from the employee list and, in m05, some contact formats. Contractors, nicknames and misspellings get through. In m03 live mode the raw report text reaches the provider, and in m04 live mode the text of each corrective action is sent as written, with no name check.
@@ -279,7 +288,16 @@ flowchart RL
 
 ## הערכה
 
-**לא בוצעה אף הרצה מול מודל חי, באף מודול (m02, m03, m04, m05).** ה-fixtures של ההדגמה נכתבו ביד, ולכן הציונים כאן בודקים את הצינור. הם **לא דיוק של מודל**.
+**בוצעה הרצה חיה אחת ב-2026-12-19, עם `gemini-3.5-flash-lite` (מודל Gemini הקטן ביותר הנוכחי, שכבה חינמית, הרצה אחת לכל eval). זו הראיה היחידה כאן לאיכות מודל.** ה-fixtures של ההדגמה נכתבו ביד, ולכן ציוני הדמו בהמשך בודקים את הצינור ואינם דיוק מודל. הפלטים הגולמיים: [`docs/evals/`](docs/evals/).
+
+| מודול | תוצאה חיה (`gemini-3.5-flash-lite`) | מה זה אומר |
+|---|---|---|
+| m02 זיהוי מפגעים | recall 7/15 = 47% (תמונות אמיתיות 1/3, סינתטיות 6/12) | חלש. מחמיץ שליש מהמפגעים המתויגים בתמונות סינתטיות ושניים משלוש התמונות האמיתיות |
+| m03 דיווח על אירוע | תאריך 5/6, שעה מסומנת 5/6, מקום מסומן 4/6, **0 שדות שהומצאו**, דיווח אחד מ-7 בלי תשובה תקינה | כלל "לא מנחשים" החזיק בכל התשובות התקינות. החילוץ עוד לא אמין (דיווח אחד בערבית נכשל בכל שלוש הבדיקות) |
+| m04 פעולות מתקנות | 22/22 = 100% | 22 הפעולות נכתבו ביד והן קצרות וברורות, ולכן זה תקרה על סט קל ולא הוכחה לדיוק כללי |
+| m05 שיחת בטיחות | 0/12 שיחות תקינות | המודל כתב כ-210 מילים (נמדדו 2 קריאות) והסכמה דורשת 450 עד 800. הבדיקה פועלת כמתוכנן; המודל הזה לא עומד באורך |
+
+מה עוד נמצא בהרצה: הריצה הראשונה של m04 נכשלה על 2 הפעולות "אין מספיק מידע", כי הסכמה שלנו דרשה נימוק שהמודל נכון השאיר ריק (תוקן, עם בדיקה). ספקים עונים 429 ו-5xx בעומס, והשכבה החינמית מאפשרת כ-15 קריאות בדקה, ולכן `common/llm.py` מחכה ומנסה שוב. מודל חזק יותר (`gemini-3.5-flash`) היה איטי מדי כדי להשלים הרצה באותו יום (קריאה פשוטה אחת לקחה 116 שניות), ולכן לא נמדד. התוויות של m03 הן טיוטה שעוד לא נבדקה על ידי ממונה הבטיחות.
 
 | בדיקה | תוצאה (מצב הדגמה) | מה היא מראה |
 |---|---|---|
@@ -307,8 +325,8 @@ uv run python -m modules.m05_toolbox_talk.eval
 
 ## מגבלות
 
-- **איכות המודל לא נמדדה.** שום דבר כאן לא אומר כמה טוב Gemini או Claude מבצעים את המשימות.
-- **המסלול החי לא נבדק.** שמות המודלים ריקים ב-`.env.example` וצריך לבחור אותם. במסלול Claude האופציונלי, `common/llm.py` מגביל את הפלט ל-`max_tokens=8192` (הועלה מ-2048). תשובה שנקטעה, ב-Claude או ב-Gemini, מעלה עכשיו שגיאה ברורה במקום ניסיון חוזר זהה; לא נמדד על מודל אמיתי אם 8192 מספיק ל-m04 ול-m05.
+- **איכות המודל נמדדה פעם אחת, על מודל קטן אחד.** הרצה אחת של `gemini-3.5-flash-lite` (ראו הערכה): recall של m02 47%, ו-m05 לא הפיק שיחה תקינה. Claude ומודלי Gemini גדולים יותר לא נמדדו, והרצה אחת לא מראה שונות בין הרצות.
+- **המסלול החי נבדק רק עם Gemini.** `.env.example` משאיר את שמות המודלים ריקים בכוונה; שמות משתנים מהר (`gemini-2.5-flash` כבר נסגר למשתמשים חדשים בדצמבר 2026). מסלול Claude האופציונלי ב-`common/llm.py` מגביל פלט ל-`max_tokens=8192` ומעולם לא רץ מול ה-API האמיתי; תשובה שנקטעה, אצל כל אחד מהספקים, מעלה עכשיו שגיאה ברורה.
 - **מצב הדגמה עונה רק על הדוגמאות השמורות:** 8 תמונות ההערכה, 7 דיווחים לדוגמה, פעולות הדמו והשיחה של נובמבר 2026. פריטים שאושרו בזמן ההדגמה לא משנים את השיחה: בוחרים את החודש שלהם בלשונית m05 כדי לראות אותם בטבלת האירועים.
 - **הודעות קוליות** נתמכות בקוד (faster-whisper) אבל מעולם לא הורצו על אודיו אמיתי.
 - **בדיקות הפרטיות הן רשת ביטחון, לא אנונימיזציה.** m03 ו-m05 מחפשים שמות מרשימת העובדים, ו-m05 גם חלק מפורמטי יצירת הקשר. קבלנים, כינויים ושגיאות כתיב עוברים. במצב חי ב-m03 טקסט הדיווח המקורי מגיע לספק, וב-m04 הטקסט של כל פעולה מתקנת נשלח כפי שנכתב, בלי בדיקת שמות.

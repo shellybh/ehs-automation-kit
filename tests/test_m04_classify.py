@@ -83,3 +83,13 @@ def test_demo_leaves_unknown_actions_unclassified():
 def test_empty_list_makes_no_call(monkeypatch):
     calls = _fake(monkeypatch, [])
     assert c.classify([], settings=LIVE) == [] and not calls
+
+
+def test_unclassifiable_item_may_omit_the_rationale():
+    """Found in the first live run: the prompt says to null control_class and explain in
+    missing_info, and a model then returns rationale null."""
+    from modules.m04_corrective_actions.classify import Item
+    item = Item(id="a", control_class=None, rationale=None, missing_info="no hazard named")
+    assert item.rationale is None
+    with pytest.raises(ValueError, match="missing_info"):
+        Item(id="b", control_class=None, rationale=None)

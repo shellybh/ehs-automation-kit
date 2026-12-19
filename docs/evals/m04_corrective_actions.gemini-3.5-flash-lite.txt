@@ -1,0 +1,7 @@
+elimination: 4/4
+substitution: 4/4
+engineering: 4/4
+administrative: 4/4
+ppe: 4/4
+not enough information: 2/2
+Accuracy: 22/22 = 100%
