@@ -36,7 +36,7 @@ def test_demo_fixture_gives_valid_incident_in_each_language(name):
 
 def test_demo_finds_fixture_from_text_alone():
     inc = extract.extract_incident(text("ru_01"), settings=DEMO)
-    assert inc.language == "ru" and inc.occurred_on == date(2026, 12, 3)
+    assert inc.language == "ru" and inc.occurred_on == date(2026, 11, 26)
 
 
 def test_demo_unknown_text_is_clear_error():
@@ -56,7 +56,7 @@ def fake_generate(draft: dict):
     return gen
 
 
-BASE = dict(occurred_on="2026-12-03", occurred_time="08:00", location="X", description_he="תיאור",
+BASE = dict(occurred_on="2026-11-26", occurred_time="08:00", location="X", description_he="תיאור",
             severity="minor", category="cut", five_why=["השערה לבדיקה: a"], routed_to="Safety Coordinator",
             missing_fields=[])
 
@@ -80,14 +80,14 @@ def test_blank_location_and_null_time_flagged_even_if_model_forgot(monkeypatch):
                                    {**BASE, "missing_fields": ["occurred_on"]}])
 def test_no_event_date_gives_incomplete_never_report_date(monkeypatch, draft):
     monkeypatch.setattr(extract.llm, "generate", fake_generate(draft))
-    r = extract.extract_incident("some report", language="he", reported_on=date(2026, 12, 5),
+    r = extract.extract_incident("some report", language="he", reported_on=date(2026, 11, 28),
                                  settings=DEMO)
     assert isinstance(r, extract.IncompleteReport) and not isinstance(r, Incident)
     assert r.reason == "event_date_missing" and "occurred_on" in r.missing_fields
     assert "date" in r.message
 
-    inc = r.complete(date(2026, 12, 1))
-    assert inc.occurred_on == date(2026, 12, 1) and inc.reported_on == date(2026, 12, 5)
+    inc = r.complete(date(2026, 11, 24))
+    assert inc.occurred_on == date(2026, 11, 24) and inc.reported_on == date(2026, 11, 28)
     assert "occurred_on" not in inc.missing_fields
     with pytest.raises(ValueError):
         r.complete(None)
@@ -207,27 +207,27 @@ def test_live_two_bad_answers_raise_no_silent_default(tmp_path, monkeypatch):
     assert FakeGemini.calls == 2
 
 
-@pytest.mark.parametrize("supplied", [date(2026, 12, 6), None])
+@pytest.mark.parametrize("supplied", [date(2026, 11, 29), None])
 def test_event_date_after_report_date_is_rejected(monkeypatch, supplied):
-    draft = {**BASE, "occurred_on": "2026-12-06"}  # None supplied: the model's date is checked too
+    draft = {**BASE, "occurred_on": "2026-11-29"}  # None supplied: the model's date is checked too
     monkeypatch.setattr(extract.llm, "generate", fake_generate(draft))
     with pytest.raises(ValueError, match="later than the report date"):
-        extract.extract_incident("r", language="he", reported_on=date(2026, 12, 5),
+        extract.extract_incident("r", language="he", reported_on=date(2026, 11, 28),
                                  occurred_on=supplied, settings=DEMO)
 
 
 def test_event_on_report_date_is_accepted_and_supplied_date_overrides_model(monkeypatch):
-    monkeypatch.setattr(extract.llm, "generate", fake_generate({**BASE, "occurred_on": "2026-12-09"}))
-    inc = extract.extract_incident("r", language="he", reported_on=date(2026, 12, 5),
-                                   occurred_on=date(2026, 12, 5), settings=DEMO)
-    assert inc.occurred_on == date(2026, 12, 5)
+    monkeypatch.setattr(extract.llm, "generate", fake_generate({**BASE, "occurred_on": "2026-11-30"}))
+    inc = extract.extract_incident("r", language="he", reported_on=date(2026, 11, 28),
+                                   occurred_on=date(2026, 11, 28), settings=DEMO)
+    assert inc.occurred_on == date(2026, 11, 28)
 
 
 def test_completing_with_a_future_date_is_rejected(monkeypatch):
     monkeypatch.setattr(extract.llm, "generate", fake_generate({**BASE, "occurred_on": None}))
-    r = extract.extract_incident("r", language="he", reported_on=date(2026, 12, 5), settings=DEMO)
+    r = extract.extract_incident("r", language="he", reported_on=date(2026, 11, 28), settings=DEMO)
     with pytest.raises(ValueError, match="later than the report date"):
-        r.complete(date(2026, 12, 6))
+        r.complete(date(2026, 11, 29))
 
 
 TOMORROW = date.today() + timedelta(days=1)

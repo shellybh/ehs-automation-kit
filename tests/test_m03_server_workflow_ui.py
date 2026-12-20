@@ -30,11 +30,11 @@ def test_endpoint_asks_for_event_date_then_creates_incident():
     assert set(body) == {"status", "reason", "message"} and body["reason"] == "event_date_missing"
     assert pending() == []
     status, body = server.handle_request(
-        {"text": sample("he_03"), "occurred_on": "2026-12-01", "reported_on": "2026-12-05"}, DEMO)
+        {"text": sample("he_03"), "occurred_on": "2026-11-24", "reported_on": "2026-11-28"}, DEMO)
     assert status == 200 and body["status"] == "pending_approval"
     [queued] = pending()
     assert body["incident_id"] == queued.incident_id and approvals.approved_incidents() == []
-    assert (queued.occurred_on, queued.reported_on) == (date(2026, 12, 1), date(2026, 12, 5))
+    assert (queued.occurred_on, queued.reported_on) == (date(2026, 11, 24), date(2026, 11, 28))
 
 
 def post(name="he_01"):
@@ -111,7 +111,7 @@ def test_employee_submit_needs_the_reporter(monkeypatch):
 
 def test_endpoint_rejects_event_date_after_report_date():
     status, body = server.handle_request(
-        {"text": sample("he_03"), "occurred_on": "2026-12-06", "reported_on": "2026-12-05"}, DEMO)
+        {"text": sample("he_03"), "occurred_on": "2026-11-29", "reported_on": "2026-11-28"}, DEMO)
     assert status == 400 and "later than the report date" in body["error"]
     assert pending() == []
 
@@ -171,7 +171,7 @@ def test_ui_asks_for_date_then_submits(monkeypatch):
     at.button(key="m03_analyze").click().run()
     assert any("date" in e.value for e in at.error)
     assert "m03_submit" not in [b.key for b in at.button]
-    at.date_input(key="m03_event_date").set_value(date(2026, 12, 1)).run()
+    at.date_input(key="m03_event_date").set_value(date(2026, 11, 24)).run()
     at.button(key="m03_add_date").click().run()
     at.selectbox(key="m03_reporter").set_value("E003").run()
     at.button(key="m03_submit").click().run()
