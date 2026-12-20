@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from common import data
+from common import clock, data
 from common.schemas import Employee
 from modules.m01_compliance_dates.requirements import load_requirements
 from modules.m01_compliance_dates.rules import DUE_SOON_DAYS, build
@@ -108,7 +108,7 @@ def write_reports(out_dir: Path, today: date) -> list[Path]:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Write the m01 weekly manager e-mails as files.")
-    ap.add_argument("--today", type=date.fromisoformat, default=date.today(),
+    ap.add_argument("--today", type=date.fromisoformat, default=clock.today(),
                     help="report date, YYYY-MM-DD (default: today)")
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT, help="output folder")
     args = ap.parse_args()

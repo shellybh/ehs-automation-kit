@@ -1,27 +1,27 @@
 """Failures found by the whole-branch review of the approval queue."""
 import io
 import json
-from datetime import date, timedelta
+from datetime import timedelta
 
 import pytest
 from PIL import Image
 from streamlit.testing.v1 import AppTest
 
-from common import action_queue, approvals
+from common import action_queue, approvals, clock
 from common.action_queue import load_queue
 from common.config import ROOT, Settings
 from common.schemas import Incident
 from modules.m02_photo_hazards.analyze import analyze_image
 from modules.m03_incident_intake import server
 
-DUE = date.today() + timedelta(days=7)
+DUE = clock.today() + timedelta(days=7)
 ODD = "שורה שנייה שלישית\x0cרביעית\x85"  # pasted from Word / PDF
 INPUTS = ROOT / "fixtures" / "m03_incident_intake" / "inputs"
 
 
 def incident(description="x") -> Incident:
-    return Incident(incident_id="M03-r0000001", occurred_on=date.today(),
-                    reported_on=date.today(), language="he", description_he=description,
+    return Incident(incident_id="M03-r0000001", occurred_on=clock.today(),
+                    reported_on=clock.today(), language="he", description_he=description,
                     severity="minor", category="slip", routed_to="Safety Coordinator")
 
 

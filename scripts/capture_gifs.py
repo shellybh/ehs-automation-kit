@@ -16,7 +16,7 @@ import sys
 import tempfile
 import time
 import urllib.request
-from datetime import date, timedelta
+from datetime import timedelta
 from pathlib import Path
 
 from PIL import Image
@@ -25,6 +25,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))  # the tab names live in app/labels.py (one place)
 from app import labels  # noqa: E402
+from common import clock  # noqa: E402
 
 OUT = ROOT / "docs" / "gifs"
 APP_DIRS = [".streamlit", "app", "common", "modules", "data", "fixtures", "docs"]
@@ -174,7 +175,7 @@ def m03(t: Tab) -> None:
     t.settle()
     due = t.panel.get_by_test_id("stDateInput").filter(has_text="Due date")
     due.get_by_role("spinbutton").first.click()  # year, month and day are separate segments
-    t.page.keyboard.type(f"{date.today() + timedelta(days=7):%Y%m%d}")
+    t.page.keyboard.type(f"{clock.today() + timedelta(days=7):%Y%m%d}")
     t.page.keyboard.press("Escape")  # close the calendar
     t.settle()
     t.scroll_to("Reported by")

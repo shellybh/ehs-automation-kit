@@ -4,7 +4,7 @@ import streamlit as st
 
 from app import rtl, ui_kit
 from app.labels import bi
-from common import approvals
+from common import approvals, clock
 
 FLASH = "ap_flash"  # a message that survives the rerun after a decision
 
@@ -90,7 +90,7 @@ def _decision_fields(item: approvals.Item, stage: str) -> None:
     owner = st.selectbox(bi("Owner", "אחראי"), options,
                          index=options.index(owner_name) if owner_name in options else None,
                          key=f"ap_owner_{suffix}")
-    due = st.date_input(bi("Due date", "תאריך יעד"), value=due_date, min_value="today",
+    due = st.date_input(bi("Due date", "תאריך יעד"), value=due_date, min_value=clock.today(),
                         key=f"ap_due_{suffix}")
     reason = st.text_input(bi("Reason (only for rejecting)", "סיבה (רק לדחייה)"),
                            key=f"ap_reason_{suffix}")

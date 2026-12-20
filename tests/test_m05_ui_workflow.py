@@ -1,13 +1,13 @@
 """m05 Streamlit tab, tab registry and the monthly GitHub Action (structure only, nothing runs)."""
 import importlib.util
-from datetime import date, timedelta
+from datetime import timedelta
 from pathlib import Path
 
 import yaml
 from streamlit.testing.v1 import AppTest
 
 from app import registry
-from common import approvals
+from common import approvals, clock
 from common.schemas import Finding
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -72,7 +72,7 @@ def approve_finding():
                                      hazard="exposed cable", risk_level="high",
                                      suggested_action="x"), None)
     approvals.approve("F-img01-aaaa-01", "officer", "replace it", approvals.OFFICER,
-                      date.today() + timedelta(days=7))
+                      clock.today() + timedelta(days=7))
 
 
 def m05_tab():
@@ -92,7 +92,7 @@ def test_events_table_shows_an_approved_finding_in_demo(monkeypatch):
     monkeypatch.setenv("EHS_MODE", "demo")
     approve_finding()
     at = m05_tab()
-    at.text_input(key="m05_month").set_value(date.today().strftime("%Y-%m")).run(timeout=30)
+    at.text_input(key="m05_month").set_value(clock.today().strftime("%Y-%m")).run(timeout=30)
     assert not at.exception
     table = at.dataframe[0].value
     assert any("Photo finding" in s for s in table["source"])

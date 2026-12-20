@@ -2,7 +2,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from common import approvals
+from common import approvals, clock
 from common.schemas import CorrectiveAction, Finding
 from modules.m04_corrective_actions import escalation
 from modules.m04_corrective_actions.actions import load_actions
@@ -69,7 +69,7 @@ def submit(level="high", reporter="E003", fid="img01-aaaa-01"):
 
 
 def later(days):
-    return date.today() + timedelta(days=days)
+    return clock.today() + timedelta(days=days)
 
 
 @pytest.mark.parametrize("level,days,escalated", [

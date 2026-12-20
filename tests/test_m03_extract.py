@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from common import llm
+from common import clock, llm
 from common.config import ROOT, Settings
 from common.data import load_employees, load_incidents
 from common.schemas import Incident
@@ -29,7 +29,7 @@ def test_demo_fixture_gives_valid_incident_in_each_language(name):
     assert re.search(r"[\u0590-\u05ff]", inc.description_he)  # Hebrew form
     assert inc.five_why and inc.routed_to
     assert inc.incident_id.startswith("M03-")
-    assert inc.reported_on == date.today()
+    assert inc.reported_on == clock.today()
     assert all(w.startswith(PREFIXES) for w in inc.five_why)
     assert any(w.startswith("השערה לבדיקה:") for w in inc.five_why)
 
@@ -230,7 +230,7 @@ def test_completing_with_a_future_date_is_rejected(monkeypatch):
         r.complete(date(2026, 11, 29))
 
 
-TOMORROW = date.today() + timedelta(days=1)
+TOMORROW = clock.today() + timedelta(days=1)
 
 
 @pytest.mark.parametrize("kw", [dict(reported_on=TOMORROW), dict(occurred_on=TOMORROW),

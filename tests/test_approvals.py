@@ -6,7 +6,7 @@ from datetime import date, timedelta
 import pytest
 from PIL import Image
 
-from common import action_queue, approvals
+from common import action_queue, approvals, clock
 from common.action_queue import default_due_date, load_queue
 from common.config import Settings
 from common.data import load_employees
@@ -15,12 +15,12 @@ from modules.m02_photo_hazards.analyze import analyze_image
 
 WORKER, MANAGER = "E003", "E001"  # E003 reports to E001; E001 has no manager
 NAMES = {e.employee_id: e.name for e in load_employees()}
-DUE = date.today() + timedelta(days=7)  # a fixed date would expire
+DUE = clock.today() + timedelta(days=7)  # a fixed date would expire
 OWNER_A, OWNER_B = NAMES["E001"], NAMES["E002"]
 
 
 def incident(iid="M03-t0000001", severity="minor") -> Incident:
-    return Incident(incident_id=iid, occurred_on=date.today(), reported_on=date.today(),
+    return Incident(incident_id=iid, occurred_on=clock.today(), reported_on=clock.today(),
                     language="he", description_he="ניצוץ בלוח חשמל", severity=severity,
                     category="electrical", routed_to="Safety Coordinator")
 
@@ -104,7 +104,7 @@ def test_no_manager_goes_to_the_officer(reporter):
 
 @pytest.mark.parametrize("action, owner, due", [
     (" ", OWNER_A, DUE), ("א", " ", DUE), ("א", OWNER_A, None),
-    ("א", OWNER_A, date.today() - timedelta(days=1))])
+    ("א", OWNER_A, clock.today() - timedelta(days=1))])
 def test_all_three_fields_are_required(action, owner, due):
     item_id = submit_an_incident(WORKER)
     with pytest.raises(ValueError):
@@ -132,7 +132,7 @@ def test_resubmit_reports_the_state():
 
 
 def test_prefill_follows_the_table():
-    today = date.today()
+    today = clock.today()
     assert approvals.prefill(item_of(submit_an_incident(WORKER))) == ("", NAMES[MANAGER], None)
     fid = submit_a_finding(WORKER)
     assert approvals.prefill(item_of(fid)) == (
@@ -146,7 +146,7 @@ def test_prefill_follows_the_table():
 
 def test_days_waiting_counts_from_submission():
     item_id = submit_an_incident(WORKER)
-    later = date.today() + timedelta(days=4)
+    later = clock.today() + timedelta(days=4)
     assert approvals.days_waiting(item_of(item_id), later) == 4
     approvals.approve(item_id, "manager", "א", OWNER_A, DUE)
     assert approvals.days_waiting(item_of(item_id), later) == 4

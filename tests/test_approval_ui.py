@@ -1,11 +1,11 @@
 """The one approval screen: the reporter's manager, then the safety officer."""
-from datetime import date, timedelta
+from datetime import timedelta
 
 import pytest
 from streamlit.testing.v1 import AppTest
 
 from app import ui_kit
-from common import action_queue, approvals
+from common import action_queue, approvals, clock
 from common.action_queue import load_queue
 from common.config import ROOT, Settings
 from common.data import load_employees
@@ -16,7 +16,7 @@ INPUTS = ROOT / "fixtures" / "m03_incident_intake" / "inputs"
 DEMO = Settings(mode="demo")
 WORKER, MANAGER = "E003", "E001"
 NAMES = {e.employee_id: e.name for e in load_employees()}
-DUE = date.today() + timedelta(days=7)
+DUE = clock.today() + timedelta(days=7)
 
 
 def post(**extra):
@@ -69,7 +69,7 @@ def test_manager_then_officer_in_the_screen(item):
 def test_passed_manager_date_is_empty_and_blocks(item):
     approvals._append(approvals.DECISIONS, approvals.Decision(
         item_id=item, stage="manager", approve=True, action_text="לתקן",
-        owner=NAMES[MANAGER], due_date=date.today() - timedelta(days=1), decided_on=date.today()))
+        owner=NAMES[MANAGER], due_date=clock.today() - timedelta(days=1), decided_on=clock.today()))
     at = screen()
     assert not at.exception and at.date_input(key=f"ap_due_officer_{item}").value is None
     at.button(key=f"ap_ok_officer_{item}").click().run()

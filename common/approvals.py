@@ -15,7 +15,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ValidationError, model_validator
 
-from common import action_queue
+from common import action_queue, clock
 from common.config import get_settings
 from common.data import load_employees
 from common.schemas import CorrectiveAction, Employee, Finding, Incident
@@ -145,13 +145,13 @@ def submit_incident(incident: Incident, reporter_id: str | None = None) -> str:
     """"queued" | "already_pending" | "already_approved" | "already_rejected"; only "queued"
     writes."""
     return _submit(Item(item_id=f"I-{incident.incident_id}", reporter_id=reporter_id,
-                        submitted_on=date.today(), incident=incident))
+                        submitted_on=clock.today(), incident=incident))
 
 
 def submit_finding(finding: Finding, reporter_id: str | None, image: bytes | None = None) -> str:
     """Like submit_incident. `image` is the already downscaled photo."""
     return _submit(Item(item_id=f"F-{finding.finding_id}", reporter_id=reporter_id,
-                        submitted_on=date.today(), finding=finding), image)
+                        submitted_on=clock.today(), finding=finding), image)
 
 
 def waiting() -> dict[str, list[Item]]:
@@ -181,12 +181,12 @@ def level(item: Item) -> str:
 
 
 def days_waiting(item: Item, today: date | None = None) -> int:
-    return ((today or date.today()) - item.submitted_on).days
+    return ((today or clock.today()) - item.submitted_on).days
 
 
 def prefill(item: Item, today: date | None = None) -> tuple[str, str, date | None]:
     """(action, owner, due date) shown to the current approver. A passed date is dropped."""
-    today = today or date.today()
+    today = today or clock.today()
     previous = last_decision(item.item_id)
     if previous is not None:
         action, owner, due = previous.action_text, previous.owner, previous.due_date
@@ -211,7 +211,7 @@ def approve(item_id: str, stage: Stage, action_text: str, owner: str,
             raise ValueError("A corrective action is required.")
         if owner not in owner_options():
             raise ValueError("Choose an owner from the list.")
-        if due_date is None or due_date < date.today():
+        if due_date is None or due_date < clock.today():
             raise ValueError("A due date that is not in the past is required.")
         if stage == "officer":
             item = _items()[item_id]
@@ -223,7 +223,7 @@ def approve(item_id: str, stage: Stage, action_text: str, owner: str,
                 action_queue.default_queue_path())
         _append(DECISIONS, Decision(item_id=item_id, stage=stage, approve=True,
                                     action_text=action_text, owner=owner, due_date=due_date,
-                                    decided_on=date.today()))
+                                    decided_on=clock.today()))
     return True
 
 
@@ -235,7 +235,7 @@ def reject(item_id: str, stage: Stage, reason: str) -> bool:
         if not reason.strip():
             raise ValueError("Write why the item is rejected.")
         _append(DECISIONS, Decision(item_id=item_id, stage=stage, approve=False,
-                                    reason=reason.strip(), decided_on=date.today()))
+                                    reason=reason.strip(), decided_on=clock.today()))
     return True
 
 

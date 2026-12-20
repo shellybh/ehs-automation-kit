@@ -8,7 +8,7 @@ import streamlit as st
 from app import labels as L
 from app import rtl, ui_kit
 from app.labels import bi
-from common import approvals, llm
+from common import approvals, clock, llm
 from common.config import get_settings
 from modules.m03_incident_intake.extract import HYPOTHESIS, IncompleteReport, extract_incident
 from modules.m03_incident_intake.sif_export import SCHEMA_ID, to_sif
@@ -63,7 +63,7 @@ def render() -> None:
     if isinstance(inc, IncompleteReport):
         st.error(inc.message)
         with ui_kit.section("input", "Event date", "תאריך האירוע", "m03_date"):
-            event_date = st.date_input("Event date", value=None, max_value="today",
+            event_date = st.date_input("Event date", value=None, max_value=clock.today(),
                                        key="m03_event_date")
             if st.button("Add event date", key="m03_add_date", type="primary"):
                 if event_date is None:

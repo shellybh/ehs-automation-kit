@@ -32,7 +32,7 @@ uv run python -m streamlit run app/streamlit_app.py        # managers page, tab 
 uv run pytest tests/test_m01_requirements.py tests/test_m01_rules.py tests/test_m01_report.py tests/test_m01_ui.py tests/test_m01_workflow.py
 ```
 
-Without `--today`, the report uses the real date. The demo data is built for 2026-11-30, so later dates will show more overdue items.
+Without `--today`, the report uses 2026-11-30 in demo mode (the date the demo data is built for) and the real date in live mode.
 
 ## Forklift rule: diesel vs electric
 

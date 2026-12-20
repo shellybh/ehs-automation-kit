@@ -1,11 +1,11 @@
 from collections import Counter
-from datetime import date, timedelta
+from datetime import timedelta
 
 import yaml
 from streamlit.testing.v1 import AppTest
 
 from app import registry
-from common import approvals
+from common import approvals, clock
 from common.config import ROOT, Settings
 from common.schemas import Finding
 from modules.m04_corrective_actions import eval as ev
@@ -111,7 +111,7 @@ def test_waiting_items_show_in_the_overdue_table(monkeypatch):
         from modules.m04_corrective_actions import ui
         ui.render()
     at = AppTest.from_function(app).run(timeout=30)
-    at.date_input(key="m04_today").set_value(date.today() + timedelta(days=3)).run(timeout=30)
+    at.date_input(key="m04_today").set_value(clock.today() + timedelta(days=3)).run(timeout=30)
     assert not at.exception
     table = at.dataframe[0].value
     [row] = table[table["id"] == "F-img01-aaaa-01"].to_dict("records")

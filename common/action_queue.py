@@ -5,6 +5,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from common import clock
 from common.config import get_settings
 from common.schemas import CorrectiveAction
 
@@ -16,7 +17,7 @@ def default_queue_path() -> Path:
 
 
 def default_due_date(risk_level: str, today: date | None = None) -> date:
-    return (today or date.today()) + timedelta(days=DAYS_BY_RISK[risk_level])
+    return (today or clock.today()) + timedelta(days=DAYS_BY_RISK[risk_level])
 
 
 def _existing_ids(path: Path) -> set[str]:

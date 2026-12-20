@@ -10,7 +10,7 @@ from queue_helpers import approve_incident, pending, reject_incident
 from streamlit.testing.v1 import AppTest
 
 from app import registry
-from common import approvals, llm
+from common import approvals, clock, llm
 from common.config import ROOT, Settings
 from modules.m03_incident_intake import server, ui
 from modules.m03_incident_intake.transcribe import TranscriptionError
@@ -217,7 +217,7 @@ def test_sif_of_approved_incidents_is_downloadable_only_after_both_approvals(mon
 
     def fill_and_approve(at, stage):
         at.text_input(key=f"ap_action_{stage}_I-{iid}").set_value("פעולה")
-        at.date_input(key=f"ap_due_{stage}_I-{iid}").set_value(date.today() + timedelta(days=7))
+        at.date_input(key=f"ap_due_{stage}_I-{iid}").set_value(clock.today() + timedelta(days=7))
         at.button(key=f"ap_ok_{stage}_I-{iid}").click().run()
 
     at = AppTest.from_function(app).run(timeout=30)

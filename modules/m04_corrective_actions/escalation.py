@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from common import approvals
+from common import approvals, clock
 from common.schemas import CorrectiveAction
 from modules.m04_corrective_actions.actions import load_actions
 
@@ -94,7 +94,7 @@ def write_report(out_dir: Path, today: date, actions: list[CorrectiveAction] | N
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Write the m04 overdue escalation report.")
-    ap.add_argument("--today", type=date.fromisoformat, default=date.today(), help="YYYY-MM-DD")
+    ap.add_argument("--today", type=date.fromisoformat, default=clock.today(), help="YYYY-MM-DD")
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT, help="output folder")
     args = ap.parse_args()
     print(write_report(args.out, args.today))

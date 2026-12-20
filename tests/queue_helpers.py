@@ -1,7 +1,7 @@
 """Shortcuts over common/approvals for tests that need pending or approved incidents."""
-from datetime import date, timedelta
+from datetime import timedelta
 
-from common import approvals
+from common import approvals, clock
 from common.schemas import Incident
 
 
@@ -15,7 +15,7 @@ def approve_incident(incident_id: str) -> bool:
     done = False
     while (stage := approvals.status(item_id)) in ("manager", "officer"):
         done = approvals.approve(item_id, stage, "פעולה", approvals.OFFICER,
-                                 date.today() + timedelta(days=7))
+                                 clock.today() + timedelta(days=7))
     return done
 
 

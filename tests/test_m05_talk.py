@@ -6,7 +6,7 @@ import pytest
 from pydantic import ValidationError
 from queue_helpers import add_approved, reject_incident
 
-from common import approvals, llm
+from common import approvals, clock, llm
 from common.config import Settings
 from common.data import load_employees, load_incidents
 from common.schemas import Finding, Incident
@@ -352,14 +352,14 @@ def test_ui_escapes_every_field_so_model_markdown_stays_inert():
 
 # --- findings and approved corrective actions ----------------------------------------------------
 
-THIS_MONTH = date.today().strftime("%Y-%m")
+THIS_MONTH = clock.today().strftime("%Y-%m")
 
 
 def approve_finding(hazard="כבל חשוף", action="להחליף את הכבל", officer=True) -> str:
     approvals.submit_finding(Finding(finding_id="img01-aaaa-01", image_ref="img01.jpg",
                                      hazard=hazard, risk_level="high", suggested_action="x"),
                              "E003")
-    item_id, due = "F-img01-aaaa-01", date.today() + timedelta(days=7)
+    item_id, due = "F-img01-aaaa-01", clock.today() + timedelta(days=7)
     approvals.approve(item_id, "manager", action, approvals.OFFICER, due)
     if officer:
         approvals.approve(item_id, "officer", action, approvals.OFFICER, due)

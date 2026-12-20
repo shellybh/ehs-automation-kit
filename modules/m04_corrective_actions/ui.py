@@ -9,7 +9,7 @@ from app import labels as L
 from app.labels import bi
 from app.table_filter import filter_frame
 from app.table_labels import relabel
-from common import approvals, llm
+from common import approvals, clock, llm
 from common.config import get_settings
 from modules.m03_incident_intake.ui import render_sif_export
 from modules.m04_corrective_actions.actions import load_actions
@@ -47,7 +47,6 @@ COLUMN_CONFIG = {
 }
 ROLE = "manager"
 KEY = "m04_classified"
-DEMO_DATE = date(2026, 11, 30)  # the demo data is frozen at this date
 
 
 def _overdue_rows(actions, today: date) -> list[dict]:
@@ -92,8 +91,7 @@ def render() -> None:
         return
 
     with ui_kit.section("input", "Report date", "תאריך הדוח", "m04_date"):
-        today = st.date_input("Report date", value=DEMO_DATE if s.mode == "demo" else date.today(),
-                              key="m04_today")
+        today = st.date_input("Report date", value=clock.today(), key="m04_today")
     rows = _overdue_rows(actions, today)
     with ui_kit.section("result", "Overdue actions", "פעולות באיחור", "m04_overdue"):
         st.caption("Plain Python, no AI. Days are counted up to the report date, also for items "

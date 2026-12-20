@@ -1,5 +1,4 @@
 """m01 tab: due and overdue table, exceptions, and one manager e-mail preview. No API key."""
-from datetime import date
 
 import streamlit as st
 
@@ -8,6 +7,7 @@ from app import ui_kit
 from app.labels import bi
 from app.table_filter import filter_frame
 from app.table_labels import relabel
+from common import clock
 from modules.m01_compliance_dates import report
 from modules.m01_compliance_dates.rules import DUE_SOON_DAYS
 
@@ -16,7 +16,6 @@ FILTER_LABELS = {"name": bi("Name", "שם"), "role": bi("Role", "תפקיד"),
                  "requirement": bi("Requirement", "דרישה"), "check_type": bi("Type", "סוג"),
                  "status": bi("Status", "סטטוס")}
 ROLE = "manager"
-DEMO_TODAY = date(2026, 11, 30)  # the demo data is built for this date
 
 # Display only: the rules keep the raw codes; the tables show readable bilingual names.
 VALUE_LABELS = {
@@ -58,7 +57,7 @@ def render() -> None:
     ui_kit.process_strip(ui_kit.COMPLIANCE)
     st.caption("Python rules, no AI. Only rows of the verified matrix (docs/m01_matrix_draft.md).")
     with ui_kit.section("input", "Report date", "תאריך הדוח", "m01_date"):
-        today = st.date_input("Report date (demo data is built for 2026-11-30)", value=DEMO_TODAY)
+        today = st.date_input("Report date (demo data is built for 2026-11-30)", value=clock.today())
     employees, due, exc = report.load_results(today)
 
     c1, c2, c3 = st.columns(3)

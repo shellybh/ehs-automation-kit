@@ -10,7 +10,7 @@ from datetime import date
 
 from pydantic import BaseModel, Field, field_validator
 
-from common import llm
+from common import clock, llm
 from common.config import Settings, get_settings
 from common.data import load_employees, load_roles
 from common.schemas import Incident, Severity
@@ -95,7 +95,7 @@ class IncompleteReport:
     def complete(self, occurred_on: date) -> Incident:
         if not isinstance(occurred_on, date):
             raise ValueError("occurred_on (the event date) is required")
-        if occurred_on > date.today():
+        if occurred_on > clock.today():
             raise ValueError(f"The event date {occurred_on} is in the future. Check the event date.")
         reported = self.fields["reported_on"]
         if occurred_on > reported:
@@ -159,7 +159,7 @@ def extract_incident(text: str, *, name: str | None = None, language: str | None
     reported_on: date the form is filled (default today); never used as the event date.
     Demo mode: fixtures/m03_incident_intake/<name>.json, where name defaults to the sample whose
     text matches. Raises llm.LLMError (bad output / no fixture) or NameInOutputError."""
-    if reported_on and reported_on > date.today():
+    if reported_on and reported_on > clock.today():
         raise ValueError(f"The report date {reported_on} is in the future. Check the report date.")
     s = settings or get_settings()
     language = language or detect_language(text)
@@ -182,7 +182,7 @@ def extract_incident(text: str, *, name: str | None = None, language: str | None
     flagged = list(dict.fromkeys(flagged))
 
     pending = IncompleteReport(
-        fields=dict(reported_on=reported_on or date.today(), language=language,
+        fields=dict(reported_on=reported_on or clock.today(), language=language,
                     description_he=draft.description_he, location=values["location"],
                     severity=draft.severity, category=draft.category, five_why=draft.five_why,
                     routed_to=draft.routed_to),
