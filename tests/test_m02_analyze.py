@@ -4,9 +4,11 @@ import json
 import pytest
 from PIL import Image
 
-from common import llm
+from common import action_queue, approvals, clock, llm
+from common.action_queue import load_queue
 from common.config import Settings
 from modules.m02_photo_hazards.analyze import analyze_image, build_prompt
+from modules.m04_corrective_actions import classify
 
 GOOD = {"hazards": [
     {"hazard": "oil on floor", "risk_level": "medium", "suggested_action": "clean and fix leak"},
@@ -29,10 +31,23 @@ def test_demo_fixture_to_findings(tmp_path):
     d.mkdir(parents=True)
     (d / "imgX.json").write_text(json.dumps(GOOD))
     findings, unclear = analyze_image(_img(), "imgX.jpg", settings=_settings(tmp_path))
-    assert [f.finding_id[:5] for f in findings] == ["imgX-", "imgX-"]
+    assert [f.finding_id[:6] for f in findings] == ["photo-", "photo-"]
     assert findings[0].finding_id.endswith("-01") and findings[1].finding_id.endswith("-02")
     assert all(f.image_ref == "imgX.jpg" for f in findings)
     assert findings[1].risk_level == "high" and unclear == []
+
+
+def test_file_name_never_reaches_the_classify_prompt(tmp_path):
+    """The id travels with the corrective action into the m04 prompt: no file name in it."""
+    d = tmp_path / "fx" / "m02_photo_hazards"
+    d.mkdir(parents=True)
+    (d / "dana cohen.json").write_text(json.dumps(GOOD))
+    findings, _ = analyze_image(_img(), "dana cohen.jpg", settings=_settings(tmp_path))
+    approvals.submit_finding(findings[0], None)
+    item_id = f"F-{findings[0].finding_id}"
+    approvals.approve(item_id, "officer", "clean the floor", approvals.OFFICER, clock.today())
+    prompt = classify.build_prompt(classify.unique_by_text(load_queue(action_queue.default_queue_path())))
+    assert item_id in prompt and "cohen" not in prompt
 
 
 def test_demo_without_fixture_is_clear_error(tmp_path):

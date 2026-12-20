@@ -50,11 +50,12 @@ def analyze_image(image: bytes, image_ref: str, *, max_side: int = DEFAULT_MAX_S
     except ValueError as e:
         raise llm.LLMError(str(e)) from e
     stem = Path(image_ref).stem
-    digest = hashlib.sha256(image).hexdigest()[:8]  # same name, different bytes -> different ids
+    digest = hashlib.sha256(image).hexdigest()[:8]
     report = llm.generate(MODULE, stem, HazardReport, build_prompt(), system=SYSTEM,
                           image=small, settings=settings)
-    # the hazard text is part of the id: a new analysis of the same photo can find other hazards
-    findings = [Finding(finding_id=f"{stem}-{digest}-{_short(h.hazard)}-{i:02d}",
+    # No file name in the id: the id reaches the m04 prompt, and a file name can hold a person's name.
+    # The hazard text is part of it: a new analysis of the same photo can find other hazards.
+    findings = [Finding(finding_id=f"photo-{digest}-{_short(h.hazard)}-{i:02d}",
                         image_ref=image_ref, hazard=h.hazard,
                         risk_level=h.risk_level, suggested_action=h.suggested_action)
                 for i, h in enumerate(report.hazards, 1)]
