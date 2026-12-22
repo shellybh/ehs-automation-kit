@@ -39,7 +39,7 @@ Status values: `todo` · `in progress` · `review` · `done`. Gate rows need hum
 | ID | Task | Agent | Model | Parallel | Worktree | Done when | Status |
 |---|---|---|---|---|---|---|---|
 | W3-A | m04 corrective actions: hierarchy-of-controls classification (all actions in one call), stronger suggestion, overdue escalation in plain Python + scheduled Action, eval set ~20 labelled actions, Streamlit tab, README | module-builder | sonnet | yes | wave3/m04 | eval prints accuracy; escalation tests green | done (labels verified by a safety officer 2026-12-08; no live model run) |
-| W3-B | m05 toolbox talk: reads m03 incidents of the month, removes personal details before the prompt, 5-minute talk + 3 questions, monthly Action, Streamlit tab, README | module-builder-light | haiku | yes | wave3/m05 | test proves no employee name in prompt or output | done (output check limits in README) |
+| W3-B | m05 toolbox talk: reads m03 incidents of the month, removes personal details before the prompt, short talk + 3 questions (5 minutes at build; 150-500 words since 2026-12-20), monthly Action, Streamlit tab, README | module-builder-light | haiku | yes | wave3/m05 | test proves no employee name in prompt or output | done (output check limits in README) |
 | G3 | **Gate:** review-gate one-pager per module → approval → merge → model check | review-gate | sonnet | — | — | approved | done (approved 2026-12-08; model check done: m04 builder, m03 fix and review on Sonnet 5.5, m05 builder on Haiku 5.5) |
 
 ## Wave 4 – README (alone)

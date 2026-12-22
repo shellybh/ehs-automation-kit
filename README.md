@@ -31,7 +31,7 @@ One approval screen for reports and photo findings (manager, then safety officer
 ![m04 tab: overdue escalation table and classified corrective actions](docs/gifs/m04.gif)
 
 ### m05 Toolbox talk
-The month's approved incidents and photo findings, with their corrective actions, become a 5-minute talk in Hebrew and 3 questions. Names are removed before the prompt, and a table shows what the talk is built from. [Module README](modules/m05_toolbox_talk/README.md)
+The month's approved incidents and photo findings, with their corrective actions, become a short talk (about 2 minutes) in Hebrew and 3 questions. Names are removed before the prompt, and a table shows what the talk is built from. [Module README](modules/m05_toolbox_talk/README.md)
 
 ![m05 tab: a Hebrew toolbox talk and three discussion questions](docs/gifs/m05.gif)
 
@@ -244,7 +244,7 @@ A support tool for the safety officer, not a substitute for a professional decis
 ![לשונית m04: טבלת הסלמה ופעולות מתקנות מסווגות](docs/gifs/m04.gif)
 
 ### m05 שיחת בטיחות
-האירועים וממצאי התמונה שאושרו בחודש, עם הפעולות המתקנות שלהם, הופכים לשיחה של 5 דקות בעברית ו-3 שאלות. שמות מוסרים לפני ה-prompt, וטבלה מראה ממה השיחה נבנתה. [README המודול](modules/m05_toolbox_talk/README.md)
+האירועים וממצאי התמונה שאושרו בחודש, עם הפעולות המתקנות שלהם, הופכים לשיחה קצרה (כ-2 דקות) בעברית ו-3 שאלות. שמות מוסרים לפני ה-prompt, וטבלה מראה ממה השיחה נבנתה. [README המודול](modules/m05_toolbox_talk/README.md)
 
 ![לשונית m05: שיחת בטיחות בעברית ושלוש שאלות לדיון](docs/gifs/m05.gif)
 

@@ -58,7 +58,7 @@ Decision 3: **Gemini free tier is the default** for live mode. Claude is optiona
 | m02 photo hazards | find hazards in an image | Gemini free (image-capable model) | Haiku 5.5, Sonnet 5.5 only if Haiku misses clear hazards in the 10 test images | downscale images before sending |
 | m03 incident intake | free text → form, severity, 5 Why | Gemini free | Haiku 5.5 | local faster-whisper (no API); schema-validated JSON |
 | m04 corrective actions | hierarchy-of-controls class + stronger action | Gemini free | Haiku 5.5, compared with Sonnet 5.5 on the eval set | all actions in one call; prompt caching on the Claude path |
-| m05 toolbox talk | write a 5-minute talk + 3 questions | Gemini free | Haiku 5.5 via Batch API (50% off) | monthly, not urgent |
+| m05 toolbox talk | write a short talk (about 2 minutes) + 3 questions | Gemini free | Haiku 5.5 via Batch API (50% off) | monthly, not urgent |
 
 Runtime rules: demo mode with no API · a cost log per call and a "cost per 100 operations" table in the README · a monthly spend cap in the Claude Console before the first paid call · free-tier Gemini only with demo data.
 

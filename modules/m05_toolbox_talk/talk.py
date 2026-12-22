@@ -55,7 +55,7 @@ class ToolboxTalk(BaseModel):
         return [self.title_he, *self.talk_strings(), *self.questions_he]
 
     @model_validator(mode="after")
-    def _about_five_minutes(self) -> "ToolboxTalk":
+    def _is_a_short_talk(self) -> "ToolboxTalk":
         words = sum(len(t.split()) for t in self.talk_strings())
         if not MIN_WORDS <= words <= MAX_WORDS:
             raise ValueError(f"the talk must be short (about 1 to 3 minutes read aloud) "
