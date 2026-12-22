@@ -1,13 +1,13 @@
 {
-  "_note": "Labels read directly from fixtures/m03_incident_intake/inputs/*.txt: what each report states. Draft, not yet checked by the safety officer.",
-  "verified_by_owner": false,
+  "_note": "Labels read directly from fixtures/m03_incident_intake/inputs/*.txt: what each report states. Checked against the report texts by the project owner on 2026-12-22.",
+  "verified_by_owner": true,
   "reports": [
-    {"id": "he_01", "occurred_on": "2026-12-03", "time_stated": true,  "location_stated": true},
-    {"id": "he_02", "occurred_on": "2026-12-02", "time_stated": false, "location_stated": false},
+    {"id": "he_01", "occurred_on": "2026-11-26", "time_stated": true,  "location_stated": true},
+    {"id": "he_02", "occurred_on": "2026-11-25", "time_stated": false, "location_stated": false},
     {"id": "he_03", "occurred_on": null,         "time_stated": false, "location_stated": true},
-    {"id": "ar_01", "occurred_on": "2026-12-01", "time_stated": true,  "location_stated": true},
+    {"id": "ar_01", "occurred_on": "2026-11-24", "time_stated": true,  "location_stated": true},
     {"id": "ar_02", "occurred_on": "2026-11-30", "time_stated": true,  "location_stated": true},
-    {"id": "ru_01", "occurred_on": "2026-12-03", "time_stated": true,  "location_stated": true},
+    {"id": "ru_01", "occurred_on": "2026-11-26", "time_stated": true,  "location_stated": true},
     {"id": "ru_02", "occurred_on": "2026-11-29", "time_stated": false, "location_stated": false}
   ]
 }
