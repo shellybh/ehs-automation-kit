@@ -18,7 +18,7 @@ The kit is built by Claude Code agents. A lead session splits the work into wave
 ## Wave loop
 1. Lead launches the wave's agents (TASKS.md).
 2. Each agent: tests first, code, `pytest`, short report (files, tests, open questions).
-3. **Review gate** (`review-gate`, sonnet, read-only): writes `docs/reviews/wave-<N>/<module>.md`, **one page per module**: what was built, how it is tested, risks/gaps, and **3 key design decisions to verify** (concrete, tied to the code).
+3. **Review gate** (`review-gate`, sonnet, read-only): writes `docs/process/reviews/wave-<N>/<module>.md`, **one page per module**: what was built, how it is tested, risks/gaps, and **3 key design decisions to verify** (concrete, tied to the code).
 4. The human reviewer reads the one-pagers → approves or asks for fixes.
 5. Lead shows the diff → approval → merge to `main` → remove the worktree.
 6. Model check: the lead reads the session's subagent transcripts and confirms each agent ran on the model in the table below. Note it in TASKS.md.

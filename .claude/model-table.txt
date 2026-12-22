@@ -1,4 +1,4 @@
-EHS Kit - models (full table: ORCHESTRATION.md)
+EHS Kit - models (full table: docs/process/ORCHESTRATION.md)
 lead: opusplan | shared-builder, module-builder, review-gate: sonnet
 module-builder-light (m01, m05, prep), test-runner, Explore: haiku
 no model: field -> sonnet | Opus only for planning

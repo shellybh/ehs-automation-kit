@@ -198,7 +198,7 @@ The code was written by Claude Code agents; a safety officer set the scope, veri
 - **The human part:** setting the scope, verifying the m01 requirement matrix, approving the images and labelling their expected hazards, verifying the m04 labels, and approving the gates between waves.
 - **The agents' part:** a lead session split the work into waves; builder subagents (Sonnet or Haiku) wrote tests and code, each in its own git worktree; a read-only review agent wrote a one-page review per module.
 
-The process and model table are in [ORCHESTRATION.md](ORCHESTRATION.md), the task log in [TASKS.md](TASKS.md).
+The process, the model table, the task log and the per-module reviews are in [docs/process/](docs/process/).
 
 ## Related projects
 
@@ -433,7 +433,7 @@ uv run python -m modules.m05_toolbox_talk.talk --month 2026-11 --out reports/m05
 - **החלק של האדם:** החלטה על ההיקף, אימות מטריצת הדרישות של m01, אישור התמונות ותיוג המפגעים הצפויים בהן, אימות תוויות m04, ואישור שערי המעבר בין הגלים.
 - **החלק של הסוכנים:** סשן מוביל חילק את העבודה לגלים; תת-סוכנים בונים (Sonnet או Haiku) כתבו טסטים וקוד, כל אחד ב-git worktree משלו; סוכן סקירה לקריאה בלבד כתב עמוד סקירה לכל מודול.
 
-התהליך וטבלת המודלים ב-[ORCHESTRATION.md](ORCHESTRATION.md), יומן המשימות ב-[TASKS.md](TASKS.md).
+התהליך, טבלת המודלים, יומן המשימות והסקירות לכל מודול ב-[docs/process/](docs/process/).
 
 ## פרויקטים קשורים
 

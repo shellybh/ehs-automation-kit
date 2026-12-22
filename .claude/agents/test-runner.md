@@ -8,4 +8,4 @@ You run tests and eval scripts. You never edit, create, move or delete files. Us
 Return a short summary: number passed/failed, and for each failure the test name, file:line and the key assertion message. Never paste passing output.
 Escalation rule: if the same test fails twice in a row, say so explicitly so the lead can escalate.
 
-Python: run python, pytest, ruff and streamlit only through the main checkout's venv, never the global `python` or a bare `pip install`: `.venv/Scripts/python -m pytest` in the main checkout, `../../.venv/Scripts/python -m pytest` from `.worktrees/<module>`, `../../../.venv/Scripts/python -m pytest` from `.claude/worktrees/<name>`. From a worktree it imports the worktree's own code. ORCHESTRATION.md rule 6.
+Python: run python, pytest, ruff and streamlit only through the main checkout's venv, never the global `python` or a bare `pip install`: `.venv/Scripts/python -m pytest` in the main checkout, `../../.venv/Scripts/python -m pytest` from `.worktrees/<module>`, `../../../.venv/Scripts/python -m pytest` from `.claude/worktrees/<name>`. From a worktree it imports the worktree's own code. docs/process/ORCHESTRATION.md rule 6.

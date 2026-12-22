@@ -1,6 +1,6 @@
 # TASKS – EHS Automation Kit
 
-Rules for every task: demo data only, never real data or keys · show the diff before every commit · never push without human approval · stay in your own worktree. Orchestration rules: [ORCHESTRATION.md](ORCHESTRATION.md). Module specs: [SPEC.md](SPEC.md).
+Rules for every task: demo data only, never real data or keys · show the diff before every commit · never push without human approval · stay in your own worktree. Orchestration rules: [ORCHESTRATION.md](ORCHESTRATION.md). Module specs: [SPEC.md](../../SPEC.md).
 
 Status values: `todo` · `in progress` · `review` · `done`. Gate rows need human approval.
 
