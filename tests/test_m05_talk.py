@@ -22,7 +22,7 @@ from modules.m05_toolbox_talk.talk import (
     to_markdown,
 )
 
-BODY_OK = " ".join(["מילה"] * 550)  # 550 words: inside the 450-800 range for about 5 minutes
+BODY_OK = " ".join(["מילה"] * 300)  # 300 words: inside the 150-500 range of a short talk
 QUESTIONS_OK = ["שאלה אחת?", "שאלה שתיים?", "שאלה שלוש?"]
 PHONE_FORMS = ["050-123-4567", "050 1234567", "+972501234567", "03-123-4567", "050-1234567"]
 
@@ -289,15 +289,30 @@ def test_talk_needs_exactly_three_questions():
         make(questions=["א", "ב", "ג", "ד"])
 
 
-def test_talk_must_be_about_five_minutes_across_all_sections():
+def test_talk_must_be_a_short_talk_across_all_sections():
     with pytest.raises(ValidationError):
         make(sections=sections_of("קצר מאוד"))
     with pytest.raises(ValidationError):
         make(sections=sections_of(" ".join(["מילה"] * 900)))
-    # the words are counted over every section, not in one field: 5 sections of 100 words fit
-    chunk = " ".join(["מילה"] * 100)
-    five = [{"heading_he": "נושא", "points": [{"key_he": "מפתח", "text_he": chunk}] * 2}] * 3
-    assert make(sections=five)
+    # the words are counted over every section, not in one field: 6 points of 50 words fit
+    chunk = " ".join(["מילה"] * 50)
+    three = [{"heading_he": "נושא", "points": [{"key_he": "מפתח", "text_he": chunk}] * 2}] * 3
+    assert make(sections=three)
+
+
+def test_a_two_minute_talk_of_225_words_is_valid_and_the_limits_are_the_documented_ones():
+    from modules.m05_toolbox_talk.talk import MAX_WORDS, MIN_WORDS
+    assert (MIN_WORDS, MAX_WORDS) == (150, 500)
+    # 225 words in total: the length the live model writes and the user accepted
+    assert make(sections=sections_of(" ".join(["מילה"] * 217)))  # + 8 words in the other points
+    with pytest.raises(ValidationError):
+        make(sections=sections_of(" ".join(["מילה"] * 100)))  # 100 + 8 words: too short
+
+
+def test_prompt_asks_for_a_short_talk_not_five_minutes():
+    from modules.m05_toolbox_talk.talk import build_prompt
+    prompt = build_prompt("2026-11", [])
+    assert "200-350 words" in prompt and "5-minute" not in prompt
 
 
 def test_sections_and_points_have_bounds():

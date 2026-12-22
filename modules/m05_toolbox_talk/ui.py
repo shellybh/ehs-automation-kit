@@ -1,4 +1,4 @@
-"""Streamlit tab: this month's approved events -> a 5-minute toolbox talk and 3 questions."""
+"""Streamlit tab: this month's approved events -> a short toolbox talk and 3 questions."""
 from datetime import date
 
 import pandas as pd
@@ -48,9 +48,10 @@ def _events_table(month: str) -> None:
 def render() -> None:
     s = get_settings()
     ui_kit.title(L.NAME_TOOLBOX,
-                 "Automatic AI generation of a 5-minute safety talk from this month's incidents, "
+                 "Automatic AI generation of a short (about 2-minute) safety talk from this "
+                 "month's incidents, "
                  "with 3 questions to check understanding",
-                 "הפקה אוטומטית של שיחת בטיחות בת 5 דקות מאירועי החודש באמצעות AI, "
+                 "הפקה אוטומטית של שיחת בטיחות קצרה (כ-2 דקות) מאירועי החודש באמצעות AI, "
                  "כולל 3 שאלות לבדיקת הבנה")
     ui_kit.process_strip(ui_kit.TOOLBOX)
     st.info("Support tool: the safety officer reviews the talk before it is used. Names and contact "

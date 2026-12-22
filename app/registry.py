@@ -34,7 +34,7 @@ def _overview() -> None:
         f"- **{L.CORRECTIVE}:** the two-step approval (direct manager, then safety officer) of "
         "reports and photo findings, escalation of overdue actions and of items left waiting, "
         "and the hierarchy-of-controls level of each action.\n"
-        f"- **{L.TOOLBOX}:** the month's approved incidents and findings to a 5-minute talk and 3 questions.")
+        f"- **{L.TOOLBOX}:** the month's approved incidents and findings to a short talk and 3 questions.")
     st.info("Support tool for the safety officer, not a substitute for a professional decision.")
 
 

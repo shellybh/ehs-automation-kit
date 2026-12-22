@@ -3,7 +3,7 @@ Run: python -m modules.m05_toolbox_talk.eval [--calls N] [--runs N] [--out file.
 
 For every month with approved events, the talk is generated --calls times (default 2); --runs
 repeats the whole eval and shows mean and range. Counted:
-  valid      the model returned a talk that passes the schema (3 questions, about 5 minutes)
+  valid      the model returned a talk that passes the schema (3 questions, 150 to 500 words)
   refused    the output check found an employee name or a contact detail (talk discarded)
   invalid    no valid talk after the retry (schema, truncation or provider error)
   prompt_leaks  names or contact details found in the PROMPT itself (must be 0: scrub runs first)

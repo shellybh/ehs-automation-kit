@@ -1,4 +1,4 @@
-"""Monthly toolbox talk: this month's incidents (scrubbed) -> a 5-minute talk and 3 questions in Hebrew.
+"""Monthly toolbox talk: this month's incidents (scrubbed) -> a short talk and 3 questions in Hebrew.
 
 Python decides whether there is anything to talk about: a month with no incident calls no model
 and writes no talk. The model's answer is checked for personal details before it is returned.
@@ -17,7 +17,10 @@ from modules.m05_toolbox_talk.privacy import has_personal_details, scrub
 from modules.m05_toolbox_talk.source import Event, month_events
 
 MODULE = "m05_toolbox_talk"
-MIN_WORDS, MAX_WORDS = 450, 800  # about 5 minutes read aloud at 90-160 words a minute
+# A short talk for the start of a shift: about 1 to 3 minutes read aloud at 90-160 words a minute.
+# Decided 2026-12-20 after the first live runs (the model writes 140 to 340 words; a 225-word talk is fine).
+MIN_WORDS, MAX_WORDS = 150, 500
+TARGET_WORDS = "200-350"  # what the prompt asks for, inside the accepted range
 SYSTEM = ("You write short toolbox talks for production workers, for a safety officer. "
           "Use only the incident summaries you are given. Never invent an incident, a figure or a "
           "person. Causes marked as hypotheses are to be checked, not stated as facts.")
@@ -55,7 +58,7 @@ class ToolboxTalk(BaseModel):
     def _about_five_minutes(self) -> "ToolboxTalk":
         words = sum(len(t.split()) for t in self.talk_strings())
         if not MIN_WORDS <= words <= MAX_WORDS:
-            raise ValueError(f"the talk must be about 5 minutes read aloud "
+            raise ValueError(f"the talk must be short (about 1 to 3 minutes read aloud) "
                              f"({MIN_WORDS}-{MAX_WORDS} words), got {words}")
         return self
 
@@ -82,13 +85,14 @@ def build_prompt(month: str, events: list[Event]) -> str:
     """Only scrubbed text leaves Python: no id, no reporter, no employee name."""
     return (f"Month: {month}. Events of this month (incidents and safety-walk findings; names and "
             "contact details removed):\n" + "\n".join(_line(e) for e in events)
-            + "\n\nWrite a 5-minute toolbox talk in Hebrew for production workers: one main lesson, "
-              "what happened in general terms, what to do, and why it matters. Split it into 2-5 "
+            + "\n\nWrite a short toolbox talk (about 2 minutes) in Hebrew for production workers: "
+              "one main lesson, what happened in general terms, what to do, and why it matters. "
+              "Split it into 2-5 "
               "sections, one per topic (heading_he plus 2-6 points). Each point has a short key "
               "phrase (key_he, 2-5 words) and one or two sentences (text_he). Use plain text "
               "only, no Markdown or formatting characters. All sections together should be "
-              f"{MIN_WORDS}-{MAX_WORDS} words. Then write exactly 3 questions in Hebrew for the "
-              "group to discuss. Do not mention any person.")
+              f"{TARGET_WORDS} words (never fewer than {MIN_WORDS}). Then write exactly 3 questions "
+              "in Hebrew for the group to discuss. Do not mention any person.")
 
 
 def make_talk(month: str, settings: Settings | None = None) -> ToolboxTalk | NoIncidents:
