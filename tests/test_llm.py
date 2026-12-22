@@ -215,3 +215,37 @@ def test_a_plain_client_error_is_not_retried(tmp_path, monkeypatch):
     with pytest.raises(llm.LLMError, match="404"):
         llm.generate("m", "n", Out, "p", settings=settings("live", tmp_path=tmp_path))
     assert Bad.calls == 1
+
+
+def test_gemini_gets_the_schema_as_structured_output(tmp_path, monkeypatch):
+    seen = {}
+
+    class Spy(FakeGemini):
+        def generate_content(self, model, contents, config):
+            seen["schema"] = config.response_json_schema
+            return SimpleNamespace(text='{"label": "x", "score": 1}',
+                                   usage_metadata=SimpleNamespace(prompt_token_count=1,
+                                                                  candidates_token_count=1))
+
+    monkeypatch.setattr(llm.genai, "Client", Spy)
+    llm.generate("m", "n", Out, "p", settings=settings("live", tmp_path=tmp_path))
+    assert seen["schema"] == Out.model_json_schema()
+
+
+def test_min_call_interval_spaces_the_calls(monkeypatch):
+    sleeps, clock = [], [100.0]
+    monkeypatch.setenv("EHS_MIN_CALL_INTERVAL", "5")
+    monkeypatch.setattr(llm.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(llm.time, "sleep", lambda s: (sleeps.append(s), clock.__setitem__(0, clock[0] + s)))
+    monkeypatch.setattr(llm, "_last_call", 0.0)
+    llm._throttle()          # first call: no wait
+    clock[0] += 2
+    llm._throttle()          # 2 s later: waits the remaining 3 s
+    assert sleeps == [3.0]
+
+
+def test_no_interval_means_no_waiting(monkeypatch):
+    monkeypatch.delenv("EHS_MIN_CALL_INTERVAL", raising=False)
+    monkeypatch.setattr(llm.time, "sleep", lambda s: pytest.fail("must not wait"))
+    llm._throttle()
+    llm._throttle()

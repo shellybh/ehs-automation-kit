@@ -1,4 +1,5 @@
 import json
+import sys
 from pathlib import Path
 
 from common.config import Settings
@@ -60,3 +61,57 @@ def test_eval_demo_runs_on_all_images_without_key(tmp_path):
     report = ev.format_report(rows, "keyword", "demo")
     assert "FIXTURES" in report and "real" in report and "synthetic" in report
     assert 0 < sum(r.matched for r in rows) <= sum(r.expected for r in rows)
+
+
+def _row(name, matched, expected=2, error=None, synthetic=True):
+    return ev.ImageResult(name, synthetic, expected, matched, 1, [], error=error)
+
+
+def test_one_broken_image_is_a_visible_miss_not_a_crash(monkeypatch):
+    from common import llm
+
+    def boom(image, name, **kw):
+        if name == "img02.jpg":
+            raise llm.LLMError("cut off")
+        return [], []
+
+    monkeypatch.setattr(ev, "analyze_image", boom)
+    monkeypatch.setattr(ev, "llm_match", lambda exp, f, name, s=None: [False] * len(exp))
+    rows = ev.run_eval(settings=Settings(mode="live"), matcher="llm")
+    bad = next(r for r in rows if r.name == "img02.jpg")
+    assert bad.error == "cut off" and bad.matched == 0 and bad.missed == bad.expected_text
+    assert len(rows) == 8
+    assert "ERROR img02.jpg: cut off" in ev.format_runs([rows], "llm", "live")
+
+
+def test_run_keeps_what_the_model_found_and_the_verdicts(monkeypatch):
+    from common.schemas import Finding
+    f = Finding(finding_id="x", image_ref="img01.jpg", hazard="debris by the machine",
+                risk_level="low", suggested_action="clear", approved_by_officer=False)
+    monkeypatch.setattr(ev, "analyze_image", lambda *a, **k: ([f], ["interlock status"]))
+    monkeypatch.setattr(ev, "llm_match", lambda exp, fnd, name, s=None: [True] * len(exp))
+    r = ev.run_eval(settings=Settings(mode="live"), matcher="llm")[0]
+    assert r.found == ["debris by the machine"] and r.unclear == ["interlock status"]
+    assert r.verdicts == [True] * r.expected
+
+
+def test_several_runs_show_mean_range_and_hits_per_image():
+    runs = [[_row("a", 0), _row("b", 2)], [_row("a", 2), _row("b", 2)]]
+    out = ev.format_runs(runs, "llm", "live", header="HDR")
+    assert out.startswith("HDR") and "Runs: 2" in out
+    assert "mean 75% (range 50% to 100%, n=2)" in out
+    assert "a: 0/2, 2/2" in out and "Run 1 in full:" in out
+
+
+def test_a_single_run_says_it_shows_no_variation():
+    out = ev.format_runs([[_row("a", 1)]], "keyword", "demo")
+    assert "Runs:" not in out
+
+
+def test_detail_file_has_every_run(tmp_path, monkeypatch):
+    out = tmp_path / "d.json"
+    monkeypatch.setattr(sys, "argv", ["eval", "--out", str(out), "--runs", "3"])
+    monkeypatch.setattr(ev, "get_settings", lambda: Settings(mode="demo"))
+    ev.main()
+    data = json.loads(out.read_text(encoding="utf-8"))
+    assert len(data["runs"]) == 1 and "mode=demo" in data["header"]  # demo repeats nothing

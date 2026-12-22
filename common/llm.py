@@ -4,6 +4,7 @@ generate() always returns a validated Pydantic object or raises LLMError.
 """
 import base64
 import json
+import os
 import re
 import time
 from typing import TypeVar
@@ -41,15 +42,31 @@ def _mime(image: bytes) -> str:
     return "image/jpeg" if image[:3] == bytes([0xFF, 0xD8, 0xFF]) else "image/png"
 
 
-def _call_gemini(s: Settings, prompt: str, system: str | None, image: bytes | None):
+_last_call = 0.0
+
+
+def _throttle() -> None:
+    """EHS_MIN_CALL_INTERVAL (seconds, default 0): keep a long eval under a free tier's calls per minute."""
+    global _last_call
+    gap = float(os.environ.get("EHS_MIN_CALL_INTERVAL") or 0)
+    wait = _last_call + gap - time.monotonic()
+    if wait > 0:
+        time.sleep(wait)
+    _last_call = time.monotonic()
+
+
+def _call_gemini(s: Settings, prompt: str, system: str | None, image: bytes | None,
+                 schema: type[BaseModel] | None = None):
     parts = [prompt]
     if image:
         parts.append(types.Part.from_bytes(data=image, mime_type=_mime(image)))
     client = genai.Client(api_key=s.gemini_key)
     resp = client.models.generate_content(
         model=s.gemini_model, contents=parts,
-        config=types.GenerateContentConfig(system_instruction=system,
-                                           response_mime_type="application/json"))
+        # with a schema Gemini enforces the keys and types itself (no wrong or missing field names)
+        config=types.GenerateContentConfig(
+            system_instruction=system, response_mime_type="application/json",
+            response_json_schema=schema.model_json_schema() if schema else None))
     u = resp.usage_metadata
     cands = getattr(resp, "candidates", None) or []
     if cands and getattr(getattr(cands[0], "finish_reason", None), "name", "") == "MAX_TOKENS":
@@ -57,7 +74,8 @@ def _call_gemini(s: Settings, prompt: str, system: str | None, image: bytes | No
     return resp.text or "", u.prompt_token_count or 0, u.candidates_token_count or 0
 
 
-def _call_claude(s: Settings, prompt: str, system: str | None, image: bytes | None):
+def _call_claude(s: Settings, prompt: str, system: str | None, image: bytes | None,
+                 schema: type[BaseModel] | None = None):  # schema is in the prompt text only
     content: list = [{"type": "text", "text": prompt}]
     if image:
         content.insert(0, {"type": "image", "source": {
@@ -117,7 +135,8 @@ def generate(module: str, name: str, schema: type[T], prompt: str, *,
     for _attempt in (1, 2):  # one retry on a broken response
         for wait in (*BUSY_WAITS_SECONDS, None):
             try:
-                text, t_in, t_out = call(s, full, system, image)
+                _throttle()
+                text, t_in, t_out = call(s, full, system, image, schema)
                 break
             except LLMError:
                 raise  # truncation: a retry would be cut off at the same place

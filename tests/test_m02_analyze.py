@@ -58,7 +58,7 @@ def test_demo_without_fixture_is_clear_error(tmp_path):
 def test_live_sends_downscaled_jpeg_and_retries_bad_json(tmp_path, monkeypatch):
     sent, replies = [], ["not json", json.dumps(GOOD)]
 
-    def fake(s, prompt, system, image):
+    def fake(s, prompt, system, image, schema=None):
         sent.append(image)
         return replies.pop(0), 5, 5
     monkeypatch.setattr(llm, "_call_gemini", fake)

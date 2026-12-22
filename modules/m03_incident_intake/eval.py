@@ -9,12 +9,14 @@ Per report, against labels in eval_set.json (what the text states):
   names     an employee name reached the output (the draft is discarded)
 In demo mode the answers come from hand-written fixtures: the numbers are NOT model accuracy.
 """
+import argparse
 import json
 import sys
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import date
 from pathlib import Path
 
+from common import evalkit
 from common.config import Settings, get_settings
 from modules.m03_incident_intake import extract
 from modules.m03_incident_intake.extract import IncompleteReport, NameInOutputError
@@ -33,6 +35,7 @@ class Result:
     name_blocked: int = 0
     errors: list = field(default_factory=list)  # (id, message)
     misses: list = field(default_factory=list)  # (id, what)
+    details: list = field(default_factory=list)  # what came back per report, for auditing a miss
 
 
 def load_eval_set() -> dict:
@@ -78,6 +81,12 @@ def run_eval(settings: Settings | None = None) -> Result:
             result.errors.append((row["id"], f"{type(e).__name__}: {e}"))
             continue
         score_one(row, out, result)
+        done = isinstance(out, IncompleteReport)
+        result.details.append({
+            "id": row["id"], "event_date": None if done else str(out.occurred_on),
+            "location": out.fields["location"] if done else out.location,
+            "missing_fields": list(out.missing_fields),
+            "description_he": out.fields["description_he"] if done else out.description_he})
     return result
 
 
@@ -99,11 +108,40 @@ def format_report(r: Result, mode: str, verified: bool) -> str:
     return "\n".join(lines)
 
 
+def format_runs(runs: list[Result], mode: str, verified: bool, header: str = "") -> str:
+    """One run: the usual report. Several: each check as mean and range, then run 1 in full."""
+    first = format_report(runs[0], mode, verified)
+    if len(runs) == 1:
+        return "\n".join(x for x in [header, first] if x)
+
+    def per_run(attr):
+        return [getattr(r, attr) / (r.total - r.name_blocked - len(r.errors))
+                for r in runs if r.total - r.name_blocked - len(r.errors)]
+    lines = [header] if header else []
+    lines += [f"Runs: {len(runs)}",
+              f"Event date correct: {evalkit.spread(per_run('date_ok'))}",
+              f"Time flagged correctly: {evalkit.spread(per_run('time_ok'))}",
+              f"Location flagged correctly: {evalkit.spread(per_run('location_ok'))}",
+              "Invented a field the report does not state (should be 0), per run: "
+              + ", ".join(str(r.invented) for r in runs),
+              "Reports without a valid answer, per run: "
+              + ", ".join(f"{len(r.errors)}/{r.total}" for r in runs),
+              "Blocked for an employee name, per run: "
+              + ", ".join(str(r.name_blocked) for r in runs), "", "Run 1 in full:", first]
+    return "\n".join(lines)
+
+
 def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    evalkit.add_run_args(ap)
+    a = ap.parse_args()
     s = get_settings()
-    report = format_report(run_eval(s), s.mode, load_eval_set()["verified_by_owner"])
+    n = evalkit.effective_runs(s, a.runs)
+    runs = [run_eval(s) for _ in range(n)]
+    verified = load_eval_set()["verified_by_owner"]
     sys.stdout.reconfigure(errors="replace")
-    print(report)
+    print(format_runs(runs, s.mode, verified, evalkit.header(s, n)))
+    evalkit.save_details(a.out, {"header": evalkit.header(s, n), "runs": [asdict(r) for r in runs]})
 
 
 if __name__ == "__main__":

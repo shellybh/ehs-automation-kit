@@ -8,12 +8,12 @@ In demo mode the findings come from hand-written fixtures, so the score is NOT a
 import argparse
 import json
 import re
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from pydantic import BaseModel
 
-from common import llm
+from common import evalkit, llm
 from common.config import Settings, get_settings
 from common.schemas import Finding
 from modules.m02_photo_hazards.analyze import analyze_image
@@ -98,7 +98,12 @@ class ImageResult:
     matched: int
     n_findings: int
     missed: list[str] = field(default_factory=list)
-    draft: bool = False
+    found: list[str] = field(default_factory=list)  # what the model reported, for auditing a miss
+    expected_text: list[str] = field(default_factory=list)
+    verdicts: list[bool] = field(default_factory=list)  # judge or keyword verdict per expected hazard
+    unclear: list[str] = field(default_factory=list)
+    error: str | None = None  # no answer for this image: counted as a miss, and shown
+    draft: bool = False  # label not approved yet (only with include_drafts)
 
 
 def run_eval(settings: Settings | None = None, matcher: str | None = None,
@@ -111,12 +116,21 @@ def run_eval(settings: Settings | None = None, matcher: str | None = None,
         draft = not lab.get("approved")
         if draft and not include_drafts:
             continue
-        findings, _ = analyze_image((IMG_DIR / name).read_bytes(), name, max_side=max_side, settings=s)
         exp = lab["expected_hazards"]
-        hit = (llm_match(exp, findings, Path(name).stem, s) if matcher == "llm"
-               else keyword_match(exp, findings))
+        try:
+            findings, unclear = analyze_image((IMG_DIR / name).read_bytes(), name,
+                                              max_side=max_side, settings=s)
+            hit = (llm_match(exp, findings, Path(name).stem, s) if matcher == "llm"
+                   else keyword_match(exp, findings))
+        except llm.LLMError as e:  # one broken image must not hide the other seven
+            rows.append(ImageResult(name, lab["synthetic"], len(exp), 0, 0, list(exp),
+                                    expected_text=list(exp), verdicts=[False] * len(exp),
+                                    error=str(e)[:300], draft=draft))
+            continue
         rows.append(ImageResult(name, lab["synthetic"], len(exp), sum(hit), len(findings),
-                                [e for e, h in zip(exp, hit, strict=True) if not h], draft))
+                                [e for e, h in zip(exp, hit, strict=True) if not h],
+                                found=[f.hazard for f in findings], expected_text=list(exp),
+                                verdicts=list(hit), unclear=unclear, draft=draft))
     return rows
 
 
@@ -151,18 +165,42 @@ def format_report(rows: list[ImageResult], matcher: str, mode: str) -> str:
     return "\n".join(lines)
 
 
+def format_runs(runs: list[list[ImageResult]], matcher: str, mode: str, header: str = "") -> str:
+    """One run: the usual report. Several: mean and range, a per-image hit count, then run 1 in full."""
+    first = format_report(runs[0], matcher, mode)
+    errors = [f"ERROR {r.name}: {r.error}" for rows in runs for r in rows if r.error]
+    if len(runs) == 1:
+        return "\n".join(x for x in [header, first, *errors] if x)
+    sums = [summarize(rows) for rows in runs]
+    lines = [header, f"Runs: {len(runs)}"] if header else [f"Runs: {len(runs)}"]
+    for key, label in (("overall", "overall"), ("real", "real photos"), ("synthetic", "synthetic")):
+        vals = [m / e for m, e in (x[key] for x in sums) if e]
+        lines.append(f"Recall {label}: {evalkit.spread(vals)}")
+    lines.append("Hits per image across runs (expected hazards found):")
+    for i, r in enumerate(runs[0]):
+        hits = ", ".join(f"{rows[i].matched}/{rows[i].expected}" for rows in runs)
+        lines.append(f"  {r.name}: {hits}")
+    lines += ["", "Run 1 in full:", first, *errors]
+    return "\n".join(lines)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--matcher", choices=["keyword", "llm"], help="default: llm in live, keyword in demo")
     ap.add_argument("--max-side", type=int, default=DEFAULT_MAX_SIDE)
     ap.add_argument("--include-drafts", action="store_true",
                     help="also score images whose labels are not approved yet (marked DRAFT)")
+    evalkit.add_run_args(ap)
     a = ap.parse_args()
     s = get_settings()
     matcher = a.matcher or ("llm" if s.mode == "live" else "keyword")
     if s.mode == "demo" and matcher == "llm":
         raise SystemExit("The llm matcher needs EHS_MODE=live (no judge fixtures exist).")
-    print(format_report(run_eval(s, matcher, a.max_side, a.include_drafts), matcher, s.mode))
+    n = evalkit.effective_runs(s, a.runs)
+    runs = [run_eval(s, matcher, a.max_side, a.include_drafts) for _ in range(n)]
+    print(format_runs(runs, matcher, s.mode, evalkit.header(s, n)))
+    evalkit.save_details(a.out, {"header": evalkit.header(s, n), "matcher": matcher,
+                                 "runs": [[asdict(r) for r in rows] for rows in runs]})
 
 
 if __name__ == "__main__":

@@ -84,10 +84,10 @@ def test_m05_eval_counts_refused_and_invalid(monkeypatch):
 
     monkeypatch.setattr(m05_eval.talk, "make_talk", fake)
     live = Settings(mode="live", fixtures_dir=DEMO.fixtures_dir)
-    monkeypatch.setattr(m05_eval.source, "_all_approved",
-                        lambda: {"a": type("I", (), {"occurred_on": date(2026, 11, 3)})()})
+    monkeypatch.setattr(m05_eval.source, "_all_events",
+                        lambda: [type("E", (), {"on": date(2026, 11, 3)})()])
     monkeypatch.setattr(m05_eval.talk, "build_prompt", lambda m, i: "clean")
-    monkeypatch.setattr(m05_eval.source, "month_incidents", lambda m: [])
+    monkeypatch.setattr(m05_eval.source, "month_events", lambda m: [])
     r = m05_eval.run_eval(runs=2, settings=live)
     assert (r.runs, r.refused, r.invalid, r.valid) == (2, 1, 1, 0)
 
@@ -97,3 +97,60 @@ def test_m05_eval_flags_a_name_in_the_prompt(monkeypatch):
     name = load_employees()[0].name
     monkeypatch.setattr(m05_eval.talk, "build_prompt", lambda m, i: f"עובד {name} נפל")
     assert m05_eval.run_eval(settings=DEMO).prompt_leaks >= 1
+
+
+def test_m03_eval_keeps_what_came_back_per_report():
+    r = m03_eval.run_eval(DEMO)
+    assert len(r.details) == 7
+    he02 = next(d for d in r.details if d["id"] == "he_02")
+    assert he02["event_date"] == "2026-11-25" and "location" in he02["missing_fields"]
+
+
+def test_m03_several_runs_show_spread_and_per_run_counts():
+    good = m03_eval.run_eval(DEMO)
+    worse = m03_eval.Result(total=7, date_ok=3, time_ok=7, location_ok=7, invented=1,
+                            errors=[("he_01", "x")])
+    out = m03_eval.format_runs([good, worse], "live", False, header="HDR")
+    assert out.startswith("HDR") and "Runs: 2" in out and "range" in out
+    assert "per run: 0, 1" in out and "1/7" in out and "Run 1 in full:" in out
+
+
+def test_m04_failed_call_is_a_visible_result_not_a_crash(monkeypatch):
+    from common.llm import LLMError
+    from modules.m04_corrective_actions import eval as m04
+
+    def boom(*a, **kw):
+        raise LLMError("cut off")
+
+    monkeypatch.setattr(m04, "classify", boom)
+    r = m04.run_eval(DEMO)
+    assert r.correct == 0 and r.total == 22 and r.error == "cut off"
+    assert "ERROR run 1: cut off" in m04.format_runs([r], "live", True)
+
+
+def test_m04_keeps_predictions_and_shows_spread_over_runs():
+    from modules.m04_corrective_actions import eval as m04
+    a = m04.run_eval(DEMO)
+    assert len(a.predictions) == 22
+    worse = m04.Result(correct=11, total=22, by_label={"ppe": (1, 4)})
+    out = m04.format_runs([a, worse], "live", True, header="HDR")
+    assert out.startswith("HDR") and "Runs: 2" in out and "range" in out and "Run 1 in full:" in out
+
+
+def test_m05_keeps_full_error_text_and_word_counts(monkeypatch):
+    from common.llm import LLMError
+    long = "x" * 350
+    def boom(month, settings=None):
+        raise LLMError(long)
+
+    monkeypatch.setattr(m05_eval.talk, "make_talk", boom)
+    live = Settings(mode="live", fixtures_dir=DEMO.fixtures_dir)
+    r = m05_eval.run_eval(runs=1, settings=live)
+    assert r.invalid >= 1 and any(long in n for n in r.notes)
+    assert r.details[0]["outcome"] == "invalid" and r.details[0]["message"] == long
+
+
+def test_m05_several_repeats_show_spread():
+    a, b = m05_eval.Result(runs=4, valid=4), m05_eval.Result(runs=4, valid=0, invalid=4)
+    out = m05_eval.format_runs([a, b], "live", header="HDR")
+    assert "range 0% to 100%" in out and "Valid per repeat: 4/4, 0/4" in out
