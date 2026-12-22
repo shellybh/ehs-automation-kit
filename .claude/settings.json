@@ -8,8 +8,7 @@
         "hooks": [
           {
             "type": "command",
-            "shell": "powershell",
-            "command": "& \"$env:CLAUDE_PROJECT_DIR\\.claude\\hooks\\print-models.ps1\""
+            "command": "uv run --no-project --quiet python \"$CLAUDE_PROJECT_DIR/.claude/hooks/print_models.py\""
           }
         ]
       }
