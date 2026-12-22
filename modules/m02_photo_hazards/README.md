@@ -27,7 +27,7 @@ Precision is not measured (extra findings are not penalised).
 - Synthetic images are weaker evidence than field photos.
 - Demo scores come from hand-written fixtures, not a model: they test the pipeline only.
 - The demo recall (100%, 11/11) is a pipeline check, not model accuracy: the fixtures were written to match the labels.
-- Live mode model names are placeholders, and the LLM judge currently uses the same provider as the analyzer (self-grading bias). Set the models and split the judge before a real live run.
+- Live mode was measured once, on 2026-12-22 with `gemini-3.5-flash-lite`, 3 repeats ([`docs/evals/`](../../docs/evals/)). The LLM judge is the same model as the analyzer (self-grading bias); a judge from another model is not built yet.
 - Risk levels are the model's draft judgement; the approvers decide, and cannot change the level, which also sets the waiting limit before escalation.
 - A photo shows a moment, not the whole workplace; the model can miss hazards or see ones that are not there.
 - The keyword matcher is approximate; the LLM judge is itself a model.

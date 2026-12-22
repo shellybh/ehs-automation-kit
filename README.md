@@ -4,7 +4,7 @@
 
 [עברית](#ehs-automation-kit-בעברית)
 
-All data is fictional. Every LLM answer you see in the demo is a hand-written fixture, and no module has been run against a live model yet.
+All data is fictional. Every LLM answer you see in the demo is a hand-written fixture. Results against a live model are in [Evaluation](#evaluation).
 
 ## Demo
 
@@ -65,27 +65,30 @@ One approval queue makes it one system: photo findings (m02) and incident report
 | m04 Corrective actions | Partly | Judging the control level of a free-text action needs a model. Escalation is a date comparison, so it is plain Python. |
 | m05 Toolbox talk | Partly | Turning incidents into a readable talk is writing work. The month filter, name scrubbing and "no incident, no talk" rule are plain Python. |
 
-All LLM calls go through one thin layer, [`common/llm.py`](common/llm.py): demo mode reads a saved fixture; live mode calls Gemini (default) or Claude, validates the answer with Pydantic, retries once, then fails with a clear error.
+All LLM calls go through one thin layer, [`common/llm.py`](common/llm.py): demo mode reads a saved fixture; live mode calls Gemini (default) or Claude, validates the answer with Pydantic, retries once (telling the model which rule failed), then fails with a clear error.
 
-Automation around the app: GitHub Actions schedules for m01 (weekly), m04 (weekly) and m05 (monthly) that upload report files and send nothing, and one local [n8n workflow](modules/m03_incident_intake/n8n/workflow.json) for m03. The n8n import and webhook calls were checked with n8n 2.49.9 in demo mode on 2026-12-08 (command-line import; the editor UI import was not tried).
+Automation around the app: GitHub Actions schedules for m01 (weekly), m04 (weekly) and m05 (monthly) that upload report files and send nothing (they run in demo mode on the seeded data only, because `data/queue/` is not in git), and one local [n8n workflow](modules/m03_incident_intake/n8n/workflow.json) for m03. The n8n import and webhook calls were checked with n8n 2.49.9 in demo mode on 2026-12-08 (command-line import; the editor UI import was not tried).
 
 ## Evaluation
 
-**One live run was made on 2026-12-19, with `gemini-3.5-flash-lite` (the smallest current Gemini model, free tier, one run per eval). It is the only evidence of model quality here.** The demo fixtures are hand-written, so the demo scores further below check the pipeline. They are **not model accuracy**. Raw outputs: [`docs/evals/`](docs/evals/).
+**Live run on 2026-12-22 with `gemini-3.5-flash-lite` (the smallest current Gemini model, free tier), 3 repeats of each eval. These are the only model-quality numbers here.** Mean and range are over the 3 repeats. Reports and every model answer: [`docs/evals/`](docs/evals/). The demo fixtures are hand-written, so the demo scores further below check the pipeline. They are **not model accuracy**.
 
-| Module | Live result (`gemini-3.5-flash-lite`) | What it means |
+| Module | Live result, 3 repeats | What it means |
 |---|---|---|
-| m02 photo hazards | recall 7/15 = 47% (real photos 1/3, synthetic 6/12) | Weak. It misses a third of the labelled hazards on synthetic images and two of three real photos |
-| m03 incident intake | event date 5/6, time flagged 5/6, place flagged 4/6, **0 fields invented**, 1 of 7 reports without a valid answer | The "never guess" rule held on all valid answers. Extraction is not reliable yet (one Arabic report missed on all three checks) |
-| m04 corrective actions | 22/22 = 100% | The 22 hand-written actions are small and clear, so this is a ceiling on an easy set, not proof of general accuracy |
-| m05 toolbox talk | 0/12 valid talks | The model wrote about 210 words (2 calls measured); the schema requires 450 to 800. The check works as designed; this model does not follow the length |
+| m02 photo hazards | recall mean 88% (82% to 91%): real photos 2/2 in every repeat, synthetic images mean 85% | The blocked fire extinguisher (img03) was missed in all 3 repeats: the model reported the unstable pallet stack instead, and once listed access to the extinguisher as unclear. The judge is the same model, so the score may be generous |
+| m03 incident intake | event date, time and place flagged correctly in 7/7 reports in every repeat; **0 fields invented** | The "never guess" rule held. Seven short reports are a small set |
+| m04 corrective actions | accuracy mean 97% (91% to 100%): 20/22, 22/22, 22/22 | Both misses were the 2 "not enough information" actions, classed as administrative in one repeat. The 22 actions are short and clear: an easy set |
+| m05 toolbox talk | 34/36 valid talks (92% to 100%); 0 names in prompts or talks | The 2 invalid talks were too short (111 and 136 words; the minimum is 150). Valid talks had 150 to 229 words, below the 200 to 350 the prompt asks for |
 
-What the live run also found: the first m04 run failed on the 2 "not enough information" actions because our schema required a rationale the model rightly left empty (fixed, with a test). Providers answer 429 and 5xx under load, and the free tier allows about 15 calls a minute, so `common/llm.py` now waits and retries. A stronger model (`gemini-3.5-flash`) was too slow to finish a run that day (one trivial call took 116 s), so it was not measured. The labels for m03 are drafts, not yet checked by the safety officer.
+**The m05 length rule was relaxed after the first live run.** On 2026-12-19 the rule was 450 to 800 words (a 5-minute talk); the model wrote about 210 words and 0/12 talks were valid. On 2026-12-20 the rule became a short talk of 150 to 500 words, and the 34/36 above is measured against that rule. A first run under it, on 2026-12-22, gave 29/36 (6 talks too short; that report was overwritten by the re-run and is not in the repo). The prompt then got a shape to follow (3 or 4 sections of 3 or 4 points, two sentences each), and the retry now tells the model which rule failed. The 34/36 is with both changes; which one helped more was not measured.
+
+What the live runs also found: the first m04 run failed on the 2 "not enough information" actions because our schema required a rationale the model rightly left empty (fixed, with a test). Providers answer 429 and 5xx under load, and the free tier allows about 15 calls a minute, so `common/llm.py` waits and retries. A stronger model (`gemini-3.5-flash`) was too slow to finish a run on 2026-12-19 (one trivial call took 116 s), so it was not measured.
 
 | Check | Result (demo mode, fixtures) | What it shows |
 |---|---|---|
-| `pytest` | 392 passed | Rules, validation, queues, privacy checks, UI and workflow files |
-| m02 recall on 8 labelled images | 13/15 = 87% (real photos 3/3, synthetic 10/12) | Pipeline and keyword matcher. The 2 misses were left out of the fixtures on purpose |
+| `pytest` | 442 passed | Rules, validation, queues, privacy checks, UI and workflow files |
+| m02 recall on 8 labelled images | 11/11 = 100% | Pipeline and keyword matcher. The fixtures were written to match the labels |
+| m03 fields on 7 sample reports | date, time and place 7/7; 0 invented | Pipeline and scoring |
 | m04 accuracy on 22 labelled actions | 19/22 = 86% | Pipeline and scoring. The 3 misses were written into the fixture on purpose |
 
 m04 per class: elimination 3/4, substitution 2/4, engineering 4/4, administrative 4/4, PPE 4/4, "not enough information" 2/2.
@@ -98,13 +101,15 @@ uv run python -m modules.m03_incident_intake.eval
 uv run python -m modules.m05_toolbox_talk.eval
 ```
 
-- A safety officer approved the m02 images and labelled the expected hazards, and verified the m04 labels (2026-12-08).
-- m02 measures recall only; extra findings are not penalised. In live mode it would use an LLM judge on the same provider as the analyzer, which risks self-grading bias.
-- m03 has a small field-extraction check on its 7 sample reports (event date, time and place flagged exactly when the text states them, and nothing invented), with draft labels read from the texts and not yet checked by the safety officer. m05 has a name-leak and shape check (prompt and output, N runs per month). Both are scripts for a live run; in demo mode they only show the pipeline works.
+In live mode, `--runs 3` repeats an eval and shows mean and range, and `--out file.json` saves every model answer.
+
+- Labels: the m02 labels were approved before use (who approved each one and when: [CREDITS.md](modules/m02_photo_hazards/eval_images/CREDITS.md)); a safety officer verified the m04 labels (2026-12-08); the human reviewer checked the m03 labels against the report texts (2026-12-22).
+- m02 measures recall only; extra findings are not penalised. Its LLM judge runs on the same provider and model as the analyzer, which risks self-grading bias.
+- m03 checks that the event date, time and place are flagged exactly when the text states them, and that nothing is invented. m05 checks for names and contact details in the prompt and in the talk, and the talk's shape and length.
 
 ## Limitations
 
-- **Model quality is measured once, on one small model.** One run of `gemini-3.5-flash-lite` (see Evaluation): m02 recall 47%, m05 produced no valid talk. Claude and larger Gemini models were not measured, and a single run does not show run-to-run variation.
+- **Model quality is measured on one small model.** `gemini-3.5-flash-lite`, 3 repeats per eval (see Evaluation). Claude and larger Gemini models were not measured. The sets are small, so one more miss moves a score by several points.
 - **Live path is tested only with Gemini.** `.env.example` leaves the model names empty on purpose; names change fast (`gemini-2.5-flash` was already closed to new users in December 2026). The optional Claude path in `common/llm.py` caps output at `max_tokens=8192` and has never run against the real API; a cut-off answer from either provider now raises a clear error.
 - **Demo mode answers only the saved samples:** the 8 eval images, 7 sample reports, the seeded actions and the November 2026 talk. Items approved during the demo do not change that talk: choose their month in the m05 tab to see them in its events table.
 - **Voice notes** are supported in code (faster-whisper) but have never been run on real audio.
@@ -112,7 +117,7 @@ uv run python -m modules.m05_toolbox_talk.eval
 - **Photos are not anonymised.** In m02 live mode the photo, including any people in it, is sent to the model provider; it is only downscaled. Photograph hazards, not people.
 - **Demo approvals have no login.** Anyone can pick who is reporting and who is approving. The officer cannot return an item to the manager, and nobody is notified: rejection is final, and the reason is shown only when the same report or photo is sent again.
 - **m01 covers** noise, periodic safety training, work at height and forklift only, for Israel. No chemicals or dust: their frequency depends on environmental monitoring results.
-- **Small evals:** 8 images (5 of them synthetic) and 22 short Hebrew actions.
+- **Small evals:** 8 images (6 synthetic, 2 real photos), 7 reports and 22 short Hebrew actions. Synthetic images are weaker evidence than field photos.
 - **Not a product:** no user accounts or audit trail, no links to real systems, nothing is sent, and the n8n endpoint has no authentication (localhost only).
 
 Each module README lists its own limits.
@@ -134,6 +139,7 @@ Method and assumptions:
 - Input is the real prompt built by the module code, plus the system prompt and the JSON schema that `llm.py` appends. Output is the size of the demo fixture. m02 and m03 are averages over the 8 images and 7 samples.
 - Text tokens are approximated as 4 characters per token for ASCII and 2 for other scripts (Hebrew, Arabic, Cyrillic). No tokenizer was run, and real figures could easily differ by a factor of 2.
 - m02 images are downscaled to a longest side of 1024 px; image tokens are approximated as width x height / 750 (about 950 on average).
+- In the live run, valid m05 talks had 150 to 229 words, far shorter than the 479-word demo fixture, so the m05 output estimate is probably high.
 - Not included: the one retry, the m02 eval judge call, model reasoning tokens, and batch or prompt-caching discounts (not implemented).
 - Gemini free tier has rate limits, and Google may use its data to improve products: demo data only.
 
@@ -160,7 +166,7 @@ Python 3.12, pandas, Pydantic, Streamlit, Pillow, google-genai and anthropic SDK
 ## About the demo data
 
 - A fictional plant in [`data/`](data/): 40 employees, 7 roles, 93 exposures, 30 incidents and 25 corrective actions, generated by [`scripts/generate_data.py`](scripts/generate_data.py) with Faker `he_IL` and a fixed seed, frozen at 2026-11-30. No real employer, person or incident.
-- m02: 8 images, 3 free-licence photos from Wikimedia Commons and 5 synthetic images generated with Google Gemini. Authors and licences: [CREDITS.md](modules/m02_photo_hazards/eval_images/CREDITS.md).
+- m02: 8 images: 2 real photos (one free-licence photo from Wikimedia Commons, one taken for this project) and 6 synthetic images generated with Google Gemini, with their prompts. Authors and licences: [CREDITS.md](modules/m02_photo_hazards/eval_images/CREDITS.md).
 - m03: 7 hand-written sample reports (3 Hebrew, 2 Arabic, 2 Russian).
 - Fixtures in [`fixtures/`](fixtures/) are hand-written example answers, not model output.
 - The m01 requirement matrix with its sources: [docs/m01_matrix_draft.md](docs/m01_matrix_draft.md) (verified by a safety officer on 2026-11-30; not legal advice).
@@ -183,7 +189,7 @@ uv run python -m modules.m04_corrective_actions.escalation --today 2026-11-30
 uv run python -m modules.m05_toolbox_talk.talk --month 2026-11 --out reports/m05
 ```
 
-Live mode (untested): copy `.env.example` to `.env`, set `EHS_MODE=live`, a key and a model name. Demo data only. More detail: [docs/setup.md](docs/setup.md).
+Live mode (tested with Gemini only): copy `.env.example` to `.env`, set `EHS_MODE=live`, a key and a model name. Demo data only. More detail: [docs/setup.md](docs/setup.md).
 
 ## Built with agents
 
@@ -217,7 +223,7 @@ A support tool for the safety officer, not a substitute for a professional decis
 
 [English](#ehs-automation-kit)
 
-כל הנתונים בדויים. כל תשובת מודל שמופיעה בהדגמה היא fixture שנכתב ביד, ואף מודול עדיין לא הורץ מול מודל חי.
+כל הנתונים בדויים. כל תשובת מודל שמופיעה בהדגמה היא fixture שנכתב ביד. תוצאות מול מודל חי נמצאות ב[הערכה](#הערכה).
 
 ## הדגמה
 
@@ -282,27 +288,30 @@ flowchart RL
 | m04 פעולות מתקנות | חלקית | שיפוט רמת הבקרה של פעולה בטקסט חופשי דורש מודל. הסלמה היא השוואת תאריכים, ולכן פייתון רגיל. |
 | m05 שיחת בטיחות | חלקית | הפיכת אירועים לשיחה קריאה היא עבודת כתיבה. סינון החודש, ניקוי השמות והכלל "אין אירוע, אין שיחה" הם פייתון רגיל. |
 
-כל קריאות המודל עוברות בשכבה דקה אחת, [`common/llm.py`](common/llm.py): מצב הדגמה קורא fixture שמור; מצב חי קורא ל-Gemini (ברירת מחדל) או ל-Claude, מאמת את התשובה עם Pydantic, מנסה שוב פעם אחת, ואז נכשל עם שגיאה ברורה.
+כל קריאות המודל עוברות בשכבה דקה אחת, [`common/llm.py`](common/llm.py): מצב הדגמה קורא fixture שמור; מצב חי קורא ל-Gemini (ברירת מחדל) או ל-Claude, מאמת את התשובה עם Pydantic, מנסה שוב פעם אחת (ואומר למודל איזה כלל הופר), ואז נכשל עם שגיאה ברורה.
 
-אוטומציה מסביב לאפליקציה: תזמוני GitHub Actions ל-m01 (שבועי), m04 (שבועי) ו-m05 (חודשי) שמעלים קובצי דוח ולא שולחים דבר, ו-[workflow אחד של n8n](modules/m03_incident_intake/n8n/workflow.json) ל-m03. ייבוא ה-workflow וקריאות ה-webhook נבדקו עם n8n 2.49.9 במצב הדגמה ב-2026-12-08 (ייבוא משורת הפקודה; ייבוא דרך ממשק העורך לא נוסה).
+אוטומציה מסביב לאפליקציה: תזמוני GitHub Actions ל-m01 (שבועי), m04 (שבועי) ו-m05 (חודשי) שמעלים קובצי דוח ולא שולחים דבר (הם רצים במצב הדגמה על נתוני הדמו בלבד, כי `data/queue/` לא נשמר ב-git), ו-[workflow אחד של n8n](modules/m03_incident_intake/n8n/workflow.json) ל-m03. ייבוא ה-workflow וקריאות ה-webhook נבדקו עם n8n 2.49.9 במצב הדגמה ב-2026-12-08 (ייבוא משורת הפקודה; ייבוא דרך ממשק העורך לא נוסה).
 
 ## הערכה
 
-**בוצעה הרצה חיה אחת ב-2026-12-19, עם `gemini-3.5-flash-lite` (מודל Gemini הקטן ביותר הנוכחי, שכבה חינמית, הרצה אחת לכל eval). זו הראיה היחידה כאן לאיכות מודל.** ה-fixtures של ההדגמה נכתבו ביד, ולכן ציוני הדמו בהמשך בודקים את הצינור ואינם דיוק מודל. הפלטים הגולמיים: [`docs/evals/`](docs/evals/).
+**הרצה חיה ב-2026-12-22 עם `gemini-3.5-flash-lite` (מודל Gemini הקטן ביותר הנוכחי, שכבה חינמית), 3 חזרות לכל eval. אלה המספרים היחידים כאן על איכות מודל.** הממוצע והטווח הם על פני 3 החזרות. הדוחות וכל תשובות המודל: [`docs/evals/`](docs/evals/). ה-fixtures של ההדגמה נכתבו ביד, ולכן ציוני הדמו בהמשך בודקים את הצינור **ואינם דיוק מודל**.
 
-| מודול | תוצאה חיה (`gemini-3.5-flash-lite`) | מה זה אומר |
+| מודול | תוצאה חיה, 3 חזרות | מה זה אומר |
 |---|---|---|
-| m02 זיהוי מפגעים | recall 7/15 = 47% (תמונות אמיתיות 1/3, סינתטיות 6/12) | חלש. מחמיץ שליש מהמפגעים המתויגים בתמונות סינתטיות ושניים משלוש התמונות האמיתיות |
-| m03 דיווח על אירוע | תאריך 5/6, שעה מסומנת 5/6, מקום מסומן 4/6, **0 שדות שהומצאו**, דיווח אחד מ-7 בלי תשובה תקינה | כלל "לא מנחשים" החזיק בכל התשובות התקינות. החילוץ עוד לא אמין (דיווח אחד בערבית נכשל בכל שלוש הבדיקות) |
-| m04 פעולות מתקנות | 22/22 = 100% | 22 הפעולות נכתבו ביד והן קצרות וברורות, ולכן זה תקרה על סט קל ולא הוכחה לדיוק כללי |
-| m05 שיחת בטיחות | 0/12 שיחות תקינות | המודל כתב כ-210 מילים (נמדדו 2 קריאות) והסכמה דורשת 450 עד 800. הבדיקה פועלת כמתוכנן; המודל הזה לא עומד באורך |
+| m02 זיהוי מפגעים | recall ממוצע 88% (82% עד 91%): צילומים אמיתיים 2/2 בכל חזרה, תמונות סינתטיות 85% בממוצע | המטף החסום (img03) הוחמץ בכל 3 החזרות: המודל דיווח במקומו על ערימת משטחים לא יציבה, ופעם אחת רשם את הגישה למטף כ"לא ברור". השופט הוא אותו מודל, ולכן הציון עשוי להיות מקל |
+| m03 דיווח על אירוע | תאריך, שעה ומקום סומנו נכון ב-7/7 דיווחים בכל חזרה; **0 שדות שהומצאו** | כלל "לא מנחשים" החזיק. שבעה דיווחים קצרים הם סט קטן |
+| m04 פעולות מתקנות | דיוק ממוצע 97% (91% עד 100%): 20/22, 22/22, 22/22 | שתי ההחמצות היו 2 הפעולות "אין מספיק מידע", שסווגו כבקרה מנהלית בחזרה אחת. 22 הפעולות קצרות וברורות: סט קל |
+| m05 שיחת בטיחות | 34/36 שיחות תקינות (92% עד 100%); 0 שמות בפרומפטים או בשיחות | 2 השיחות הלא תקינות היו קצרות מדי (111 ו-136 מילים; המינימום 150). שיחות תקינות היו באורך 150 עד 229 מילים, פחות מ-200 עד 350 שהפרומפט מבקש |
 
-מה עוד נמצא בהרצה: הריצה הראשונה של m04 נכשלה על 2 הפעולות "אין מספיק מידע", כי הסכמה שלנו דרשה נימוק שהמודל נכון השאיר ריק (תוקן, עם בדיקה). ספקים עונים 429 ו-5xx בעומס, והשכבה החינמית מאפשרת כ-15 קריאות בדקה, ולכן `common/llm.py` מחכה ומנסה שוב. מודל חזק יותר (`gemini-3.5-flash`) היה איטי מדי כדי להשלים הרצה באותו יום (קריאה פשוטה אחת לקחה 116 שניות), ולכן לא נמדד. התוויות של m03 הן טיוטה שעוד לא נבדקה על ידי ממונה הבטיחות.
+**כלל האורך של m05 הוקל אחרי ההרצה החיה הראשונה.** ב-2026-12-19 הכלל היה 450 עד 800 מילים (שיחה של 5 דקות); המודל כתב כ-210 מילים ו-0/12 שיחות היו תקינות. ב-2026-12-20 הכלל שונה לשיחה קצרה של 150 עד 500 מילים, וה-34/36 שלמעלה נמדד מול הכלל הזה. הרצה ראשונה לפיו, ב-2026-12-22, נתנה 29/36 (6 שיחות קצרות מדי; הדוח שלה נדרס בהרצה החוזרת ואינו בריפו). אחר כך הפרומפט קיבל מבנה לעקוב אחריו (3 או 4 חלקים של 3 או 4 נקודות, שני משפטים בכל נקודה), והניסיון החוזר אומר עכשיו למודל איזה כלל הופר. ה-34/36 הוא עם שני השינויים; לא נמדד איזה מהם עזר יותר.
+
+מה עוד נמצא בהרצות החיות: הריצה הראשונה של m04 נכשלה על 2 הפעולות "אין מספיק מידע", כי הסכמה שלנו דרשה נימוק שהמודל נכון השאיר ריק (תוקן, עם בדיקה). ספקים עונים 429 ו-5xx בעומס, והשכבה החינמית מאפשרת כ-15 קריאות בדקה, ולכן `common/llm.py` מחכה ומנסה שוב. מודל חזק יותר (`gemini-3.5-flash`) היה איטי מדי כדי להשלים הרצה ב-2026-12-19 (קריאה פשוטה אחת לקחה 116 שניות), ולכן לא נמדד.
 
 | בדיקה | תוצאה (מצב הדגמה) | מה היא מראה |
 |---|---|---|
-| `pytest` | 392 עברו | חוקים, אימות, תורים, בדיקות פרטיות, ממשק וקובצי workflow |
-| recall של m02 על 8 תמונות מתויגות | 13/15 = 87% (תמונות אמיתיות 3/3, סינתטיות 10/12) | הצינור ומתאם מילות המפתח. 2 ההחמצות הושמטו מה-fixtures בכוונה |
+| `pytest` | 442 עברו | חוקים, אימות, תורים, בדיקות פרטיות, ממשק וקובצי workflow |
+| recall של m02 על 8 תמונות מתויגות | 11/11 = 100% | הצינור ומתאם מילות המפתח. ה-fixtures נכתבו כך שיתאימו לתוויות |
+| שדות m03 על 7 דיווחי הדוגמה | תאריך, שעה ומקום 7/7; 0 הומצאו | הצינור והניקוד |
 | דיוק m04 על 22 פעולות מתויגות | 19/22 = 86% | הצינור והניקוד. 3 ההחמצות נכתבו ל-fixture בכוונה |
 
 m04 לפי קטגוריה: ביטול המפגע 3/4, החלפה 2/4, בקרה הנדסית 4/4, בקרה מנהלית 4/4, ציוד מגן אישי 4/4, "אין מספיק מידע" 2/2.
@@ -319,13 +328,15 @@ uv run python -m modules.m05_toolbox_talk.eval
 
 <div dir="rtl">
 
-- תמונות m02, תיוג המפגעים הצפויים בהן ותוויות m04 אושרו על ידי ממונה בטיחות (2026-12-08).
-- m02 מודד recall בלבד; ממצאים עודפים לא נענשים. במצב חי הוא ישתמש בשופט מודל מאותו ספק של המנתח, ויש בכך סיכון להטיית ציון עצמי.
-- ל-m03 יש בדיקת חילוץ שדות קטנה על 7 דיווחי הדוגמה (תאריך, שעה ומקום מסומנים חסרים בדיוק כשהטקסט לא מציין אותם, ושום דבר לא הומצא). התוויות הן טיוטה שנקראה מהטקסטים ועוד לא נבדקה על ידי ממונה הבטיחות. ל-m05 יש בדיקת דליפת שמות ומבנה (בפרומפט ובפלט, N הרצות לחודש). שתיהן סקריפטים להרצה חיה; במצב דמו הן מראות רק שהצינור עובד.
+במצב חי, `--runs 3` חוזר על eval ומציג ממוצע וטווח, ו-`--out file.json` שומר את כל תשובות המודל.
+
+- תוויות: תוויות m02 אושרו לפני השימוש (מי אישר כל אחת ומתי: [CREDITS.md](modules/m02_photo_hazards/eval_images/CREDITS.md)); ממונה בטיחות אימתה את תוויות m04 (2026-12-08); הבודק האנושי בדק את תוויות m03 מול טקסט הדיווחים (2026-12-22).
+- m02 מודד recall בלבד; ממצאים עודפים לא נענשים. השופט שלו רץ על אותו ספק ואותו מודל כמו המנתח, ויש בכך סיכון להטיית ציון עצמי.
+- m03 בודק שתאריך האירוע, השעה והמקום מסומנים בדיוק כשהטקסט מציין אותם, ושדבר לא הומצא. m05 בודק שמות ופרטי קשר בפרומפט ובשיחה, ואת המבנה והאורך של השיחה.
 
 ## מגבלות
 
-- **איכות המודל נמדדה פעם אחת, על מודל קטן אחד.** הרצה אחת של `gemini-3.5-flash-lite` (ראו הערכה): recall של m02 47%, ו-m05 לא הפיק שיחה תקינה. Claude ומודלי Gemini גדולים יותר לא נמדדו, והרצה אחת לא מראה שונות בין הרצות.
+- **איכות המודל נמדדה על מודל קטן אחד.** `gemini-3.5-flash-lite`, 3 חזרות לכל eval (ראו הערכה). Claude ומודלי Gemini גדולים יותר לא נמדדו. הסטים קטנים, ולכן החמצה אחת נוספת מזיזה ציון בכמה נקודות.
 - **המסלול החי נבדק רק עם Gemini.** `.env.example` משאיר את שמות המודלים ריקים בכוונה; שמות משתנים מהר (`gemini-2.5-flash` כבר נסגר למשתמשים חדשים בדצמבר 2026). מסלול Claude האופציונלי ב-`common/llm.py` מגביל פלט ל-`max_tokens=8192` ומעולם לא רץ מול ה-API האמיתי; תשובה שנקטעה, אצל כל אחד מהספקים, מעלה עכשיו שגיאה ברורה.
 - **מצב הדגמה עונה רק על הדוגמאות השמורות:** 8 תמונות ההערכה, 7 דיווחים לדוגמה, פעולות הדמו והשיחה של נובמבר 2026. פריטים שאושרו בזמן ההדגמה לא משנים את השיחה: בוחרים את החודש שלהם בלשונית m05 כדי לראות אותם בטבלת האירועים.
 - **הודעות קוליות** נתמכות בקוד (faster-whisper) אבל מעולם לא הורצו על אודיו אמיתי.
@@ -333,7 +344,7 @@ uv run python -m modules.m05_toolbox_talk.eval
 - **התמונות לא עוברות אנונימיזציה.** במצב חי ב-m02 התמונה, כולל אנשים שמופיעים בה, נשלחת לספק המודל; היא רק מוקטנת. מצלמים מפגעים, לא אנשים.
 - **באישורים בהדגמה אין התחברות.** כל אחד יכול לבחור מי מדווח ומי מאשר. הממונה לא יכול להחזיר פריט למנהל, ואין התראות: דחייה היא סופית, והסיבה מוצגת רק כששולחים שוב את אותו דיווח או תמונה.
 - **m01 מכסה** רעש, הדרכת בטיחות תקופתית, עבודה בגובה ומלגזה בלבד, לפי הדין בישראל. בלי כימיקלים או אבק: התדירות שלהם תלויה בתוצאות ניטור סביבתי.
-- **הערכות קטנות:** 8 תמונות (5 מהן סינתטיות) ו-22 פעולות קצרות בעברית.
+- **הערכות קטנות:** 8 תמונות (6 סינתטיות, 2 צילומים אמיתיים), 7 דיווחים ו-22 פעולות קצרות בעברית. תמונות סינתטיות הן ראיה חלשה יותר מצילומי שטח.
 - **זה לא מוצר:** אין חשבונות משתמשים או תיעוד פעולות, אין חיבור למערכות אמיתיות, שום דבר לא נשלח, ולנקודת הקצה של n8n אין אימות (localhost בלבד).
 
 כל README של מודול מפרט את המגבלות שלו.
@@ -355,6 +366,7 @@ uv run python -m modules.m05_toolbox_talk.eval
 - הקלט הוא ה-prompt האמיתי שקוד המודול בונה, בתוספת הוראת המערכת וסכמת ה-JSON ש-`llm.py` מוסיף. הפלט הוא גודל ה-fixture של ההדגמה. ב-m02 וב-m03 זה ממוצע על 8 התמונות ו-7 הדוגמאות.
 - טוקני טקסט מוערכים ב-4 תווים לטוקן ב-ASCII ו-2 בכתבים אחרים (עברית, ערבית, קירילית). לא הורץ tokenizer, והמספרים האמיתיים יכולים בקלות להיות שונים פי 2.
 - תמונות m02 מוקטנות לצלע ארוכה של 1024 פיקסלים; טוקני התמונה מוערכים כרוחב x גובה / 750 (כ-950 בממוצע).
+- בהרצה החיה, שיחות m05 תקינות היו באורך 150 עד 229 מילים, הרבה פחות מה-fixture של ההדגמה (479 מילים), ולכן הערכת הפלט של m05 כנראה גבוהה.
 - לא נכללים: הניסיון החוזר, קריאת השופט בהערכת m02, טוקני חשיבה של המודל, והנחות batch או prompt caching (לא מומשו).
 - ל-Gemini free tier יש מגבלות קצב, ו-Google רשאית להשתמש בנתונים לשיפור מוצריה: נתוני דמו בלבד.
 
@@ -381,7 +393,7 @@ Python 3.12, pandas, Pydantic, Streamlit, Pillow, ה-SDK של google-genai וש�
 ## על נתוני הדמו
 
 - מפעל בדוי ב-[`data/`](data/): 40 עובדים, 7 תפקידים, 93 חשיפות, 30 אירועים ו-25 פעולות מתקנות, שנוצרו על ידי [`scripts/generate_data.py`](scripts/generate_data.py) עם Faker `he_IL` ו-seed קבוע, מוקפאים לתאריך 2026-11-30. בלי מעסיק, אדם או אירוע אמיתיים.
-- m02: 8 תמונות, 3 צילומים ברישיון חופשי מ-Wikimedia Commons ו-5 תמונות סינתטיות שנוצרו עם Google Gemini. יוצרים ורישיונות: [CREDITS.md](modules/m02_photo_hazards/eval_images/CREDITS.md).
+- m02: 8 תמונות: 2 צילומים אמיתיים (אחד ברישיון חופשי מ-Wikimedia Commons, ואחד שצולם לפרויקט) ו-6 תמונות סינתטיות שנוצרו עם Google Gemini, עם הפרומפטים שלהן. יוצרים ורישיונות: [CREDITS.md](modules/m02_photo_hazards/eval_images/CREDITS.md).
 - m03: 7 דיווחים לדוגמה שנכתבו ביד (3 בעברית, 2 בערבית, 2 ברוסית).
 - ה-fixtures ב-[`fixtures/`](fixtures/) הם תשובות לדוגמה שנכתבו ביד, לא פלט של מודל.
 - מטריצת הדרישות של m01 עם המקורות: [docs/m01_matrix_draft.md](docs/m01_matrix_draft.md) (אומתה על ידי ממונה בטיחות ב-2026-11-30; אינה ייעוץ משפטי).
@@ -412,7 +424,7 @@ uv run python -m modules.m05_toolbox_talk.talk --month 2026-11 --out reports/m05
 
 <div dir="rtl">
 
-מצב חי (לא נבדק): מעתיקים את `.env.example` ל-`.env`, מגדירים `EHS_MODE=live`, מפתח ושם מודל. נתוני דמו בלבד. פירוט נוסף: [docs/setup.md](docs/setup.md).
+מצב חי (נבדק עם Gemini בלבד): מעתיקים את `.env.example` ל-`.env`, מגדירים `EHS_MODE=live`, מפתח ושם מודל. נתוני דמו בלבד. פירוט נוסף: [docs/setup.md](docs/setup.md).
 
 ## נבנה עם סוכנים
 
