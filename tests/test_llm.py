@@ -83,6 +83,36 @@ def test_live_two_failures_raise_no_silent_default(tmp_path, monkeypatch):
     assert FakeGemini.calls == 2
 
 
+
+class Long(BaseModel):
+    text: str
+
+    @__import__("pydantic").field_validator("text")
+    @classmethod
+    def _long_enough(cls, v):
+        if len(v.split()) < 5:
+            raise ValueError(f"the text must be at least 5 words, got {len(v.split())}")
+        return v
+
+
+def test_retry_says_what_was_wrong_but_not_the_answer_itself(tmp_path, monkeypatch):
+    """The model can only fix a rule it is told about; its own text is not echoed back."""
+    seen = []
+
+    class Recording(FakeGemini):
+        def generate_content(self, model, contents, config):
+            seen.append(contents if isinstance(contents, str) else str(contents))
+            return super().generate_content(model, contents, config)
+
+    Recording.calls, Recording.replies = 0, ['{"text": "SECRETWORD too short"}',
+                                             '{"text": "one two three four five six"}']
+    monkeypatch.setattr(llm.genai, "Client", Recording)
+    assert llm.generate("m99", "n", Long, "p", settings=settings("live", tmp_path=tmp_path))
+    retry = seen[1]
+    assert "the text must be at least 5 words, got 3" in retry
+    assert "SECRETWORD" not in retry
+
+
 class FakeAnthropic:
     def __init__(self, api_key):
         self.messages = self

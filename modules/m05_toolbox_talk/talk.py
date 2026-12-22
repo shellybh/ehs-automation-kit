@@ -87,12 +87,13 @@ def build_prompt(month: str, events: list[Event]) -> str:
             "contact details removed):\n" + "\n".join(_line(e) for e in events)
             + "\n\nWrite a short toolbox talk (about 2 minutes) in Hebrew for production workers: "
               "one main lesson, what happened in general terms, what to do, and why it matters. "
-              "Split it into 2-5 "
-              "sections, one per topic (heading_he plus 2-6 points). Each point has a short key "
-              "phrase (key_he, 2-5 words) and one or two sentences (text_he). Use plain text "
-              "only, no Markdown or formatting characters. All sections together should be "
-              f"{TARGET_WORDS} words (never fewer than {MIN_WORDS}). Then write exactly 3 questions "
-              "in Hebrew for the group to discuss. Do not mention any person.")
+              "Split it into 3 or 4 sections, one per topic (heading_he plus 3 or 4 points). "
+              "Each point has a short key phrase (key_he, 2-5 words) and two full sentences "
+              "(text_he, about 20 words together): what to do, and why. Use plain text only, no "
+              "Markdown or formatting characters. All sections together should be "
+              f"{TARGET_WORDS} words; fewer than {MIN_WORDS} words is rejected, so do not shorten. "
+              "Then write exactly 3 questions in Hebrew for the group to discuss. "
+              "Do not mention any person.")
 
 
 def make_talk(month: str, settings: Settings | None = None) -> ToolboxTalk | NoIncidents:

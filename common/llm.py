@@ -152,5 +152,9 @@ def generate(module: str, name: str, schema: type[T], prompt: str, *,
             return _parse(text, schema)
         except ValidationError as e:
             last_error = str(e)
-            full += f"\n\nYour previous answer was invalid ({e.error_count()} errors). Fix it."
+            # the rule that failed, so the model can fix it; never the answer itself (input values)
+            reasons = "; ".join(f"{'.'.join(map(str, err['loc'])) or 'answer'}: {err['msg']}"
+                                for err in e.errors())[:600]
+            full += (f"\n\nYour previous answer was invalid ({e.error_count()} errors): {reasons}. "
+                     "Write a new answer that fixes this.")
     raise LLMError(f"{module}/{name}: no valid {schema.__name__} after 2 attempts: {last_error}")

@@ -309,6 +309,15 @@ def test_a_two_minute_talk_of_225_words_is_valid_and_the_limits_are_the_document
         make(sections=sections_of(" ".join(["מילה"] * 100)))  # 100 + 8 words: too short
 
 
+def test_prompt_gives_a_structure_that_reaches_the_word_range():
+    """Models count words badly: the prompt asks for a shape (3-4 sections, 3-4 points of two
+    full sentences) whose smallest case, 3 x 3 x about 20 words, is already above MIN_WORDS."""
+    from modules.m05_toolbox_talk.talk import build_prompt
+    prompt = build_prompt("2026-11", [])
+    assert "3 or 4 sections" in prompt and "3 or 4 points" in prompt
+    assert "two full sentences" in prompt and "one or two sentences" not in prompt
+
+
 def test_prompt_asks_for_a_short_talk_not_five_minutes():
     from modules.m05_toolbox_talk.talk import build_prompt
     prompt = build_prompt("2026-11", [])
