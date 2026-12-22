@@ -185,6 +185,7 @@ def format_runs(runs: list[list[ImageResult]], matcher: str, mode: str, header: 
 
 
 def main() -> None:
+    evalkit.utf8_stdout()
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--matcher", choices=["keyword", "llm"], help="default: llm in live, keyword in demo")
     ap.add_argument("--max-side", type=int, default=DEFAULT_MAX_SIDE)

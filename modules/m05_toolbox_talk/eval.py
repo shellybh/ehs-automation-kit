@@ -87,6 +87,7 @@ def format_runs(runs: list[Result], mode: str, header: str = "") -> str:
 
 
 def main() -> None:
+    evalkit.utf8_stdout()
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--calls", type=int, default=2, help="talks generated per month in one repeat")
     evalkit.add_run_args(ap)

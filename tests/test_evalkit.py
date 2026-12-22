@@ -1,6 +1,8 @@
 import json
 from datetime import date
 
+import pytest
+
 from common import evalkit
 from common.config import Settings
 
@@ -36,3 +38,22 @@ def test_save_details_writes_utf8_json_and_skips_without_path(tmp_path):
     p = tmp_path / "sub" / "d.json"
     evalkit.save_details(str(p), {"he": "שלום"})
     assert json.loads(p.read_text(encoding="utf-8")) == {"he": "שלום"}
+
+
+@pytest.mark.parametrize("module", ["m02_photo_hazards", "m03_incident_intake",
+                                    "m04_corrective_actions", "m05_toolbox_talk"])
+def test_eval_report_is_utf8_even_on_a_legacy_windows_console(module, monkeypatch, tmp_path):
+    """A report redirected to a file on a Hebrew Windows console must stay readable UTF-8."""
+    import importlib
+    import io
+    import sys
+    mod = importlib.import_module(f"modules.{module}.eval")
+    raw = io.BytesIO()
+    console = io.TextIOWrapper(raw, encoding="cp1255", errors="strict")
+    monkeypatch.setattr(sys, "stdout", console)
+    monkeypatch.setattr(sys, "argv", ["eval"])
+    monkeypatch.setattr(mod, "get_settings", lambda: Settings(mode="demo", log_path=tmp_path / "l"))
+    mod.main()
+    print("עברית ✓")
+    console.flush()
+    assert raw.getvalue().decode("utf-8").rstrip("\r\n").endswith("עברית ✓")

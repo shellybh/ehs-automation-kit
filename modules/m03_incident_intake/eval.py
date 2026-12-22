@@ -132,6 +132,7 @@ def format_runs(runs: list[Result], mode: str, verified: bool, header: str = "")
 
 
 def main() -> None:
+    evalkit.utf8_stdout()
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     evalkit.add_run_args(ap)
     a = ap.parse_args()

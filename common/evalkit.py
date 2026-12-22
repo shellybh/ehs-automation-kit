@@ -3,6 +3,7 @@ over several runs, and a JSON file with everything the model said (so a miss can
 import argparse
 import json
 import subprocess
+import sys
 from datetime import date
 from pathlib import Path
 
@@ -37,6 +38,13 @@ def spread(values: list[float], as_pct: bool = True) -> str:
     if len(values) == 1:
         return f"{f(mean)} (1 run: no variation shown)"
     return f"mean {f(mean)} (range {f(min(values))} to {f(max(values))}, n={len(values)})"
+
+
+def utf8_stdout() -> None:
+    """Write the report as UTF-8: a Windows console with a Hebrew code page (cp1255) would
+    otherwise save Hebrew in a file that GitHub and editors show as garbage."""
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
 
 
 def add_run_args(ap: argparse.ArgumentParser) -> None:

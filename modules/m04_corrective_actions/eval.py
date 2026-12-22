@@ -5,7 +5,6 @@ predictions come from a hand-written fixture, so the number is NOT model accurac
 """
 import argparse
 import json
-import sys
 from dataclasses import asdict, dataclass, field
 from datetime import date
 from pathlib import Path
@@ -95,14 +94,13 @@ def format_runs(runs: list[Result], mode: str, verified: bool, header: str = "")
 
 
 def main() -> None:
+    evalkit.utf8_stdout()
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     evalkit.add_run_args(ap)
     a = ap.parse_args()
     s = get_settings()
     n = evalkit.effective_runs(s, a.runs)
     runs = [run_eval(s) for _ in range(n)]
-    # Hebrew on a Windows console with a legacy code page must not crash the eval
-    sys.stdout.reconfigure(errors="replace")
     print(format_runs(runs, s.mode, load_eval_set()["verified_by_owner"], evalkit.header(s, n)))
     evalkit.save_details(a.out, {"header": evalkit.header(s, n), "runs": [asdict(r) for r in runs]})
 
