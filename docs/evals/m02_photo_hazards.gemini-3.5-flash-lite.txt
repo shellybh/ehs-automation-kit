@@ -1,13 +1,29 @@
+Eval run: mode=live provider=gemini model=gemini-3.5-flash-lite runs=3 date=2026-12-22 commit=270bbce+uncommitted
+Runs: 3
+Recall overall: mean 88% (range 82% to 91%, n=3)
+Recall real photos: mean 100% (range 100% to 100%, n=3)
+Recall synthetic: mean 85% (range 78% to 89%, n=3)
+Hits per image across runs (expected hazards found):
+  img01.jpg: 1/1, 1/1, 1/1
+  img02.jpg: 1/1, 1/1, 1/1
+  img03.jpg: 0/1, 0/1, 0/1
+  img04.jpg: 1/1, 1/1, 1/1
+  img05.jpg: 2/2, 2/2, 1/2
+  img06.jpg: 2/2, 2/2, 2/2
+  img07.jpg: 2/2, 2/2, 2/2
+  img08.jpg: 1/1, 1/1, 1/1
+
+Run 1 in full:
 Matcher: llm
-img01.jpg (real): recall 0/1 = 0%, 0 findings, missed: poor housekeeping: stored materials and debris next to a machine enclosure
-img02.jpg (synthetic): recall 1/2 = 50%, 1 findings, missed: oil stain on the floor: slip
-img03.jpg (synthetic): recall 1/4 = 25%, 3 findings, missed: no high-visibility vest near forklift traffic; forklift and pedestrians without separation; metal bars on the floor: trip
+img01.jpg (synthetic): recall 1/1 = 100%, 1 findings
+img02.jpg (real): recall 1/1 = 100%, 2 findings
+img03.jpg (synthetic): recall 0/1 = 0%, 2 findings, missed: fire extinguisher access blocked by stacked pallets
 img04.jpg (real): recall 1/1 = 100%, 1 findings
-img05.jpg (synthetic): recall 1/2 = 50%, 2 findings, missed: forklift driven without seatbelt
-img06.jpg (synthetic): recall 1/2 = 50%, 1 findings, missed: puddle in front of the cabinet: slip
+img05.jpg (synthetic): recall 2/2 = 100%, 2 findings
+img06.jpg (synthetic): recall 2/2 = 100%, 2 findings
 img07.jpg (synthetic): recall 2/2 = 100%, 1 findings
-img08.jpg (real): recall 0/1 = 0%, 1 findings, missed: fire extinguisher in poor condition / not inspected
-Recall real:      1/3 = 33%
-Recall synthetic: 6/12 = 50%
-Recall overall:   7/15 = 47%
+img08.jpg (synthetic): recall 1/1 = 100%, 1 findings
+Recall real:      2/2 = 100%
+Recall synthetic: 8/9 = 89%
+Recall overall:   10/11 = 91%
 Small eval (8 images); synthetic images are weaker evidence than field photos.

@@ -1,0 +1,186 @@
+{
+ "header": "Eval run: mode=live provider=gemini model=gemini-3.5-flash-lite runs=3 date=2026-12-22 commit=270bbce+uncommitted",
+ "runs": [
+  {
+   "correct": 20,
+   "total": 22,
+   "by_label": {
+    "ppe": [
+     4,
+     4
+    ],
+    "elimination": [
+     4,
+     4
+    ],
+    "engineering": [
+     4,
+     4
+    ],
+    "substitution": [
+     4,
+     4
+    ],
+    "administrative": [
+     4,
+     4
+    ],
+    "null": [
+     0,
+     2
+    ]
+   },
+   "misses": [
+    [
+     "E21",
+     "לטפל בנושא",
+     null,
+     "administrative"
+    ],
+    [
+     "E22",
+     "לשפר את המצב בקו 2",
+     null,
+     "administrative"
+    ]
+   ],
+   "predictions": {
+    "E01": "ppe",
+    "E02": "elimination",
+    "E03": "engineering",
+    "E04": "substitution",
+    "E05": "administrative",
+    "E06": "elimination",
+    "E07": "administrative",
+    "E08": "engineering",
+    "E09": "ppe",
+    "E10": "substitution",
+    "E11": "elimination",
+    "E12": "engineering",
+    "E13": "administrative",
+    "E14": "ppe",
+    "E15": "elimination",
+    "E16": "substitution",
+    "E17": "engineering",
+    "E18": "administrative",
+    "E19": "ppe",
+    "E20": "substitution",
+    "E21": "administrative",
+    "E22": "administrative"
+   },
+   "error": null
+  },
+  {
+   "correct": 22,
+   "total": 22,
+   "by_label": {
+    "ppe": [
+     4,
+     4
+    ],
+    "elimination": [
+     4,
+     4
+    ],
+    "engineering": [
+     4,
+     4
+    ],
+    "substitution": [
+     4,
+     4
+    ],
+    "administrative": [
+     4,
+     4
+    ],
+    "null": [
+     2,
+     2
+    ]
+   },
+   "misses": [],
+   "predictions": {
+    "E01": "ppe",
+    "E02": "elimination",
+    "E03": "engineering",
+    "E04": "substitution",
+    "E05": "administrative",
+    "E06": "elimination",
+    "E07": "administrative",
+    "E08": "engineering",
+    "E09": "ppe",
+    "E10": "substitution",
+    "E11": "elimination",
+    "E12": "engineering",
+    "E13": "administrative",
+    "E14": "ppe",
+    "E15": "elimination",
+    "E16": "substitution",
+    "E17": "engineering",
+    "E18": "administrative",
+    "E19": "ppe",
+    "E20": "substitution",
+    "E21": null,
+    "E22": null
+   },
+   "error": null
+  },
+  {
+   "correct": 22,
+   "total": 22,
+   "by_label": {
+    "ppe": [
+     4,
+     4
+    ],
+    "elimination": [
+     4,
+     4
+    ],
+    "engineering": [
+     4,
+     4
+    ],
+    "substitution": [
+     4,
+     4
+    ],
+    "administrative": [
+     4,
+     4
+    ],
+    "null": [
+     2,
+     2
+    ]
+   },
+   "misses": [],
+   "predictions": {
+    "E01": "ppe",
+    "E02": "elimination",
+    "E03": "engineering",
+    "E04": "substitution",
+    "E05": "administrative",
+    "E06": "elimination",
+    "E07": "administrative",
+    "E08": "engineering",
+    "E09": "ppe",
+    "E10": "substitution",
+    "E11": "elimination",
+    "E12": "engineering",
+    "E13": "administrative",
+    "E14": "ppe",
+    "E15": "elimination",
+    "E16": "substitution",
+    "E17": "engineering",
+    "E18": "administrative",
+    "E19": "ppe",
+    "E20": "substitution",
+    "E21": null,
+    "E22": null
+   },
+   "error": null
+  }
+ ]
+}

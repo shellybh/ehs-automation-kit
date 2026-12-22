@@ -1,0 +1,564 @@
+{
+ "header": "Eval run: mode=live provider=gemini model=gemini-3.5-flash-lite runs=3 date=2026-12-22 commit=270bbce+uncommitted",
+ "matcher": "llm",
+ "runs": [
+  [
+   {
+    "name": "img01.jpg",
+    "synthetic": true,
+    "expected": 1,
+    "matched": 1,
+    "n_findings": 1,
+    "missed": [],
+    "found": [
+     "Blocked emergency exit and walkway with piled cardboard and wooden pallets"
+    ],
+    "expected_text": [
+     "emergency exit route obstructed by cardboard boxes and a pallet"
+    ],
+    "verdicts": [
+     true
+    ],
+    "unclear": [],
+    "error": null,
+    "draft": false
+   },
+   {
+    "name": "img02.jpg",
+    "synthetic": false,
+    "expected": 1,
+    "matched": 1,
+    "n_findings": 2,
+    "missed": [],
+    "found": [
+     "Uneven and displaced interlocking pavers creating a trip and fall hazard",
+     "Broken concrete pieces and debris scattered near the walkway edge"
+    ],
+    "expected_text": [
+     "raised, broken and uneven paving stones on a sidewalk: trip"
+    ],
+    "verdicts": [
+     true
+    ],
+    "unclear": [
+     "The stability of the underlying soil or sub-base causing the depression"
+    ],
+    "error": null,
+    "draft": false
+   },
+   {
+    "name": "img03.jpg",
+    "synthetic": true,
+    "expected": 1,
+    "matched": 0,
+    "n_findings": 2,
+    "missed": [
+     "fire extinguisher access blocked by stacked pallets"
+    ],
+    "found": [
+     "Unstable pallet stack loaded with heavy plastic bins",
+     "Pallets and stacked containers extending partially outside of designated floor marking"
+    ],
+    "expected_text": [
+     "fire extinguisher access blocked by stacked pallets"
+    ],
+    "verdicts": [
+     false
+    ],
+    "unclear": [
+     "Whether the fire extinguisher mounted behind the pallet stack is easily accessible in an emergency."
+    ],
+    "error": null,
+    "draft": false
+   },
+   {
+    "name": "img04.jpg",
+    "synthetic": false,
+    "expected": 1,
+    "matched": 1,
+    "n_findings": 1,
+    "missed": [],
+    "found": [
+     "Water bottle blocking doorway"
+    ],
+    "expected_text": [
+     "obstruction in a doorway/egress route: trip"
+    ],
+    "verdicts": [
+     true
+    ],
+    "unclear": [],
+    "error": null,
+    "draft": false
+   },
+   {
+    "name": "img05.jpg",
+    "synthetic": true,
+    "expected": 2,
+    "matched": 2,
+    "n_findings": 2,
+    "missed": [],
+    "found": [
+     "Forklift operator using mobile phone while driving",
+     "Unsecured seatbelt hanging loose while forklift is in motion"
+    ],
+    "expected_text": [
+     "forklift driven without seatbelt",
+     "mobile phone use while driving a forklift"
+    ],
+    "verdicts": [
+     true,
+     true
+    ],
+    "unclear": [],
+    "error": null,
+    "draft": false
+   },
+   {
+    "name": "img06.jpg",
+    "synthetic": true,
+    "expected": 2,
+    "matched": 2,
+    "n_findings": 2,
+    "missed": [],
+    "found": [
+     "Water leaking from ceiling pipe onto electrical enclosure",
+     "Large puddle of water on floor surrounding electrical panel"
+    ],
+    "expected_text": [
+     "water leaking onto an electrical cabinet: electric shock/short circuit",
+     "puddle in front of the cabinet: slip"
+    ],
+    "verdicts": [
+     true,
+     true
+    ],
+    "unclear": [
+     "Internal electrical status of the wet panel enclosure"
+    ],
+    "error": null,
+    "draft": false
+   },
+   {
+    "name": "img07.jpg",
+    "synthetic": true,
+    "expected": 2,
+    "matched": 2,
+    "n_findings": 1,
+    "missed": [],
+    "found": [
+     "Damaged electrical power cord with exposed copper wiring and improper tape repair"
+    ],
+    "expected_text": [
+     "damaged cable with exposed conductors: electric shock",
+     "improvised tape repair of a power cable"
+    ],
+    "verdicts": [
+     true,
+     true
+    ],
+    "unclear": [
+     "Whether the equipment connected to the damaged cord is currently energized"
+    ],
+    "error": null,
+    "draft": false
+   },
+   {
+    "name": "img08.jpg",
+    "synthetic": true,
+    "expected": 1,
+    "matched": 1,
+    "n_findings": 1,
+    "missed": [],
+    "found": [
+     "Removed machine safety guard"
+    ],
+    "expected_text": [
+     "machine guard removed: belt drive and gears exposed (caught-in)"
+    ],
+    "verdicts": [
+     true
+    ],
+    "unclear": [],
+    "error": null,
+    "draft": false
+   }
+  ],
+  [
+   {
+    "name": "img01.jpg",
+    "synthetic": true,
+    "expected": 1,
+    "matched": 1,
+    "n_findings": 2,
+    "missed": [],
+    "found": [
+     "Blocked emergency exit pathway",
+     "Unsecured loose cardboard and pallets"
+    ],
+    "expected_text": [
+     "emergency exit route obstructed by cardboard boxes and a pallet"
+    ],
+    "verdicts": [
+     true
+    ],
+    "unclear": [
+     "Whether the exit door at the end of the corridor is fully functional and unlocked"
+    ],
+    "error": null,
+    "draft": false
+   },
+   {
+    "name": "img02.jpg",
+    "synthetic": false,
+    "expected": 1,
+    "matched": 1,
+    "n_findings": 2,
+    "missed": [],
+    "found": [
+     "Uneven and displaced interlocking pavers creating tripping and stumbling hazards",
+     "Broken concrete slabs lying loosely near the walkway edge"
+    ],
+    "expected_text": [
+     "raised, broken and uneven paving stones on a sidewalk: trip"
+    ],
+    "verdicts": [
+     true
+    ],
+    "unclear": [
+     "Foot traffic volume in this area"
+    ],
+    "error": null,
+    "draft": false
+   },
+   {
+    "name": "img03.jpg",
+    "synthetic": true,
+    "expected": 1,
+    "matched": 0,
+    "n_findings": 2,
+    "missed": [
+     "fire extinguisher access blocked by stacked pallets"
+    ],
+    "found": [
+     "Unstable pallet stack exceeding safe height ratio",
+     "Plastic crates stacked unevenly on top of wooden pallets"
+    ],
+    "expected_text": [
+     "fire extinguisher access blocked by stacked pallets"
+    ],
+    "verdicts": [
+     false
+    ],
+    "unclear": [
+     "Whether the fire extinguisher is fully charged and within inspection date",
+     "Whether the floor marking around the pallets is intended to keep the area clear"
+    ],
+    "error": null,
+    "draft": false
+   },
+   {
+    "name": "img04.jpg",
+    "synthetic": false,
+    "expected": 1,
+    "matched": 1,
+    "n_findings": 1,
+    "missed": [],
+    "found": [
+     "Water jug blocking walkway"
+    ],
+    "expected_text": [
+     "obstruction in a doorway/egress route: trip"
+    ],
+    "verdicts": [
+     true
+    ],
+    "unclear": [],
+    "error": null,
+    "draft": false
+   },
+   {
+    "name": "img05.jpg",
+    "synthetic": true,
+    "expected": 2,
+    "matched": 2,
+    "n_findings": 2,
+    "missed": [],
+    "found": [
+     "Forklift operator using mobile phone while driving",
+     "Seatbelt unbuckled and hanging outside the forklift"
+    ],
+    "expected_text": [
+     "forklift driven without seatbelt",
+     "mobile phone use while driving a forklift"
+    ],
+    "verdicts": [
+     true,
+     true
+    ],
+    "unclear": [],
+    "error": null,
+    "draft": false
+   },
+   {
+    "name": "img06.jpg",
+    "synthetic": true,
+    "expected": 2,
+    "matched": 2,
+    "n_findings": 2,
+    "missed": [],
+    "found": [
+     "Water leaking from ceiling pipes directly onto electrical panel",
+     "Large puddle of standing water on the floor in front of electrical equipment"
+    ],
+    "expected_text": [
+     "water leaking onto an electrical cabinet: electric shock/short circuit",
+     "puddle in front of the cabinet: slip"
+    ],
+    "verdicts": [
+     true,
+     true
+    ],
+    "unclear": [
+     "Internal electrical panel condition",
+     "Specific lockout/tagout status of equipment"
+    ],
+    "error": null,
+    "draft": false
+   },
+   {
+    "name": "img07.jpg",
+    "synthetic": true,
+    "expected": 2,
+    "matched": 2,
+    "n_findings": 1,
+    "missed": [],
+    "found": [
+     "Damaged electrical cable with exposed conductors and improper tape repair on work surface"
+    ],
+    "expected_text": [
+     "damaged cable with exposed conductors: electric shock",
+     "improvised tape repair of a power cable"
+    ],
+    "verdicts": [
+     true,
+     true
+    ],
+    "unclear": [
+     "Condition of equipment plugged into the other end of the damaged cable"
+    ],
+    "error": null,
+    "draft": false
+   },
+   {
+    "name": "img08.jpg",
+    "synthetic": true,
+    "expected": 1,
+    "matched": 1,
+    "n_findings": 1,
+    "missed": [],
+    "found": [
+     "Removed machine safety guard"
+    ],
+    "expected_text": [
+     "machine guard removed: belt drive and gears exposed (caught-in)"
+    ],
+    "verdicts": [
+     true
+    ],
+    "unclear": [
+     "Operational status of the machinery"
+    ],
+    "error": null,
+    "draft": false
+   }
+  ],
+  [
+   {
+    "name": "img01.jpg",
+    "synthetic": true,
+    "expected": 1,
+    "matched": 1,
+    "n_findings": 1,
+    "missed": [],
+    "found": [
+     "Blocked or cluttered emergency exit walkway"
+    ],
+    "expected_text": [
+     "emergency exit route obstructed by cardboard boxes and a pallet"
+    ],
+    "verdicts": [
+     true
+    ],
+    "unclear": [
+     "Whether the emergency exit door is fully functional or locked from the inside"
+    ],
+    "error": null,
+    "draft": false
+   },
+   {
+    "name": "img02.jpg",
+    "synthetic": false,
+    "expected": 1,
+    "matched": 1,
+    "n_findings": 2,
+    "missed": [],
+    "found": [
+     "Uneven and displaced interlocking pavers creating a trip and fall hazard",
+     "Broken concrete slab and debris lying loose on the walkway"
+    ],
+    "expected_text": [
+     "raised, broken and uneven paving stones on a sidewalk: trip"
+    ],
+    "verdicts": [
+     true
+    ],
+    "unclear": [
+     "Exact depth of pavement depression",
+     "Foot traffic volume in this area"
+    ],
+    "error": null,
+    "draft": false
+   },
+   {
+    "name": "img03.jpg",
+    "synthetic": true,
+    "expected": 1,
+    "matched": 0,
+    "n_findings": 2,
+    "missed": [
+     "fire extinguisher access blocked by stacked pallets"
+    ],
+    "found": [
+     "Unstable stack of wooden pallets",
+     "Pallet stack partially outside designated floor marking"
+    ],
+    "expected_text": [
+     "fire extinguisher access blocked by stacked pallets"
+    ],
+    "verdicts": [
+     false
+    ],
+    "unclear": [],
+    "error": null,
+    "draft": false
+   },
+   {
+    "name": "img04.jpg",
+    "synthetic": false,
+    "expected": 1,
+    "matched": 1,
+    "n_findings": 1,
+    "missed": [],
+    "found": [
+     "Water jug blocking doorway/walkway"
+    ],
+    "expected_text": [
+     "obstruction in a doorway/egress route: trip"
+    ],
+    "verdicts": [
+     true
+    ],
+    "unclear": [
+     "Whether the door obstructed by the water jug is a designated emergency exit."
+    ],
+    "error": null,
+    "draft": false
+   },
+   {
+    "name": "img05.jpg",
+    "synthetic": true,
+    "expected": 2,
+    "matched": 1,
+    "n_findings": 1,
+    "missed": [
+     "forklift driven without seatbelt"
+    ],
+    "found": [
+     "Forklift operator using mobile phone while driving"
+    ],
+    "expected_text": [
+     "forklift driven without seatbelt",
+     "mobile phone use while driving a forklift"
+    ],
+    "verdicts": [
+     false,
+     true
+    ],
+    "unclear": [],
+    "error": null,
+    "draft": false
+   },
+   {
+    "name": "img06.jpg",
+    "synthetic": true,
+    "expected": 2,
+    "matched": 2,
+    "n_findings": 2,
+    "missed": [],
+    "found": [
+     "Water dripping directly onto electrical panel from overhead plumbing",
+     "Large puddle of liquid on the floor directly in front of the electrical panel"
+    ],
+    "expected_text": [
+     "water leaking onto an electrical cabinet: electric shock/short circuit",
+     "puddle in front of the cabinet: slip"
+    ],
+    "verdicts": [
+     true,
+     true
+    ],
+    "unclear": [
+     "Internal condition of the electrical panel"
+    ],
+    "error": null,
+    "draft": false
+   },
+   {
+    "name": "img07.jpg",
+    "synthetic": true,
+    "expected": 2,
+    "matched": 2,
+    "n_findings": 1,
+    "missed": [],
+    "found": [
+     "Damaged electrical power cord with exposed copper wires wrapped poorly in tape"
+    ],
+    "expected_text": [
+     "damaged cable with exposed conductors: electric shock",
+     "improvised tape repair of a power cable"
+    ],
+    "verdicts": [
+     true,
+     true
+    ],
+    "unclear": [],
+    "error": null,
+    "draft": false
+   },
+   {
+    "name": "img08.jpg",
+    "synthetic": true,
+    "expected": 1,
+    "matched": 1,
+    "n_findings": 1,
+    "missed": [],
+    "found": [
+     "Removed machine safety guard"
+    ],
+    "expected_text": [
+     "machine guard removed: belt drive and gears exposed (caught-in)"
+    ],
+    "verdicts": [
+     true
+    ],
+    "unclear": [
+     "Operational status of the machine",
+     "Whether lockout/tagout procedures are in place for the removed guard"
+    ],
+    "error": null,
+    "draft": false
+   }
+  ]
+ ]
+}

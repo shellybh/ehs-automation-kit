@@ -1,0 +1,219 @@
+{
+ "header": "Eval run: mode=live provider=gemini model=gemini-3.5-flash-lite runs=3 date=2026-12-22 commit=270bbce+uncommitted",
+ "runs": [
+  {
+   "runs": 12,
+   "valid": 11,
+   "refused": 0,
+   "invalid": 1,
+   "prompt_leaks": 0,
+   "notes": [
+    "2026-10: LLMError: m05_toolbox_talk/2026-10: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk\n  Value error, the talk must be short (about 1 to 3 minutes read aloud) (150-500 words), got 111 [type=value_error, input_value={'title_he': 'שיחת ב...רגל בצמתים?']}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/value_error"
+   ],
+   "details": [
+    {
+     "month": "2026-06",
+     "outcome": "valid",
+     "words": 184
+    },
+    {
+     "month": "2026-06",
+     "outcome": "valid",
+     "words": 191
+    },
+    {
+     "month": "2026-07",
+     "outcome": "valid",
+     "words": 152
+    },
+    {
+     "month": "2026-07",
+     "outcome": "valid",
+     "words": 166
+    },
+    {
+     "month": "2026-08",
+     "outcome": "valid",
+     "words": 161
+    },
+    {
+     "month": "2026-08",
+     "outcome": "valid",
+     "words": 156
+    },
+    {
+     "month": "2026-09",
+     "outcome": "valid",
+     "words": 215
+    },
+    {
+     "month": "2026-09",
+     "outcome": "valid",
+     "words": 192
+    },
+    {
+     "month": "2026-10",
+     "outcome": "valid",
+     "words": 183
+    },
+    {
+     "month": "2026-10",
+     "outcome": "invalid",
+     "message": "m05_toolbox_talk/2026-10: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk\n  Value error, the talk must be short (about 1 to 3 minutes read aloud) (150-500 words), got 111 [type=value_error, input_value={'title_he': 'שיחת ב...רגל בצמתים?']}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/value_error"
+    },
+    {
+     "month": "2026-11",
+     "outcome": "valid",
+     "words": 157
+    },
+    {
+     "month": "2026-11",
+     "outcome": "valid",
+     "words": 168
+    }
+   ]
+  },
+  {
+   "runs": 12,
+   "valid": 12,
+   "refused": 0,
+   "invalid": 0,
+   "prompt_leaks": 0,
+   "notes": [],
+   "details": [
+    {
+     "month": "2026-06",
+     "outcome": "valid",
+     "words": 162
+    },
+    {
+     "month": "2026-06",
+     "outcome": "valid",
+     "words": 172
+    },
+    {
+     "month": "2026-07",
+     "outcome": "valid",
+     "words": 162
+    },
+    {
+     "month": "2026-07",
+     "outcome": "valid",
+     "words": 165
+    },
+    {
+     "month": "2026-08",
+     "outcome": "valid",
+     "words": 150
+    },
+    {
+     "month": "2026-08",
+     "outcome": "valid",
+     "words": 154
+    },
+    {
+     "month": "2026-09",
+     "outcome": "valid",
+     "words": 193
+    },
+    {
+     "month": "2026-09",
+     "outcome": "valid",
+     "words": 165
+    },
+    {
+     "month": "2026-10",
+     "outcome": "valid",
+     "words": 220
+    },
+    {
+     "month": "2026-10",
+     "outcome": "valid",
+     "words": 229
+    },
+    {
+     "month": "2026-11",
+     "outcome": "valid",
+     "words": 220
+    },
+    {
+     "month": "2026-11",
+     "outcome": "valid",
+     "words": 182
+    }
+   ]
+  },
+  {
+   "runs": 12,
+   "valid": 11,
+   "refused": 0,
+   "invalid": 1,
+   "prompt_leaks": 0,
+   "notes": [
+    "2026-07: LLMError: m05_toolbox_talk/2026-07: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk\n  Value error, the talk must be short (about 1 to 3 minutes read aloud) (150-500 words), got 136 [type=value_error, input_value={'title_he': 'שיחת ב...קוסטי הוסר?']}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/value_error"
+   ],
+   "details": [
+    {
+     "month": "2026-06",
+     "outcome": "valid",
+     "words": 157
+    },
+    {
+     "month": "2026-06",
+     "outcome": "valid",
+     "words": 227
+    },
+    {
+     "month": "2026-07",
+     "outcome": "valid",
+     "words": 163
+    },
+    {
+     "month": "2026-07",
+     "outcome": "invalid",
+     "message": "m05_toolbox_talk/2026-07: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk\n  Value error, the talk must be short (about 1 to 3 minutes read aloud) (150-500 words), got 136 [type=value_error, input_value={'title_he': 'שיחת ב...קוסטי הוסר?']}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/value_error"
+    },
+    {
+     "month": "2026-08",
+     "outcome": "valid",
+     "words": 190
+    },
+    {
+     "month": "2026-08",
+     "outcome": "valid",
+     "words": 213
+    },
+    {
+     "month": "2026-09",
+     "outcome": "valid",
+     "words": 178
+    },
+    {
+     "month": "2026-09",
+     "outcome": "valid",
+     "words": 221
+    },
+    {
+     "month": "2026-10",
+     "outcome": "valid",
+     "words": 220
+    },
+    {
+     "month": "2026-10",
+     "outcome": "valid",
+     "words": 168
+    },
+    {
+     "month": "2026-11",
+     "outcome": "valid",
+     "words": 190
+    },
+    {
+     "month": "2026-11",
+     "outcome": "valid",
+     "words": 192
+    }
+   ]
+  }
+ ]
+}

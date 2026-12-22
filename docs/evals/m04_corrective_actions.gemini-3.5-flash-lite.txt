@@ -1,7 +1,21 @@
+Eval run: mode=live provider=gemini model=gemini-3.5-flash-lite runs=3 date=2026-12-22 commit=270bbce+uncommitted
+Runs: 3
+Accuracy: mean 97% (range 91% to 100%, n=3)
+Correct per run: 20/22, 22/22, 22/22
+elimination: mean 100% (range 100% to 100%, n=3)
+substitution: mean 100% (range 100% to 100%, n=3)
+engineering: mean 100% (range 100% to 100%, n=3)
+administrative: mean 100% (range 100% to 100%, n=3)
+ppe: mean 100% (range 100% to 100%, n=3)
+not enough information: mean 67% (range 0% to 100%, n=3)
+
+Run 1 in full:
 elimination: 4/4
 substitution: 4/4
 engineering: 4/4
 administrative: 4/4
 ppe: 4/4
-not enough information: 2/2
-Accuracy: 22/22 = 100%
+not enough information: 0/2
+MISS E21: expected not enough information, got administrative: לטפל בנושא
+MISS E22: expected not enough information, got administrative: לשפר את המצב בקו 2
+Accuracy: 20/22 = 91%

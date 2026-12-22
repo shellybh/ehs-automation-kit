@@ -1,29 +1,16 @@
+Eval run: mode=live provider=gemini model=gemini-3.5-flash-lite runs=3 date=2026-12-22 commit=270bbce+uncommitted
+Eval repeats: 3
+Valid talks: mean 94% (range 92% to 100%, n=3)
+Valid per repeat: 11/12, 12/12, 11/12
+Refused per repeat: 0, 0, 0
+Prompt leaks per repeat (should be 0): 0, 0, 0
+
+Repeat 1 in full:
 Runs: 12
-Valid talks: 0/12
+Valid talks: 11/12
 Refused (name or contact detail in output): 0/12
-No valid answer: 12/12
+No valid answer: 1/12
 Months whose PROMPT held a name or contact detail: 0 (should be 0)
-2026-06: LLMError: gemini call failed (ServerError 503)
-2026-06: LLMError: m05_toolbox_talk/2026-06: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk
-  Invalid JSON: key 
-2026-07: LLMError: m05_toolbox_talk/2026-07: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk
-  Value error, the t
-2026-07: LLMError: m05_toolbox_talk/2026-07: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk
-  Value error, the t
-2026-08: LLMError: m05_toolbox_talk/2026-08: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk
-sections.2.heading_h
-2026-08: LLMError: m05_toolbox_talk/2026-08: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk
-  Value error, the t
-2026-09: LLMError: m05_toolbox_talk/2026-09: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk
-sections.3.points
-  
-2026-09: LLMError: m05_toolbox_talk/2026-09: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk
-  Value error, the t
 2026-10: LLMError: m05_toolbox_talk/2026-10: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk
-  Value error, the t
-2026-10: LLMError: m05_toolbox_talk/2026-10: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk
-  Invalid JSON: key 
-2026-11: LLMError: m05_toolbox_talk/2026-11: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk
-  Value error, the t
-2026-11: LLMError: m05_toolbox_talk/2026-11: no valid ToolboxTalk after 2 attempts: 1 validation error for ToolboxTalk
-  Value error, the t
+  Value error, the talk must be short (about 1 to 3 minutes read aloud) (150-500 words), got 111 [type=value_error, input_value={'title_he': 'שיחת ב...רגל בצמתים?']}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/value_error
