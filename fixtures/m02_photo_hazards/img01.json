@@ -2,9 +2,9 @@
   "_note": "DEMO FIXTURE: hand-written example response for the demo, NOT output of any model.",
   "hazards": [
     {
-      "hazard": "Poor housekeeping: cardboard sheet, crate and loose debris stored next to the machine guarding",
-      "risk_level": "medium",
-      "suggested_action": "Clear and keep a marked free zone around the guarded machine cell; assign housekeeping ownership"
+      "hazard": "Emergency exit route obstructed: cardboard boxes and a wooden pallet stored in the marked aisle in front of the exit door",
+      "risk_level": "high",
+      "suggested_action": "Clear the route to the exit now; mark a no-storage zone and move cardboard to the recycling area"
     }
   ],
   "unclear": []

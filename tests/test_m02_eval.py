@@ -31,11 +31,32 @@ def test_recall_summary_split(tmp_path):
     assert s["overall"] == (3, 6) and s["real"] == (1, 2) and s["synthetic"] == (2, 4)
 
 
+def test_eval_skips_draft_labels_unless_asked(tmp_path, monkeypatch):
+    s = Settings(mode="demo", log_path=tmp_path / "l")
+    labels = json.loads((IMG_DIR / "labels.json").read_text(encoding="utf-8"))
+    labels["img03.jpg"]["approved"] = False
+    drafts = {"img03.jpg"}
+    img_dir = tmp_path / "eval_images"
+    img_dir.mkdir()
+    (img_dir / "labels.json").write_text(json.dumps(labels), encoding="utf-8")
+    for name in labels:
+        (img_dir / name).write_bytes((IMG_DIR / name).read_bytes())
+    monkeypatch.setattr(ev, "IMG_DIR", img_dir)
+    approved_only = ev.run_eval(settings=s)
+    assert {r.name for r in approved_only}.isdisjoint(drafts)
+    with_drafts = ev.run_eval(settings=s, include_drafts=True)
+    assert len(with_drafts) == len(labels)
+    assert {r.name for r in with_drafts if r.draft} == drafts
+    report = ev.format_report(with_drafts, "keyword", "demo")
+    assert "draft" in report.lower() and "not approved" in report.lower()
+
+
 def test_eval_demo_runs_on_all_images_without_key(tmp_path):
     s = Settings(mode="demo", log_path=tmp_path / "l")
     rows = ev.run_eval(settings=s)
     labels = json.loads((IMG_DIR / "labels.json").read_text(encoding="utf-8"))
-    assert len(rows) == len(labels) == 8
+    assert len(labels) == 8
+    assert len(rows) == sum(1 for lab in labels.values() if lab["approved"]) == 8
     report = ev.format_report(rows, "keyword", "demo")
     assert "FIXTURES" in report and "real" in report and "synthetic" in report
     assert 0 < sum(r.matched for r in rows) <= sum(r.expected for r in rows)

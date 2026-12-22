@@ -1,27 +1,23 @@
 {
   "img01.jpg": {
     "approved": true,
-    "synthetic": false,
+    "synthetic": true,
     "expected_hazards": [
-      "poor housekeeping: stored materials and debris next to a machine enclosure"
+      "emergency exit route obstructed by cardboard boxes and a pallet"
     ]
   },
   "img02.jpg": {
     "approved": true,
-    "synthetic": true,
+    "synthetic": false,
     "expected_hazards": [
-      "damaged floor (pothole/crack) in a forklift lane: tip-over or load loss",
-      "oil stain on the floor: slip"
+      "raised, broken and uneven paving stones on a sidewalk: trip"
     ]
   },
   "img03.jpg": {
     "approved": true,
     "synthetic": true,
     "expected_hazards": [
-      "no eye protection while grinding",
-      "no high-visibility vest near forklift traffic",
-      "forklift and pedestrians without separation",
-      "metal bars on the floor: trip"
+      "fire extinguisher access blocked by stacked pallets"
     ]
   },
   "img04.jpg": {
@@ -57,9 +53,9 @@
   },
   "img08.jpg": {
     "approved": true,
-    "synthetic": false,
+    "synthetic": true,
     "expected_hazards": [
-      "fire extinguisher in poor condition / not inspected"
+      "machine guard removed: belt drive and gears exposed (caught-in)"
     ]
   }
 }

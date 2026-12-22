@@ -2,19 +2,9 @@
   "_note": "DEMO FIXTURE: hand-written example response for the demo, NOT output of any model.",
   "hazards": [
     {
-      "hazard": "Worker grinding without eye protection",
+      "hazard": "Fire extinguisher blocked: stacked pallets and crates in front of the extinguisher on the column",
       "risk_level": "high",
-      "suggested_action": "Require safety glasses or a face shield for all grinding; supervise"
-    },
-    {
-      "hazard": "Worker without high-visibility vest near forklift traffic",
-      "risk_level": "high",
-      "suggested_action": "Enforce hi-vis clothing in forklift areas"
-    },
-    {
-      "hazard": "Forklift and pedestrians share the same area without separation",
-      "risk_level": "critical",
-      "suggested_action": "Separate pedestrian and forklift routes with physical barriers"
+      "suggested_action": "Remove the pallets and keep the marked area in front of the extinguisher free at all times"
     }
   ],
   "unclear": []

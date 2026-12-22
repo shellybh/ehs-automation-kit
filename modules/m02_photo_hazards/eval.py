@@ -1,6 +1,7 @@
 """Recall eval on the labelled images. Run: python -m modules.m02_photo_hazards.eval
 
 Recall = expected hazards (owner-approved labels.json) that at least one model finding covers.
+Labels with approved=false are drafts: skipped unless --include-drafts, and then marked in the report.
 Matcher: 'llm' (LLM judge, default in live mode) or 'keyword' (deterministic, default in demo mode).
 In demo mode the findings come from hand-written fixtures, so the score is NOT a model result.
 """
@@ -97,23 +98,25 @@ class ImageResult:
     matched: int
     n_findings: int
     missed: list[str] = field(default_factory=list)
+    draft: bool = False
 
 
 def run_eval(settings: Settings | None = None, matcher: str | None = None,
-             max_side: int = DEFAULT_MAX_SIDE) -> list[ImageResult]:
+             max_side: int = DEFAULT_MAX_SIDE, include_drafts: bool = False) -> list[ImageResult]:
     s = settings or get_settings()
     matcher = matcher or ("llm" if s.mode == "live" else "keyword")
     labels = json.loads((IMG_DIR / "labels.json").read_text(encoding="utf-8"))
     rows = []
     for name, lab in sorted(labels.items()):
-        if not lab.get("approved"):
+        draft = not lab.get("approved")
+        if draft and not include_drafts:
             continue
         findings, _ = analyze_image((IMG_DIR / name).read_bytes(), name, max_side=max_side, settings=s)
         exp = lab["expected_hazards"]
         hit = (llm_match(exp, findings, Path(name).stem, s) if matcher == "llm"
                else keyword_match(exp, findings))
         rows.append(ImageResult(name, lab["synthetic"], len(exp), sum(hit), len(findings),
-                                [e for e, h in zip(exp, hit, strict=True) if not h]))
+                                [e for e, h in zip(exp, hit, strict=True) if not h], draft))
     return rows
 
 
@@ -135,7 +138,7 @@ def format_report(rows: list[ImageResult], matcher: str, mode: str) -> str:
                      "This score shows the pipeline works, not how good any model is.")
     lines.append(f"Matcher: {matcher}")
     for r in rows:
-        kind = "synthetic" if r.synthetic else "real"
+        kind = ("synthetic" if r.synthetic else "real") + (", DRAFT label" if r.draft else "")
         lines.append(f"{r.name} ({kind}): recall {_pct(r.matched, r.expected)}, "
                      f"{r.n_findings} findings" + (f", missed: {'; '.join(r.missed)}" if r.missed else ""))
     s = summarize(rows)
@@ -143,6 +146,8 @@ def format_report(rows: list[ImageResult], matcher: str, mode: str) -> str:
     lines.append(f"Recall synthetic: {_pct(*s['synthetic'])}")
     lines.append(f"Recall overall:   {_pct(*s['overall'])}")
     lines.append("Small eval (8 images); synthetic images are weaker evidence than field photos.")
+    if any(r.draft for r in rows):
+        lines.append("DRAFT labels are included: not approved by a safety officer yet.")
     return "\n".join(lines)
 
 
@@ -150,12 +155,14 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--matcher", choices=["keyword", "llm"], help="default: llm in live, keyword in demo")
     ap.add_argument("--max-side", type=int, default=DEFAULT_MAX_SIDE)
+    ap.add_argument("--include-drafts", action="store_true",
+                    help="also score images whose labels are not approved yet (marked DRAFT)")
     a = ap.parse_args()
     s = get_settings()
     matcher = a.matcher or ("llm" if s.mode == "live" else "keyword")
     if s.mode == "demo" and matcher == "llm":
         raise SystemExit("The llm matcher needs EHS_MODE=live (no judge fixtures exist).")
-    print(format_report(run_eval(s, matcher, a.max_side), matcher, s.mode))
+    print(format_report(run_eval(s, matcher, a.max_side, a.include_drafts), matcher, s.mode))
 
 
 if __name__ == "__main__":

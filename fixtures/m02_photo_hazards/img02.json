@@ -2,9 +2,9 @@
   "_note": "DEMO FIXTURE: hand-written example response for the demo, NOT output of any model.",
   "hazards": [
     {
-      "hazard": "Pothole and cracked surface in the marked forklift lane: tip-over or load loss",
-      "risk_level": "high",
-      "suggested_action": "Close the lane section, repair the floor, mark the defect until repaired"
+      "hazard": "Raised, broken and uneven paving stones on the sidewalk: trip",
+      "risk_level": "medium",
+      "suggested_action": "Cordon off or mark the damaged section and re-lay the paving"
     }
   ],
   "unclear": []

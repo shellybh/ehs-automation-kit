@@ -2,9 +2,9 @@
   "_note": "DEMO FIXTURE: hand-written example response for the demo, NOT output of any model.",
   "hazards": [
     {
-      "hazard": "Old rusted wheeled fire extinguisher, condition and inspection status unclear",
-      "risk_level": "medium",
-      "suggested_action": "Check inspection tag and pressure; replace or service if overdue"
+      "hazard": "Machine guard removed from the press: belt drive and gears exposed (caught-in, entanglement)",
+      "risk_level": "critical",
+      "suggested_action": "Lock out the press, refit the guard before restart, and check why it was removed"
     }
   ],
   "unclear": []

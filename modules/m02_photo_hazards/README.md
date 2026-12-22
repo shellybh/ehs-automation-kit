@@ -14,7 +14,7 @@ Pipeline: downscale (Pillow, longest side 1024 px by default, JPEG) -> `common/l
 - Tests: `uv run pytest`
 
 ### Eval
-`uv run python -m modules.m02_photo_hazards.eval` prints recall per image and overall, split real vs synthetic. Recall = share of the expected hazards approved by a safety officer (`eval_images/labels.json`) covered by at least one finding. Matching:
+`uv run python -m modules.m02_photo_hazards.eval` prints recall per image and overall, split real vs synthetic. Images whose labels are not approved yet (`approved: false`) are skipped; `--include-drafts` scores them too and marks them DRAFT. Recall = share of the expected hazards approved by a safety officer (`eval_images/labels.json`) covered by at least one finding. Matching:
 - live mode: an LLM judge compares expected and found hazards (one extra text call per image);
 - demo mode: a deterministic keyword matcher (synonym normalisation, then overlap of keywords on the finding's hazard text). It is crude and can over- or under-match; one finding may cover two labels.
 
@@ -23,10 +23,10 @@ Precision is not measured (extra findings are not penalised).
 ## Limitations
 - In live mode the photo is sent to the model provider as it is, only downscaled. People in it are not blurred: photograph hazards, not people.
 - Submitted findings and their downscaled photos are saved under `data/queue/` (not committed). Findings not yet sent for approval live in the browser session only.
-- Only 8 images (3 real Wikimedia Commons photos, 5 synthetic Gemini images): a small eval, not a reliable accuracy estimate.
+- Only 8 images (2 real photos: one from Wikimedia Commons, one taken by the project owner; 6 synthetic Gemini images): a small eval, not a reliable accuracy estimate.
 - Synthetic images are weaker evidence than field photos.
 - Demo scores come from hand-written fixtures, not a model: they test the pipeline only.
-- The fixtures deliberately omit 2 labelled hazards (img02 oil stain, img03 metal bars on the floor) so the eval shows misses. The demo recall (87%, 13/15) is a pipeline check, not model accuracy.
+- The demo recall (100%, 11/11) is a pipeline check, not model accuracy: the fixtures were written to match the labels.
 - Live mode model names are placeholders, and the LLM judge currently uses the same provider as the analyzer (self-grading bias). Set the models and split the judge before a real live run.
 - Risk levels are the model's draft judgement; the approvers decide, and cannot change the level, which also sets the waiting limit before escalation.
 - A photo shows a moment, not the whole workplace; the model can miss hazards or see ones that are not there.
