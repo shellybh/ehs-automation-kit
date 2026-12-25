@@ -83,7 +83,7 @@ def owner_options() -> list[str]:
     return [e.name for e in load_employees()] + [OFFICER]
 
 
-def _read(name: str, model) -> list:
+def read_rows(name: str, model) -> list:
     path = queue_dir() / name
     if not path.exists():
         return []
@@ -98,7 +98,7 @@ def _read(name: str, model) -> list:
     return rows
 
 
-def _append(name: str, row: BaseModel) -> None:
+def append_row(name: str, row: BaseModel) -> None:
     path = queue_dir() / name
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as fh:
@@ -106,12 +106,12 @@ def _append(name: str, row: BaseModel) -> None:
 
 
 def _items() -> dict[str, Item]:
-    return {i.item_id: i for i in _read(ITEMS, Item)}
+    return {i.item_id: i for i in read_rows(ITEMS, Item)}
 
 
 def _decisions() -> dict[str, list[Decision]]:
     out: dict[str, list[Decision]] = {}
-    for d in _read(DECISIONS, Decision):
+    for d in read_rows(DECISIONS, Decision):
         out.setdefault(d.item_id, []).append(d)
     return out
 
@@ -162,7 +162,7 @@ def _submit(item: Item, image: bytes | None = None) -> str:
             path = queue_dir() / "images" / item.image_name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(image)
-        _append(ITEMS, item)
+        append_row(ITEMS, item)
     return "queued"
 
 
@@ -277,7 +277,7 @@ def approve(item_id: str, stage: Stage, action_text: str, owner: str,
                 [CorrectiveAction(action_id=item_id, text=action_text, owner=owner,
                                   due_date=due_date, source=source, source_ref=ref)],
                 action_queue.default_queue_path())
-        _append(DECISIONS, Decision(item_id=item_id, stage=stage, approve=True,
+        append_row(DECISIONS, Decision(item_id=item_id, stage=stage, approve=True,
                                     action_text=action_text, owner=owner, due_date=due_date,
                                     level=None if level == model_level else level,
                                     decided_on=clock.today()))
@@ -292,7 +292,7 @@ def reject(item_id: str, stage: Stage, reason: str) -> bool:
             return False
         if not reason.strip():
             raise ValueError("Write why the item is rejected.")
-        _append(DECISIONS, Decision(item_id=item_id, stage=stage, approve=False,
+        append_row(DECISIONS, Decision(item_id=item_id, stage=stage, approve=False,
                                     reason=reason.strip(), decided_on=clock.today()))
     return True
 

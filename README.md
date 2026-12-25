@@ -26,7 +26,7 @@ A worker's report in Hebrew, Arabic or Russian becomes a structured Hebrew form;
 ![m03 tab: a Russian report turned into a Hebrew form with missing location and time, approved by the manager and then by the safety officer](docs/gifs/m03.gif)
 
 ### m04 Corrective actions
-One approval screen for reports and photo findings (manager, then safety officer); escalation of overdue actions and of items left waiting, in plain Python; a hierarchy-of-controls class with a stronger suggestion. [Module README](modules/m04_corrective_actions/README.md)
+One approval screen for reports and photo findings (manager, then safety officer); escalation of overdue actions and of items left waiting, in plain Python; closing an action only after the safety officer writes how it was verified; a hierarchy-of-controls class with a stronger suggestion. [Module README](modules/m04_corrective_actions/README.md)
 
 ![m04 tab: overdue escalation table and classified corrective actions](docs/gifs/m04.gif)
 
@@ -55,7 +55,7 @@ flowchart LR
     data --> m05
 ```
 
-One approval queue makes it one system: photo findings (m02) and incident reports (m03) pass the direct manager and then the safety officer. What the officer approves joins the corrective-action queue (m04) and feeds the toolbox talk (m05). The queue is two local JSON-lines files in `data/queue/` (not committed).
+One approval queue makes it one system: photo findings (m02) and incident reports (m03) pass the direct manager and then the safety officer. What the officer approves joins the corrective-action queue (m04) and feeds the toolbox talk (m05). The queue is kept in local JSON-lines files in `data/queue/` (not committed).
 
 | Module | LLM? | Why / why not |
 |---|---|---|
@@ -86,7 +86,7 @@ What the live runs also found: the first m04 run failed on the 2 "not enough inf
 
 | Check | Result (demo mode, fixtures) | What it shows |
 |---|---|---|
-| `pytest` | 468 passed | Rules, validation, queues, privacy checks, UI and workflow files |
+| `pytest` | 483 passed | Rules, validation, queues, privacy checks, UI and workflow files |
 | m02 recall on 8 labelled images | 11/11 = 100% | Pipeline and keyword matcher. The fixtures were written to match the labels |
 | m03 fields on 7 sample reports | date, time and place 7/7; 0 invented | Pipeline and scoring |
 | m04 accuracy on 22 labelled actions | 19/22 = 86% | Pipeline and scoring. The 3 misses were written into the fixture on purpose |
@@ -246,7 +246,7 @@ A support tool for the safety officer, not a substitute for a professional decis
 ![לשונית m03: דיווח ברוסית שהופך לטופס בעברית, עם מקום ושעה חסרים, ומאושר על ידי המנהל ואחריו הממונה](docs/gifs/m03.gif)
 
 ### m04 פעולות מתקנות
-מסך אישור אחד לדיווחים ולממצאי תמונה (מנהל, ואחריו ממונה); פעולות באיחור ופריטים שמחכים לאישור יותר מדי זמן מדווחים לדרג גבוה יותר (בפייתון רגיל); וסיווג לפי מדרג הבקרות עם הצעה חזקה יותר. [README המודול](modules/m04_corrective_actions/README.md)
+מסך אישור אחד לדיווחים ולממצאי תמונה (מנהל, ואחריו ממונה); פעולות באיחור ופריטים שמחכים לאישור יותר מדי זמן מדווחים לדרג גבוה יותר (בפייתון רגיל); סגירת פעולה רק אחרי שהממונה כתב איך אימת את הביצוע; וסיווג לפי מדרג הבקרות עם הצעה חזקה יותר. [README המודול](modules/m04_corrective_actions/README.md)
 
 ![לשונית m04: טבלת הסלמה ופעולות מתקנות מסווגות](docs/gifs/m04.gif)
 
@@ -279,7 +279,7 @@ flowchart RL
 
 <div dir="rtl">
 
-תור אישורים אחד הופך את זה למערכת אחת: ממצאי תמונה (m02) ודיווחי אירועים (m03) עוברים מנהל ישיר ואחריו ממונה בטיחות. מה שהממונה אישר נכנס לתור הפעולות המתקנות (m04) ומזין את שיחת הבטיחות (m05). התור הוא שני קובצי JSON-lines מקומיים ב-`data/queue/` (לא נשמרים ב-git).
+תור אישורים אחד הופך את זה למערכת אחת: ממצאי תמונה (m02) ודיווחי אירועים (m03) עוברים מנהל ישיר ואחריו ממונה בטיחות. מה שהממונה אישר נכנס לתור הפעולות המתקנות (m04) ומזין את שיחת הבטיחות (m05). התור נשמר בקובצי JSON-lines מקומיים ב-`data/queue/` (לא נשמרים ב-git).
 
 | מודול | מודל שפה? | למה כן / למה לא |
 |---|---|---|
@@ -310,7 +310,7 @@ flowchart RL
 
 | בדיקה | תוצאה (מצב הדגמה) | מה היא מראה |
 |---|---|---|
-| `pytest` | 468 עברו | חוקים, אימות, תורים, בדיקות פרטיות, ממשק וקובצי workflow |
+| `pytest` | 483 עברו | חוקים, אימות, תורים, בדיקות פרטיות, ממשק וקובצי workflow |
 | recall של m02 על 8 תמונות מתויגות | 11/11 = 100% | הצינור ומתאם מילות המפתח. ה-fixtures נכתבו כך שיתאימו לתוויות |
 | שדות m03 על 7 דיווחי הדוגמה | תאריך, שעה ומקום 7/7; 0 הומצאו | הצינור והניקוד |
 | דיוק m04 על 22 פעולות מתויגות | 19/22 = 86% | הצינור והניקוד. 3 ההחמצות נכתבו ל-fixture בכוונה |

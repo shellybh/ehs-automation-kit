@@ -67,7 +67,7 @@ def test_manager_then_officer_in_the_screen(item):
 
 
 def test_passed_manager_date_is_empty_and_blocks(item):
-    approvals._append(approvals.DECISIONS, approvals.Decision(
+    approvals.append_row(approvals.DECISIONS, approvals.Decision(
         item_id=item, stage="manager", approve=True, action_text="לתקן",
         owner=NAMES[MANAGER], due_date=clock.today() - timedelta(days=1), decided_on=clock.today()))
     at = screen()
