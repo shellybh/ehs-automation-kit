@@ -4,7 +4,7 @@
 Corrective actions are often the weakest kind ("talk to the worker", "send a message"), and the ones that matter go overdue unnoticed in a spreadsheet.
 
 ## What is automated
-- **Hierarchy-of-controls check (LLM):** every action is classified as elimination, substitution, engineering, administrative or PPE, with a one-line reason and, where realistic, a stronger action from a higher level. This needs judgement on free text, so it uses an LLM. All actions go in one call (identical texts once). Only the action id and text are sent, not the owner field. If the text is too vague, the model is told to say what is missing instead of guessing. Code rejects a "stronger" suggestion that is not on a higher level.
+- **Hierarchy-of-controls check (LLM):** every action is classified as elimination, substitution, engineering, administrative or PPE, with a one-line reason and, where realistic, a stronger action from a higher level. This needs judgement on free text, so it uses an LLM. All actions go in one call (identical texts once). Only the action id and text are sent, not the owner field; employee names and contact details are removed from the text first (`common/privacy.py`). If the text is too vague, the model is told to say what is missing instead of guessing. Code rejects a "stronger" suggestion that is not on a higher level.
 - **Overdue escalation (plain Python, no AI):** a date comparison needs no model. Open actions past their due date: 1-7 days to the action owner, 8-30 to the safety officer, 31 or more to plant management. These thresholds are an example policy, not a legal requirement; in a real plant they are agreed with management. They depend only on days overdue, not on hazard severity, so an overdue action on a life-threatening hazard climbs no faster. The report is a file; nothing is sent.
 - **Waiting items (plain Python):** a report or finding still waiting for approval is escalated after 1 day if critical, 3 days if high or serious, 7 days otherwise, counted from submission to the report date. Waiting at the manager goes to the safety officer; waiting at the officer goes to plant management. Also an example policy.
 - **Approval screen:** the two-step approval of m02 and m03 items is drawn at the top of this tab (`app/approval_ui.py`).
@@ -19,12 +19,13 @@ Inputs: `data/corrective_actions.csv` plus the queue `data/queue/m04_corrective_
 - Tests: `uv run pytest`
 
 ### Eval
-`eval_set.json` has 22 hand-written actions: 20 labelled with a class (4 per class) and 2 too vague to classify. **The labels were verified by a safety officer on 2026-12-08.** The demo fixtures (`fixtures/m04_corrective_actions/`) are also hand-written, with 3 deliberate misses, so the demo figure (19/22) is a check of the pipeline and **not model accuracy**. No live run has been made yet.
+`eval_set.json` has 22 hand-written actions: 20 labelled with a class (4 per class) and 2 too vague to classify. **The labels were verified by a safety officer on 2026-12-08.** The demo fixtures (`fixtures/m04_corrective_actions/`) are also hand-written, with 3 deliberate misses, so the demo figure (19/22) is a check of the pipeline and **not model accuracy**. Live results: main README, "Evaluation". The name removal changes none of the eval or demo texts (tested), so those scores still describe the prompt that is sent.
 
 ## Limitations
 - Some actions sit between two levels (a ladder replaced by a scaffold, a convex mirror, a damaged cable replaced); another safety officer could label them differently.
 - 22 short Hebrew sentences are a small eval. The quality of the stronger suggestions is not measured.
 - The model sees only the action text, not the hazard or the site, so a suggestion may be impractical.
+- Name removal is a safety net: contractors, nicknames and misspellings get through, and an everyday word that is also a name (מרום, שמש) is removed too, which can blur an action.
 - Demo mode cannot classify actions that are not in the fixture (for example new m02 findings).
 - The shared Claude adapter caps output at 2048 tokens, which may be too small for one call on this list; the call would then fail with an error. Not tested live.
 - The scheduled Action sees only the committed demo data (the queue is not committed) and a frozen date.

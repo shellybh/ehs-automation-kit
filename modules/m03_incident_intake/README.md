@@ -74,7 +74,7 @@ Fields are exactly those of `common/schemas.py::Incident`, dates as ISO `YYYY-MM
 - Severity, category, routing and the 5 Why chain are drafts of a model's judgement. The `השערה לבדיקה` steps are model proposals, not findings, and code cannot verify that a step marked as fact really is in the report; the real root-cause inquiry is the safety officer's.
 - The name check is a safety net, not anonymisation. It does not catch: people who are not in `data/employees.csv` (contractors, visitors); nicknames, misspellings or initials; names left in Arabic, Cyrillic or Latin letters or transliterated differently; names with Hebrew prefixes other than ו and ל; name parts that are also everyday words (שמש, מרום, פאר, בשיר, מלכה, דגן) or shorter than 3 letters, unless the full name appears; other identifiers (employee id, job plus shift). It can also block an innocent word that equals someone's name. It checks the model output only: the report text is still sent to the provider in live mode.
 - There is no login: in the demo anyone can pick who is reporting and who is approving. Decisions are logged with stage and date but not with a verified identity; undoing a rejection means editing the file by hand.
-- The corrective action is free text written by the approvers. It is not checked for names, and in live mode m04 sends it to the model provider.
+- The corrective action is free text written by the approvers. In live mode m04 sends it to the model provider after removing employee names and contact details (`common/privacy.py`); other names get through.
 - The HTTP endpoint is for localhost demos only: no authentication, no TLS.
 - Free-tier Gemini may use inputs to improve Google products: demo and fictional data only.
 
