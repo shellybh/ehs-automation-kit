@@ -1,9 +1,12 @@
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
 from common import data
 from common.schemas import CorrectiveAction, Employee, Exposure, Incident, Role
+from modules.m01_compliance_dates import rules
+from modules.m01_compliance_dates.requirements import load_requirements
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -64,3 +67,18 @@ def test_generator_is_reproducible(tmp_path):
     committed = {p.name: p.read_bytes() for p in (ROOT / "data").iterdir()
                  if p.suffix in {".csv", ".json"}}
     assert committed == snapshots[0]
+
+
+def test_the_plant_looks_like_a_plant_that_is_mostly_on_time():
+    """A few late checks and a few due soon. Before 2026-12-25, 70 of the 117 rows were overdue."""
+    due, _ = rules.build(data.load_employees(), data.load_roles(), data.load_exposures(),
+                         load_requirements(), date(2026, 11, 30))
+    counts = due.status.value_counts()
+    assert 10 <= counts["overdue"] <= 15 and 3 <= counts["due_soon"] <= 12
+    assert set(due[due.status == "overdue"].manager_id.dropna()) == {"E001", "E002"}
+
+
+def test_no_check_is_older_than_the_employment():
+    hired = {e.employee_id: e.hire_date for e in data.load_employees()}
+    assert all(x.last_done is None or x.last_done >= hired[x.employee_id]
+               for x in data.load_exposures())
