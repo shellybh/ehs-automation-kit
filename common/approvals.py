@@ -1,5 +1,7 @@
 """The approval queue of photo findings and incident reports: the reporter's direct manager,
 then the safety officer. A reporter with no manager (or no employee id) goes to the officer only.
+Only the officer ends an item: a manager's rejection is a recommendation. A serious or critical
+incident, or a critical photo finding, waits at both from the start; the officer may decide first.
 
 data/queue/approval_items.jsonl      one submitted item per line
 data/queue/approval_decisions.jsonl  one decision per line; an item's status is derived from these
@@ -11,17 +13,19 @@ import hashlib
 import threading
 from datetime import date
 from pathlib import Path
-from typing import Literal
+from typing import Literal, get_args
 
 from pydantic import BaseModel, ValidationError, model_validator
 
 from common import action_queue, clock
 from common.config import get_settings
 from common.data import load_employees
-from common.schemas import CorrectiveAction, Employee, Finding, Incident
+from common.schemas import CorrectiveAction, Employee, Finding, Incident, RiskLevel, Severity
 
 OFFICER = "ממונה בטיחות"
 Stage = Literal["manager", "officer"]
+URGENT_SEVERITY = ("serious", "critical")  # incidents the officer sees at once
+URGENT_RISK = ("critical",)  # photo findings the officer sees at once
 ITEMS, DECISIONS = "approval_items.jsonl", "approval_decisions.jsonl"
 _LOCK = threading.RLock()  # the endpoint is threaded
 
@@ -49,6 +53,7 @@ class Decision(BaseModel):
     owner: str = ""
     due_date: date | None = None
     reason: str = ""  # required when approve is False
+    level: str | None = None  # the officer's corrected severity or risk level; None = unchanged
     decided_on: date
 
 
@@ -111,18 +116,38 @@ def _decisions() -> dict[str, list[Decision]]:
     return out
 
 
-def _status_of(item: Item, decisions: list[Decision]) -> str:
-    if any(not d.approve for d in decisions):
-        return "rejected"
+def is_urgent(payload: Incident | Finding) -> bool:
+    if isinstance(payload, Incident):
+        return payload.severity in URGENT_SEVERITY
+    return payload.risk_level in URGENT_RISK
+
+
+def _open_stages(item: Item, decisions: list[Decision]) -> tuple[Stage, ...]:
+    """Who may decide now. Empty once the officer decided."""
     if any(d.stage == "officer" for d in decisions):
-        return "approved"
+        return ()
     if decisions or manager_of(item.reporter_id) is None:
-        return "officer"
-    return "manager"
+        return ("officer",)
+    if is_urgent(item.incident or item.finding):
+        return ("officer", "manager")
+    return ("manager",)
+
+
+def _status_of(item: Item, decisions: list[Decision]) -> str:
+    if stages := _open_stages(item, decisions):
+        return stages[0]
+    final = next(d for d in decisions if d.stage == "officer")
+    return "approved" if final.approve else "rejected"
+
+
+def _is_open_at(item_id: str, stage: Stage) -> bool:
+    item = _items().get(item_id)
+    return item is not None and stage in _open_stages(item, _decisions().get(item_id, []))
 
 
 def status(item_id: str) -> str | None:
-    """"manager" | "officer" | "approved" | "rejected", or None for an unknown item."""
+    """"manager" | "officer" | "approved" | "rejected", or None for an unknown item. An urgent
+    item is "officer" from the start, even while its manager may still propose an action."""
     item = _items().get(item_id)
     return None if item is None else _status_of(item, _decisions().get(item_id, []))
 
@@ -155,15 +180,14 @@ def submit_finding(finding: Finding, reporter_id: str | None, image: bytes | Non
 
 
 def waiting() -> dict[str, list[Item]]:
-    """Items waiting for a decision, by approver id; "" is the safety officer."""
+    """Items waiting for a decision, by approver id; "" is the safety officer. An urgent item
+    is listed under both until its manager decides."""
     decisions = _decisions()
     out: dict[str, list[Item]] = {}
     for item in _items().values():
-        state = _status_of(item, decisions.get(item.item_id, []))
-        if state == "manager":
-            out.setdefault(manager_of(item.reporter_id), []).append(item)
-        elif state == "officer":
-            out.setdefault("", []).append(item)
+        for stage in _open_stages(item, decisions.get(item.item_id, [])):
+            approver = manager_of(item.reporter_id) if stage == "manager" else ""
+            out.setdefault(approver, []).append(item)
     return out
 
 
@@ -173,39 +197,72 @@ def last_decision(item_id: str) -> Decision | None:
 
 
 def rejection_reason(item_id: str) -> str | None:
-    return next((d.reason for d in _decisions().get(item_id, []) if not d.approve), None)
+    """The officer's reason, or None if the item was not rejected."""
+    return _reason_at(item_id, "officer")
+
+
+def manager_rejection(item_id: str) -> str | None:
+    """Why the manager recommends rejecting, or None."""
+    return _reason_at(item_id, "manager")
+
+
+def _reason_at(item_id: str, stage: Stage) -> str | None:
+    return next((d.reason for d in _decisions().get(item_id, [])
+                 if d.stage == stage and not d.approve), None)
 
 
 def level(item: Item) -> str:
     return item.incident.severity if item.incident else item.finding.risk_level
 
 
+def level_options(item: Item) -> tuple[str, ...]:
+    return get_args(Severity if item.incident else RiskLevel)
+
+
+def _with_level(item: Item, new_level: str | None) -> Item:
+    """A copy with the corrected level. The queue file keeps the model's value."""
+    if new_level is None:
+        return item
+    if item.incident:
+        return item.model_copy(
+            update={"incident": item.incident.model_copy(update={"severity": new_level})})
+    return item.model_copy(
+        update={"finding": item.finding.model_copy(update={"risk_level": new_level})})
+
+
 def days_waiting(item: Item, today: date | None = None) -> int:
     return ((today or clock.today()) - item.submitted_on).days
 
 
-def prefill(item: Item, today: date | None = None) -> tuple[str, str, date | None]:
-    """(action, owner, due date) shown to the current approver. A passed date is dropped."""
+def prefill(item: Item, today: date | None = None,
+            new_level: str | None = None) -> tuple[str, str, date | None]:
+    """(action, owner, due date) shown to the current approver. A passed date is dropped. With no
+    manager proposal, a finding's due date follows `new_level`, the officer's corrected level."""
     today = today or clock.today()
     previous = last_decision(item.item_id)
-    if previous is not None:
+    if previous is not None and previous.approve:
         action, owner, due = previous.action_text, previous.owner, previous.due_date
     else:
         manager = manager_of(item.reporter_id)
         action = item.finding.suggested_action if item.finding else ""
         owner = person_name(manager)
-        due = (action_queue.default_due_date(item.finding.risk_level, today)
+        due = (action_queue.default_due_date(new_level or item.finding.risk_level, today)
                if item.finding else None)
     return action, owner, due if due and due >= today else None
 
 
 def approve(item_id: str, stage: Stage, action_text: str, owner: str,
-            due_date: date | None) -> bool:
-    """False if the item is not waiting at `stage`. The officer's approval writes the corrective
+            due_date: date | None, level: str | None = None) -> bool:
+    """False if the item is not waiting at `stage`. `level` is the officer's severity or risk
+    level; it is logged only if it differs from the model's. The officer's approval writes the corrective
     action before the decision, so a retry after a failure skips the action already queued."""
     with _LOCK:
-        if status(item_id) != stage:
+        if not _is_open_at(item_id, stage):
             return False
+        item = _items()[item_id]
+        model_level = item.incident.severity if item.incident else item.finding.risk_level
+        if level is not None and (stage != "officer" or level not in level_options(item)):
+            raise ValueError("Only the safety officer can change the level, to a value on the list.")
         action_text = action_text.strip()
         if not action_text:
             raise ValueError("A corrective action is required.")
@@ -214,7 +271,6 @@ def approve(item_id: str, stage: Stage, action_text: str, owner: str,
         if due_date is None or due_date < clock.today():
             raise ValueError("A due date that is not in the past is required.")
         if stage == "officer":
-            item = _items()[item_id]
             source = "incident" if item.incident else "finding"
             ref = item.incident.incident_id if item.incident else item.finding.finding_id
             action_queue.append_actions(
@@ -223,14 +279,16 @@ def approve(item_id: str, stage: Stage, action_text: str, owner: str,
                 action_queue.default_queue_path())
         _append(DECISIONS, Decision(item_id=item_id, stage=stage, approve=True,
                                     action_text=action_text, owner=owner, due_date=due_date,
+                                    level=None if level == model_level else level,
                                     decided_on=clock.today()))
     return True
 
 
 def reject(item_id: str, stage: Stage, reason: str) -> bool:
-    """False if the item is not waiting at `stage`. Rejection is final and needs a reason."""
+    """False if the item is not waiting at `stage`. A reason is required. The
+    officer's rejection is final; a manager's passes the item to the officer."""
     with _LOCK:
-        if status(item_id) != stage:
+        if not _is_open_at(item_id, stage):
             return False
         if not reason.strip():
             raise ValueError("Write why the item is rejected.")
@@ -240,9 +298,9 @@ def reject(item_id: str, stage: Stage, reason: str) -> bool:
 
 
 def approved() -> list[tuple[Item, Decision]]:
-    """Officer-approved items, each with the officer's decision."""
+    """Officer-approved items with the officer's level, each with the officer's decision."""
     items = _items()
-    return [(items[item_id], d) for item_id, rows in _decisions().items() for d in rows
+    return [(_with_level(items[item_id], d.level), d) for item_id, rows in _decisions().items() for d in rows
             if d.stage == "officer" and d.approve and item_id in items]
 
 

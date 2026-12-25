@@ -45,7 +45,7 @@ def test_unicode_line_breaks_in_text_do_not_break_the_queue():
 def test_unicode_line_breaks_in_a_reason_do_not_break_the_queue():
     approvals.submit_incident(incident(), "E003")
     approvals.reject("I-M03-r0000001", "manager", ODD)
-    assert approvals.rejection_reason("I-M03-r0000001") == ODD.strip()
+    assert approvals.manager_rejection("I-M03-r0000001") == ODD.strip()
 
 
 def test_another_hazard_from_the_same_photo_is_a_new_item(tmp_path):

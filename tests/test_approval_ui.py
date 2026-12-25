@@ -82,11 +82,15 @@ def test_reject_in_the_screen_needs_a_reason(item):
     assert at.warning and approvals.status(item) == "manager"
     at.text_input(key=f"ap_reason_manager_{item}").set_value("כפול")
     at.button(key=f"ap_no_manager_{item}").click().run()
+    assert not at.exception and approvals.status(item) == "officer"  # the officer decides
+    at.text_input(key=f"ap_reason_officer_{item}").set_value("כפול")
+    at.button(key=f"ap_no_officer_{item}").click().run()
     assert not at.exception and approvals.status(item) == "rejected" and actions() == []
 
 
 def test_resubmitting_a_rejected_report_shows_the_reason(item):
-    approvals.reject(item, "manager", "כפול")
+    approvals.reject(item, "manager", "לא ברור")
+    approvals.reject(item, "officer", "כפול")
 
     def app():
         from modules.m03_incident_intake import ui

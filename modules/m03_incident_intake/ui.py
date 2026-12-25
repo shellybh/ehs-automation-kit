@@ -114,7 +114,10 @@ def _submit_section(inc) -> None:
             st.error(str(e))
             return
         if outcome == "queued":
-            first = approvals.person_name(approvals.manager_of(reporter))
+            manager = approvals.manager_of(reporter)
+            first = approvals.person_name(manager)
+            if manager and approvals.is_urgent(inc):
+                first += f", {approvals.OFFICER} ({inc.severity}: both at once)"
             st.success(f"Sent for approval to: {first}")
         elif outcome == "already_rejected":
             reason = approvals.rejection_reason(f"I-{inc.incident_id}") or ""

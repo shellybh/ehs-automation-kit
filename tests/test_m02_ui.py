@@ -42,7 +42,8 @@ def test_resending_a_rejected_finding_shows_the_reason(monkeypatch):
     at.selectbox(key="m02_reporter").set_value("E003").run()
     at.button(key="m02_submit").click().run()
     for item in approvals.waiting()["E001"]:
-        approvals.reject(item.item_id, "manager", "כפול")
+        approvals.reject(item.item_id, "manager", "לא ברור")
+        approvals.reject(item.item_id, "officer", "כפול")
     at.button(key="m02_submit").click().run()
     assert not at.exception and approvals.waiting() == {}
     assert any("כפול" in e.value for e in at.error)

@@ -95,6 +95,7 @@ def test_decided_items_are_never_escalated():
     approved, rejected = submit(reporter=None), submit(fid="img02-bbbb-01")
     approvals.approve(approved, "officer", "a", approvals.OFFICER, later(20))
     approvals.reject(rejected, "manager", "duplicate")
+    approvals.reject(rejected, "officer", "duplicate")
     assert escalation.escalate_waiting(later(30)) == []
 
 
