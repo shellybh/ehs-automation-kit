@@ -140,7 +140,7 @@ Method and assumptions:
 - Input is the real prompt built by the module code, plus the system prompt and the JSON schema that `llm.py` appends. Output is the size of the demo fixture. m02 and m03 are averages over the 8 images and 7 samples.
 - Text tokens are approximated as 4 characters per token for ASCII and 2 for other scripts (Hebrew, Arabic, Cyrillic). No tokenizer was run, and real figures could easily differ by a factor of 2.
 - m02 images are downscaled to a longest side of 1024 px; image tokens are approximated as width x height / 750 (about 950 on average).
-- In the live run, valid m05 talks had 150 to 229 words; the demo fixture has 241, so the m05 output estimate is probably a little high.
+- In the live run, valid m05 talks had 150 to 229 words; the demo fixture has 244, so the m05 output estimate is probably a little high.
 - Not included: the one retry, the m02 eval judge call, model reasoning tokens, and batch or prompt-caching discounts (not implemented).
 - Gemini free tier has rate limits, and Google may use its data to improve products: demo data only.
 
@@ -368,7 +368,7 @@ uv run python -m modules.m05_toolbox_talk.eval
 - הקלט הוא ה-prompt האמיתי שקוד המודול בונה, בתוספת הוראת המערכת וסכמת ה-JSON ש-`llm.py` מוסיף. הפלט הוא גודל ה-fixture של ההדגמה. ב-m02 וב-m03 זה ממוצע על 8 התמונות ו-7 הדוגמאות.
 - טוקני טקסט מוערכים ב-4 תווים לטוקן ב-ASCII ו-2 בכתבים אחרים (עברית, ערבית, קירילית). לא הורץ tokenizer, והמספרים האמיתיים יכולים בקלות להיות שונים פי 2.
 - תמונות m02 מוקטנות לצלע ארוכה של 1024 פיקסלים; טוקני התמונה מוערכים כרוחב x גובה / 750 (כ-950 בממוצע).
-- בהרצה החיה, שיחות m05 תקינות היו באורך 150 עד 229 מילים; ב-fixture של ההדגמה יש 241, ולכן הערכת הפלט של m05 כנראה מעט גבוהה.
+- בהרצה החיה, שיחות m05 תקינות היו באורך 150 עד 229 מילים; ב-fixture של ההדגמה יש 244, ולכן הערכת הפלט של m05 כנראה מעט גבוהה.
 - לא נכללים: הניסיון החוזר, קריאת השופט בהערכת m02, טוקני חשיבה של המודל, והנחות batch או prompt caching (לא מומשו).
 - ל-Gemini free tier יש מגבלות קצב, ו-Google רשאית להשתמש בנתונים לשיפור מוצריה: נתוני דמו בלבד.
 
