@@ -16,12 +16,12 @@ Which periodic checks and trainings are due or overdue, and a weekly e-mail file
 ![m01 tab: overdue counts, exceptions and a manager e-mail preview](docs/gifs/m01.gif)
 
 ### m02 Photo hazards
-A safety-walk photo becomes draft findings. The person who took it sends them for approval: first the direct manager, then the safety officer. Only officer-approved findings become corrective actions. [Module README](modules/m02_photo_hazards/README.md)
+A safety-walk photo becomes draft findings. The person who took it sends them for approval: first the direct manager, then the safety officer (a critical finding reaches the officer at once). Only officer-approved findings become corrective actions. [Module README](modules/m02_photo_hazards/README.md)
 
 ![m02 tab: a photo, its findings sent for approval, approved by the manager and then by the safety officer](docs/gifs/m02.gif)
 
 ### m03 Incident intake
-A worker's report in Hebrew, Arabic or Russian becomes a structured Hebrew form; missing fields are flagged. The direct manager writes the corrective action, owner and due date; the safety officer reviews them, may edit them, and approves or rejects. A worker with no manager goes to the officer only. [Module README](modules/m03_incident_intake/README.md)
+A worker's report in Hebrew, Arabic or Russian becomes a structured Hebrew form; missing fields are flagged. The direct manager writes the corrective action, owner and due date; the safety officer reviews them, may edit them and correct the severity, and approves or rejects. A manager's rejection is a recommendation: the officer decides. A serious or critical incident reaches the officer at once, without waiting for the manager. A worker with no manager goes to the officer only. [Module README](modules/m03_incident_intake/README.md)
 
 ![m03 tab: a Russian report turned into a Hebrew form with missing location and time, approved by the manager and then by the safety officer](docs/gifs/m03.gif)
 
@@ -86,7 +86,7 @@ What the live runs also found: the first m04 run failed on the 2 "not enough inf
 
 | Check | Result (demo mode, fixtures) | What it shows |
 |---|---|---|
-| `pytest` | 442 passed | Rules, validation, queues, privacy checks, UI and workflow files |
+| `pytest` | 466 passed | Rules, validation, queues, privacy checks, UI and workflow files |
 | m02 recall on 8 labelled images | 11/11 = 100% | Pipeline and keyword matcher. The fixtures were written to match the labels |
 | m03 fields on 7 sample reports | date, time and place 7/7; 0 invented | Pipeline and scoring |
 | m04 accuracy on 22 labelled actions | 19/22 = 86% | Pipeline and scoring. The 3 misses were written into the fixture on purpose |
@@ -115,7 +115,8 @@ In live mode, `--runs 3` repeats an eval and shows mean and range, and `--out fi
 - **Voice notes** are supported in code (faster-whisper) but have never been run on real audio.
 - **Privacy checks are a safety net, not anonymisation.** m03 and m05 look for names from the employee list and, in m05, some contact formats. Contractors, nicknames and misspellings get through. In m03 live mode the raw report text reaches the provider, and in m04 live mode the text of each corrective action is sent as written, with no name check.
 - **Photos are not anonymised.** In m02 live mode the photo, including any people in it, is sent to the model provider; it is only downscaled. Photograph hazards, not people.
-- **Demo approvals have no login.** Anyone can pick who is reporting and who is approving. The officer cannot return an item to the manager, and nobody is notified: rejection is final, and the reason is shown only when the same report or photo is sent again.
+- **Demo approvals have no login.** Anyone can pick who is reporting and who is approving. The officer cannot return an item to the manager, and nobody is notified: the officer's rejection is final, and the reason is shown only when the same report or photo is sent again.
+- **The model's severity decides what is urgent.** A serious incident the model calls minor waits for the manager first; the officer can correct the level only when it reaches them. The same holds for a critical photo finding that the model rates lower.
 - **m01 covers** noise, periodic safety training, work at height and forklift only, for Israel. No chemicals or dust: their frequency depends on environmental monitoring results.
 - **Small evals:** 8 images (6 synthetic, 2 real photos), 7 reports and 22 short Hebrew actions. Synthetic images are weaker evidence than field photos.
 - **Not a product:** no user accounts or audit trail, no links to real systems, nothing is sent, and the n8n endpoint has no authentication (localhost only).
@@ -235,12 +236,12 @@ A support tool for the safety officer, not a substitute for a professional decis
 ![לשונית m01: מספר הפריטים באיחור, חריגים ותצוגה מקדימה של דוא"ל למנהל](docs/gifs/m01.gif)
 
 ### m02 זיהוי מפגעים בתמונה
-תמונה מסיור בטיחות הופכת לטיוטת ממצאים. מי שצילם שולח אותם לאישור: קודם המנהל הישיר, ואחריו ממונה הבטיחות. רק ממצאים שהממונה אישר הופכים לפעולות מתקנות. [README המודול](modules/m02_photo_hazards/README.md)
+תמונה מסיור בטיחות הופכת לטיוטת ממצאים. מי שצילם שולח אותם לאישור: קודם המנהל הישיר, ואחריו ממונה הבטיחות (ממצא קריטי מגיע לממונה מיד). רק ממצאים שהממונה אישר הופכים לפעולות מתקנות. [README המודול](modules/m02_photo_hazards/README.md)
 
 ![לשונית m02: תמונה וממצאים שנשלחים לאישור, אישור מנהל ואישור ממונה](docs/gifs/m02.gif)
 
 ### m03 דיווח על אירוע
-דיווח עובד בעברית, ערבית או רוסית הופך לטופס מובנה בעברית; שדות חסרים מסומנים. המנהל הישיר כותב את הפעולה המתקנת, האחראי ותאריך היעד; ממונה הבטיחות בודק, יכול לתקן, ומאשר או דוחה. עובד בלי מנהל ישיר עובר לממונה בלבד. [README המודול](modules/m03_incident_intake/README.md)
+דיווח עובד בעברית, ערבית או רוסית הופך לטופס מובנה בעברית; שדות חסרים מסומנים. המנהל הישיר כותב את הפעולה המתקנת, האחראי ותאריך היעד; ממונה הבטיחות בודק, יכול לתקן אותם ואת דרגת החומרה, ומאשר או דוחה. דחייה של מנהל היא המלצה בלבד, והממונה מחליט. אירוע חמור או קריטי מגיע לממונה מיד, בלי לחכות למנהל. עובד בלי מנהל ישיר עובר לממונה בלבד. [README המודול](modules/m03_incident_intake/README.md)
 
 ![לשונית m03: דיווח ברוסית שהופך לטופס בעברית, עם מקום ושעה חסרים, ומאושר על ידי המנהל ואחריו הממונה](docs/gifs/m03.gif)
 
@@ -309,7 +310,7 @@ flowchart RL
 
 | בדיקה | תוצאה (מצב הדגמה) | מה היא מראה |
 |---|---|---|
-| `pytest` | 442 עברו | חוקים, אימות, תורים, בדיקות פרטיות, ממשק וקובצי workflow |
+| `pytest` | 466 עברו | חוקים, אימות, תורים, בדיקות פרטיות, ממשק וקובצי workflow |
 | recall של m02 על 8 תמונות מתויגות | 11/11 = 100% | הצינור ומתאם מילות המפתח. ה-fixtures נכתבו כך שיתאימו לתוויות |
 | שדות m03 על 7 דיווחי הדוגמה | תאריך, שעה ומקום 7/7; 0 הומצאו | הצינור והניקוד |
 | דיוק m04 על 22 פעולות מתויגות | 19/22 = 86% | הצינור והניקוד. 3 ההחמצות נכתבו ל-fixture בכוונה |
@@ -342,7 +343,8 @@ uv run python -m modules.m05_toolbox_talk.eval
 - **הודעות קוליות** נתמכות בקוד (faster-whisper) אבל מעולם לא הורצו על אודיו אמיתי.
 - **בדיקות הפרטיות הן רשת ביטחון, לא אנונימיזציה.** m03 ו-m05 מחפשים שמות מרשימת העובדים, ו-m05 גם חלק מפורמטי יצירת הקשר. קבלנים, כינויים ושגיאות כתיב עוברים. במצב חי ב-m03 טקסט הדיווח המקורי מגיע לספק, וב-m04 הטקסט של כל פעולה מתקנת נשלח כפי שנכתב, בלי בדיקת שמות.
 - **התמונות לא עוברות אנונימיזציה.** במצב חי ב-m02 התמונה, כולל אנשים שמופיעים בה, נשלחת לספק המודל; היא רק מוקטנת. מצלמים מפגעים, לא אנשים.
-- **באישורים בהדגמה אין התחברות.** כל אחד יכול לבחור מי מדווח ומי מאשר. הממונה לא יכול להחזיר פריט למנהל, ואין התראות: דחייה היא סופית, והסיבה מוצגת רק כששולחים שוב את אותו דיווח או תמונה.
+- **באישורים בהדגמה אין התחברות.** כל אחד יכול לבחור מי מדווח ומי מאשר. הממונה לא יכול להחזיר פריט למנהל, ואין התראות: דחייה של הממונה היא סופית, והסיבה מוצגת רק כששולחים שוב את אותו דיווח או תמונה.
+- **החומרה שהמודל קובע מכריעה מה דחוף.** אירוע חמור שהמודל סימן כקל מחכה קודם למנהל, והממונה יכול לתקן את הדרגה רק כשהאירוע מגיע אליו. כך גם ממצא קריטי מתמונה שהמודל דירג נמוך יותר.
 - **m01 מכסה** רעש, הדרכת בטיחות תקופתית, עבודה בגובה ומלגזה בלבד, לפי הדין בישראל. בלי כימיקלים או אבק: התדירות שלהם תלויה בתוצאות ניטור סביבתי.
 - **הערכות קטנות:** 8 תמונות (6 סינתטיות, 2 צילומים אמיתיים), 7 דיווחים ו-22 פעולות קצרות בעברית. תמונות סינתטיות הן ראיה חלשה יותר מצילומי שטח.
 - **זה לא מוצר:** אין חשבונות משתמשים או תיעוד פעולות, אין חיבור למערכות אמיתיות, שום דבר לא נשלח, ולנקודת הקצה של n8n אין אימות (localhost בלבד).
