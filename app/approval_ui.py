@@ -3,7 +3,7 @@ manager, or the safety officer) sees only the items waiting at their own stage."
 import streamlit as st
 
 from app import rtl, ui_kit
-from app.labels import bi
+from app.labels import REPORT_TYPES, bi
 from common import approvals, clock
 
 FLASH = "ap_flash"  # a message that survives the rerun after a decision
@@ -48,7 +48,8 @@ def _card(item: approvals.Item, stage: str) -> None:
 def _heading(item: approvals.Item) -> str:
     """The expander label is Markdown, and ids and categories can hold model or file-name text."""
     if inc := item.incident:
-        parts = (inc.incident_id, str(inc.occurred_on), inc.severity, inc.category)
+        parts = (REPORT_TYPES[inc.report_type], inc.incident_id, str(inc.occurred_on), inc.level,
+                 inc.category)
     else:
         f = item.finding
         parts = (bi("Photo finding", "ממצא מתמונה"), f.finding_id, f.risk_level)
@@ -86,7 +87,8 @@ def _decision_fields(item: approvals.Item, stage: str) -> None:
             st.markdown(f"**{bi('Manager proposed', 'המנהל הציע')}:** "
                         f"{rtl.md_escape(previous.action_text)} | "
                         f"{rtl.md_escape(previous.owner)} | {previous.due_date}")
-    level = _level_field(item, suffix) if stage == "officer" else None
+    kind = _type_field(item, suffix) if stage == "officer" and item.incident else None
+    level = _level_field(item, suffix, kind) if stage == "officer" else None
     action_text, owner_name, due_date = approvals.prefill(item, new_level=level)
     options = approvals.owner_options()
     action = st.text_input(bi("Corrective action", "פעולה מתקנת"), value=action_text,
@@ -100,7 +102,7 @@ def _decision_fields(item: approvals.Item, stage: str) -> None:
                            key=f"ap_reason_{suffix}")
     left, right = st.columns(2)
     if left.button("Approve", key=f"ap_ok_{suffix}", type="primary"):
-        _decide(lambda: approvals.approve(item.item_id, stage, action, owner or "", due, level),
+        _decide(lambda: approvals.approve(item.item_id, stage, action, owner or "", due, level, kind),
                 "Moved to the safety officer · הועבר לממונה הבטיחות" if stage == "manager"
                 else "Approved: the corrective action was added · אושר, הפעולה נוספה")
     if right.button("Reject", key=f"ap_no_{suffix}"):
@@ -109,12 +111,23 @@ def _decision_fields(item: approvals.Item, stage: str) -> None:
                 if stage == "manager" else "Rejected · נדחה")
 
 
-def _level_field(item: approvals.Item, suffix: str) -> str:
-    """The officer may correct the model's severity or risk level; the model's value is kept."""
-    options = approvals.level_options(item)
-    label = bi("Severity", "חומרה") if item.incident else bi("Risk level", "רמת סיכון")
-    return st.selectbox(label, options, index=options.index(approvals.level(item)),
-                        key=f"ap_level_{suffix}")
+def _type_field(item: approvals.Item, suffix: str) -> str:
+    """The officer may correct the model's report type; the model's value is kept."""
+    options = list(REPORT_TYPES)
+    return st.selectbox(bi("Report type", "סוג דיווח"), options,
+                        index=options.index(item.incident.report_type),
+                        format_func=REPORT_TYPES.get, key=f"ap_type_{suffix}")
+
+
+def _level_field(item: approvals.Item, suffix: str, kind: str | None) -> str | None:
+    """The officer may correct the model's severity or risk level; the model's value is kept. After
+    a change between an accident and the other types there is no model value, so it starts empty."""
+    options = approvals.level_options(item, kind)
+    label = bi("Severity", "חומרה") if kind == "accident" else bi("Risk level", "רמת סיכון")
+    same_scale = options == approvals.level_options(item)
+    key = f"ap_level_{suffix}" if same_scale else f"ap_level_{suffix}_{kind}"
+    return st.selectbox(label, options, key=key,
+                        index=options.index(approvals.level(item)) if same_scale else None)
 
 
 def _due_key(item: approvals.Item, suffix: str, level: str | None) -> str:

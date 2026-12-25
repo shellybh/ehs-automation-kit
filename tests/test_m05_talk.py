@@ -86,7 +86,8 @@ def make_incident(iid: str, occurred: str, description: str = "ניצוץ בלו
                   five_why: list[str] | None = None) -> Incident:
     return Incident(incident_id=iid, occurred_on=date.fromisoformat(occurred),
                     reported_on=date(2026, 12, 1), language="he", description_he=description,
-                    location=None, severity="minor", category="electrical", missing_fields=[],
+                    location=None, report_type="accident", severity="minor", category="electrical",
+                    missing_fields=[],
                     five_why=five_why or [], routed_to="Safety Coordinator")
 
 

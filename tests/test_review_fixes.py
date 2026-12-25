@@ -22,7 +22,7 @@ INPUTS = ROOT / "fixtures" / "m03_incident_intake" / "inputs"
 def incident(description="x") -> Incident:
     return Incident(incident_id="M03-r0000001", occurred_on=clock.today(),
                     reported_on=clock.today(), language="he", description_he=description,
-                    severity="minor", category="slip", routed_to="Safety Coordinator")
+                    report_type="accident", severity="minor", category="slip", routed_to="Safety Coordinator")
 
 
 def break_queue():

@@ -57,7 +57,8 @@ def fake_generate(draft: dict):
 
 
 BASE = dict(occurred_on="2026-11-26", occurred_time="08:00", location="X", description_he="תיאור",
-            severity="minor", category="cut", five_why=["השערה לבדיקה: a"], routed_to="Safety Coordinator",
+            report_type="accident", severity="minor", category="cut",
+            five_why=["השערה לבדיקה: a"], routed_to="Safety Coordinator",
             missing_fields=[])
 
 

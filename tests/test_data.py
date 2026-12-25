@@ -85,10 +85,11 @@ def test_no_check_is_older_than_the_employment():
                for x in data.load_exposures())
 
 
-def test_near_misses_are_reported_more_than_injuries():
-    """The mix of a plant with a reporting culture, by severity."""
-    counts = Counter(i.severity for i in data.load_incidents())
-    assert counts == {"near_miss": 20, "minor": 8, "serious": 2}
+def test_near_misses_and_hazards_are_reported_more_than_accidents():
+    """The mix of a plant with a reporting culture."""
+    incidents = data.load_incidents()
+    assert Counter(i.report_type for i in incidents) == {"near_miss": 11, "hazard": 9, "accident": 10}
+    assert Counter(i.severity for i in incidents if i.severity) == {"minor": 8, "serious": 2}
 
 
 def test_one_event_type_does_not_fill_the_log():
@@ -99,7 +100,7 @@ def test_one_event_type_does_not_fill_the_log():
 # what an incident's corrective action can be about
 ACTION_WORDS = {
     "slip": ("רטובה", "החלקה"), "fall_from_height": ("סולם", "בגובה"), "ergonomic": ("רוטציה",),
-    "near_miss_forklift": ("מלגזה", "מראה", "המלגזות"), "noise_exposure": ("האקוסטי",),
+    "forklift": ("מלגזה", "מראה", "המלגזות"), "noise_exposure": ("האקוסטי",),
     "cut": ("כפפות", "להב"), "machine_guarding": ("הנעילה", "המגנים"),
     "struck_by_object": ("עומס",), "electrical": ("כבל",)}
 

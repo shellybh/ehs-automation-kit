@@ -76,8 +76,9 @@ def _line(event: Event) -> str:
         line = f"- risk: {event.level}; safety-walk photo finding; hazard: {what}"
     else:
         causes = "; ".join(scrub(w) for w in event.causes) or "none stated"
-        line = (f"- severity: {event.level}; category: {event.category}; "
-                f"what happened: {what}; causes: {causes}")
+        scale = "severity" if event.source == "accident" else "risk"
+        line = (f"- type: {event.source.replace('_', ' ')}; {scale}: {event.level}; "
+                f"category: {event.category}; what happened: {what}; causes: {causes}")
     return f"{line}; corrective action: {scrub(event.action)}" if event.action else line
 
 

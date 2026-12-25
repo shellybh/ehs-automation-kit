@@ -15,6 +15,10 @@ NAME_COMPLIANCE = ("Checks and training due", "מועדי בדיקות והדר�
 NAME_CORRECTIVE = ("Corrective actions", "פעולות מתקנות")
 NAME_TOOLBOX = ("Toolbox talk", "שיחת בטיחות")
 
+# report types (common/schemas.ReportType)
+REPORT_TYPES = {"accident": bi("Accident", "תאונה"), "near_miss": bi("Near miss", "כמעט תאונה"),
+                "hazard": bi("Hazard", "מפגע")}
+
 # page and module tab names, shared by app/registry.py and the modules' ui.py files
 EMPLOYEES = bi("For employees", "לעובדים")
 MANAGERS = bi("For managers", "למנהלים")

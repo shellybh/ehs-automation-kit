@@ -4,7 +4,9 @@
   "occurred_time": null,
   "location": null,
   "description_he": "עובד נחתך קלות באצבע מפח חד בזמן ניקוי מכונה. קיבל עזרה ראשונה ממנהל הקו וחזר לעבודה.",
+  "report_type": "accident",
   "severity": "minor",
+  "risk_level": null,
   "category": "cut",
   "five_why": [
     "עובדה מהדיווח: העובד נחתך מפח חד בזמן ניקוי מכונה.",

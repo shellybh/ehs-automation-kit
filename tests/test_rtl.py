@@ -13,7 +13,8 @@ from modules.m05_toolbox_talk.talk import TalkPoint, TalkSection, ToolboxTalk
 
 HOSTILE = '<img src=x onerror=alert(1)> ![p](http://e.invalid/a.png) [l](javascript:1) שלום'
 INCIDENT = Incident(incident_id="M03-test", occurred_on=date(2026, 12, 1), reported_on=date(2026, 12, 2),
-                    language="he", description_he=f"תיאור {HOSTILE}", severity="minor", category="slip",
+                    language="he", description_he=f"תיאור {HOSTILE}",
+                    report_type="accident", severity="minor", category="slip",
                     five_why=[f"סיבה {HOSTILE}"], routed_to="Maintenance Technician")
 
 

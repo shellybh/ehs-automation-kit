@@ -2,10 +2,11 @@
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 RiskLevel = Literal["low", "medium", "high", "critical"]
-Severity = Literal["near_miss", "minor", "serious", "critical"]
+ReportType = Literal["accident", "near_miss", "hazard"]
+Severity = Literal["minor", "serious", "critical"]  # what happened to someone: accidents only
 ControlClass = Literal["elimination", "substitution", "engineering", "administrative", "ppe"]
 
 
@@ -77,8 +78,21 @@ class Incident(BaseModel):
     language: Literal["he", "ar", "ru"]
     description_he: str  # structured Hebrew form
     location: str | None = None
-    severity: Severity
+    report_type: ReportType
+    severity: Severity | None = None  # an accident: what happened
+    risk_level: RiskLevel | None = None  # a near miss or a hazard: what could happen
     category: str
     missing_fields: list[str] = Field(default_factory=list)  # flagged, never guessed
     five_why: list[str] = Field(default_factory=list)  # draft
     routed_to: str  # role name
+
+    @model_validator(mode="after")
+    def _level_fits_the_type(self) -> "Incident":
+        is_accident = self.report_type == "accident"
+        if (self.severity is None) == is_accident or (self.risk_level is None) != is_accident:
+            raise ValueError("an accident has a severity; a near miss or a hazard has a risk_level")
+        return self
+
+    @property
+    def level(self) -> str:
+        return self.severity or self.risk_level

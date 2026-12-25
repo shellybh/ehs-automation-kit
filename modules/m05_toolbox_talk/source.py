@@ -19,7 +19,7 @@ class Event:
     """One thing the talk can be about. Holds no name and no reporter."""
     event_id: str  # incident_id or finding_id
     on: date
-    source: str  # "incident" | "finding"
+    source: str  # "accident" | "near_miss" | "hazard" (reports) or "finding" (photos)
     level: str  # severity or risk level
     category: str
     what: str
@@ -28,7 +28,7 @@ class Event:
 
     @classmethod
     def from_incident(cls, incident: Incident, action: str = "") -> "Event":
-        return cls(incident.incident_id, incident.occurred_on, "incident", incident.severity,
+        return cls(incident.incident_id, incident.occurred_on, incident.report_type, incident.level,
                    incident.category, incident.description_he, tuple(incident.five_why), action)
 
 

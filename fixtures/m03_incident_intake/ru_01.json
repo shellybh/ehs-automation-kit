@@ -4,7 +4,9 @@
   "occurred_time": "09:00",
   "location": "מחסן",
   "description_he": "בסביבות 09:00 במחסן נפלה קופסה ממדף גבוה ופגעה בכתף עובד. חבלה קלה, העובד נשאר במשמרת.",
+  "report_type": "accident",
   "severity": "minor",
+  "risk_level": null,
   "category": "struck_by_object",
   "five_why": [
     "עובדה מהדיווח: קופסה נפלה ממדף גבוה ופגעה בעובד.",

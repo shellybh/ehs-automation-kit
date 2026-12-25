@@ -30,7 +30,7 @@ def test_corrective_action_source_and_classification_fields():
 def test_incident_missing_fields_and_five_why():
     i = Incident(incident_id="I1", occurred_on=date(2026, 1, 1), reported_on=date(2026, 1, 2),
                  language="he",
-                 description_he="תיאור", severity="minor", category="slip",
+                 description_he="תיאור", report_type="accident", severity="minor", category="slip",
                  missing_fields=["location"], five_why=["why1"], routed_to="Line Supervisor")
     assert i.missing_fields == ["location"]
     assert i.location is None
@@ -39,7 +39,7 @@ def test_incident_missing_fields_and_five_why():
 @pytest.mark.parametrize("missing", ["occurred_on", "reported_on"])
 def test_incident_needs_both_dates(missing):
     kw = dict(incident_id="I1", occurred_on=date(2026, 1, 1), reported_on=date(2026, 1, 2),
-              language="he", description_he="x", severity="minor", category="slip",
+              language="he", description_he="x", report_type="accident", severity="minor", category="slip",
               routed_to="Line Supervisor")
     del kw[missing]
     with pytest.raises(ValidationError):

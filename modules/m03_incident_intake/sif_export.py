@@ -4,7 +4,7 @@ from pathlib import Path
 
 from common.schemas import Incident
 
-SCHEMA_ID = "ehs-kit.incident.v1"
+SCHEMA_ID = "ehs-kit.incident.v2"
 
 
 def to_sif(incident: Incident) -> dict:

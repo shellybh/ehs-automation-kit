@@ -19,8 +19,8 @@ from modules.m05_toolbox_talk.talk import (
 TITLE = L.TOOLBOX
 ROLE = "manager"
 DEMO_MONTH = "2026-11"  # the only month with a demo talk
-SOURCES = {"incident": bi("Incident", "אירוע"), "finding": bi("Photo finding", "ממצא מתמונה")}
-COLUMNS = {"date": bi("Date", "תאריך"), "source": bi("Source", "מקור"),
+SOURCES = {**L.REPORT_TYPES, "finding": bi("Photo finding", "ממצא מתמונה")}
+COLUMNS = {"date": bi("Date", "תאריך"), "source": bi("Type", "סוג"),
            "level": bi("Level", "רמה"), "category": bi("Category", "קטגוריה")}
 
 

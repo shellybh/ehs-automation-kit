@@ -6,7 +6,9 @@
     "language": "he",
     "description_he": "מדחס רועש ללא מגן אקוסטי; עובדים התלוננו על רעש",
     "location": "אולם מכונות",
-    "severity": "near_miss",
+    "report_type": "hazard",
+    "severity": null,
+    "risk_level": "medium",
     "category": "noise_exposure",
     "missing_fields": [],
     "five_why": [
@@ -23,8 +25,10 @@
     "language": "he",
     "description_he": "כמעט פגיעה בהולך רגל ממלגזה בצומת מעברים",
     "location": "מעבר ראשי",
-    "severity": "near_miss",
-    "category": "near_miss_forklift",
+    "report_type": "near_miss",
+    "severity": null,
+    "risk_level": "high",
+    "category": "forklift",
     "missing_fields": [],
     "five_why": [
       "המלגזה לא האטה",
@@ -40,7 +44,9 @@
     "language": "he",
     "description_he": "עובד מעד על כבל מאריך במעבר ונחבל בברך",
     "location": null,
+    "report_type": "accident",
     "severity": "minor",
+    "risk_level": null,
     "category": "slip",
     "missing_fields": [
       "location"
@@ -58,7 +64,9 @@
     "language": "he",
     "description_he": "עובד כמעט החליק על כתם שמן ליד מכונה ונאחז במעקה",
     "location": "קו ייצור 1",
-    "severity": "near_miss",
+    "report_type": "near_miss",
+    "severity": null,
+    "risk_level": "medium",
     "category": "slip",
     "missing_fields": [],
     "five_why": [
@@ -74,7 +82,9 @@
     "language": "ru",
     "description_he": "מדחס רועש ללא מגן אקוסטי; עובדים התלוננו על רעש",
     "location": "אולם מכונות",
-    "severity": "near_miss",
+    "report_type": "hazard",
+    "severity": null,
+    "risk_level": "medium",
     "category": "noise_exposure",
     "missing_fields": [],
     "five_why": [
@@ -91,7 +101,9 @@
     "language": "ru",
     "description_he": "עובד החליק על רצפה רטובה ליד שער הטעינה",
     "location": "מחסן",
+    "report_type": "accident",
     "severity": "minor",
+    "risk_level": null,
     "category": "slip",
     "missing_fields": [],
     "five_why": [
@@ -108,7 +120,9 @@
     "language": "he",
     "description_he": "כאבי גב אצל עובד אריזה לאחר הרמות חוזרות",
     "location": "קו אריזה",
+    "report_type": "accident",
     "severity": "minor",
+    "risk_level": null,
     "category": "ergonomic",
     "missing_fields": [],
     "five_why": [
@@ -124,7 +138,9 @@
     "language": "he",
     "description_he": "ניצוץ בלוח חשמל בעת חיבור מכשיר; אין נפגעים",
     "location": "חדר חשמל",
-    "severity": "near_miss",
+    "report_type": "near_miss",
+    "severity": null,
+    "risk_level": "medium",
     "category": "electrical",
     "missing_fields": [
       "occurred_time"
@@ -142,7 +158,9 @@
     "language": "he",
     "description_he": "עובד נחבל ביד מפינה של משטח בזמן סידור סחורה",
     "location": null,
+    "report_type": "accident",
     "severity": "minor",
+    "risk_level": null,
     "category": "struck_by_object",
     "missing_fields": [
       "location"
@@ -160,7 +178,9 @@
     "language": "ar",
     "description_he": "מדחס רועש ללא מגן אקוסטי; עובדים התלוננו על רעש",
     "location": "אולם מכונות",
-    "severity": "near_miss",
+    "report_type": "hazard",
+    "severity": null,
+    "risk_level": "medium",
     "category": "noise_exposure",
     "missing_fields": [
       "occurred_time"
@@ -179,7 +199,9 @@
     "language": "he",
     "description_he": "מגן בטיחות של מכונת חיתוך נמצא פתוח בזמן עבודה",
     "location": "קו ייצור 3",
-    "severity": "near_miss",
+    "report_type": "hazard",
+    "severity": null,
+    "risk_level": "high",
     "category": "machine_guarding",
     "missing_fields": [],
     "five_why": [
@@ -196,7 +218,9 @@
     "language": "he",
     "description_he": "מכונה התחילה לפעול בזמן ניקוי; העובד הרחיק את היד בזמן",
     "location": "קו ייצור 3",
-    "severity": "near_miss",
+    "report_type": "near_miss",
+    "severity": null,
+    "risk_level": "critical",
     "category": "machine_guarding",
     "missing_fields": [],
     "five_why": [
@@ -212,7 +236,9 @@
     "language": "he",
     "description_he": "קרטון נפל ממדף גבוה ופגע בכתף עובד",
     "location": "מחסן",
+    "report_type": "accident",
     "severity": "serious",
+    "risk_level": null,
     "category": "struck_by_object",
     "missing_fields": [],
     "five_why": [
@@ -229,7 +255,9 @@
     "language": "ru",
     "description_he": "חתך באצבע בעת החלפת להב",
     "location": "קו ייצור 1",
+    "report_type": "accident",
     "severity": "minor",
+    "risk_level": null,
     "category": "cut",
     "missing_fields": [],
     "five_why": [
@@ -245,7 +273,9 @@
     "language": "ar",
     "description_he": "חתך באצבע בעת החלפת להב",
     "location": null,
+    "report_type": "accident",
     "severity": "minor",
+    "risk_level": null,
     "category": "cut",
     "missing_fields": [
       "location"
@@ -263,7 +293,9 @@
     "language": "he",
     "description_he": "פסולת קרטון נערמה ליד לוח חשמל וזוהתה לפני אירוע",
     "location": "מחסן",
-    "severity": "near_miss",
+    "report_type": "hazard",
+    "severity": null,
+    "risk_level": "medium",
     "category": "fire",
     "missing_fields": [],
     "five_why": [
@@ -280,7 +312,9 @@
     "language": "he",
     "description_he": "מגן בטיחות של מכונת חיתוך נמצא פתוח בזמן עבודה",
     "location": "קו ייצור 3",
-    "severity": "near_miss",
+    "report_type": "hazard",
+    "severity": null,
+    "risk_level": "high",
     "category": "machine_guarding",
     "missing_fields": [],
     "five_why": [
@@ -297,7 +331,9 @@
     "language": "ar",
     "description_he": "כאבי גב אצל עובד אריזה לאחר הרמות חוזרות",
     "location": "קו אריזה",
+    "report_type": "accident",
     "severity": "minor",
+    "risk_level": null,
     "category": "ergonomic",
     "missing_fields": [],
     "five_why": [
@@ -313,7 +349,9 @@
     "language": "he",
     "description_he": "פסולת קרטון נערמה ליד לוח חשמל וזוהתה לפני אירוע",
     "location": "מחסן",
-    "severity": "near_miss",
+    "report_type": "hazard",
+    "severity": null,
+    "risk_level": "medium",
     "category": "fire",
     "missing_fields": [],
     "five_why": [
@@ -330,8 +368,10 @@
     "language": "ar",
     "description_he": "כמעט פגיעה בהולך רגל ממלגזה בצומת מעברים",
     "location": "מעבר ראשי",
-    "severity": "near_miss",
-    "category": "near_miss_forklift",
+    "report_type": "near_miss",
+    "severity": null,
+    "risk_level": "high",
+    "category": "forklift",
     "missing_fields": [
       "occurred_time"
     ],
@@ -349,7 +389,9 @@
     "language": "ru",
     "description_he": "עובד איבד שיווי משקל על סולם בעת החלפת נורה; לא נפל ולא נפגע",
     "location": "קו ייצור 2",
-    "severity": "near_miss",
+    "report_type": "near_miss",
+    "severity": null,
+    "risk_level": "high",
     "category": "fall_from_height",
     "missing_fields": [],
     "five_why": [
@@ -366,7 +408,9 @@
     "language": "ru",
     "description_he": "מלגזה פגעה ברגל של עובד בזמן נסיעה לאחור",
     "location": "מחסן",
+    "report_type": "accident",
     "severity": "serious",
+    "risk_level": null,
     "category": "struck_by_object",
     "missing_fields": [],
     "five_why": [
@@ -382,7 +426,9 @@
     "language": "he",
     "description_he": "עובד איבד שיווי משקל על סולם בעת החלפת נורה; לא נפל ולא נפגע",
     "location": "קו ייצור 2",
-    "severity": "near_miss",
+    "report_type": "near_miss",
+    "severity": null,
+    "risk_level": "high",
     "category": "fall_from_height",
     "missing_fields": [],
     "five_why": [
@@ -399,7 +445,9 @@
     "language": "he",
     "description_he": "ניצוץ בלוח חשמל בעת חיבור מכשיר; אין נפגעים",
     "location": "חדר חשמל",
-    "severity": "near_miss",
+    "report_type": "near_miss",
+    "severity": null,
+    "risk_level": "medium",
     "category": "electrical",
     "missing_fields": [],
     "five_why": [
@@ -415,7 +463,9 @@
     "language": "he",
     "description_he": "עובד איבד שיווי משקל על סולם בעת החלפת נורה; לא נפל ולא נפגע",
     "location": "קו ייצור 2",
-    "severity": "near_miss",
+    "report_type": "near_miss",
+    "severity": null,
+    "risk_level": "high",
     "category": "fall_from_height",
     "missing_fields": [],
     "five_why": [
@@ -432,7 +482,9 @@
     "language": "ar",
     "description_he": "מגן בטיחות של מכונת חיתוך נמצא פתוח בזמן עבודה",
     "location": "קו ייצור 3",
-    "severity": "near_miss",
+    "report_type": "hazard",
+    "severity": null,
+    "risk_level": "high",
     "category": "machine_guarding",
     "missing_fields": [],
     "five_why": [
@@ -449,7 +501,9 @@
     "language": "he",
     "description_he": "משטח נפל ממלגזה בזמן פריקה סמוך לעובד; אין נפגעים",
     "location": "מחסן",
-    "severity": "near_miss",
+    "report_type": "near_miss",
+    "severity": null,
+    "risk_level": "high",
     "category": "struck_by_object",
     "missing_fields": [],
     "five_why": [
@@ -465,7 +519,9 @@
     "language": "he",
     "description_he": "עובד איבד שיווי משקל על סולם בעת החלפת נורה; לא נפל ולא נפגע",
     "location": null,
-    "severity": "near_miss",
+    "report_type": "near_miss",
+    "severity": null,
+    "risk_level": "high",
     "category": "fall_from_height",
     "missing_fields": [
       "location"
@@ -484,7 +540,9 @@
     "language": "he",
     "description_he": "חתך באצבע בעת החלפת להב",
     "location": "קו ייצור 1",
+    "report_type": "accident",
     "severity": "minor",
+    "risk_level": null,
     "category": "cut",
     "missing_fields": [],
     "five_why": [
@@ -500,7 +558,9 @@
     "language": "ar",
     "description_he": "מדחס רועש ללא מגן אקוסטי; עובדים התלוננו על רעש",
     "location": "אולם מכונות",
-    "severity": "near_miss",
+    "report_type": "hazard",
+    "severity": null,
+    "risk_level": "medium",
     "category": "noise_exposure",
     "missing_fields": [],
     "five_why": [

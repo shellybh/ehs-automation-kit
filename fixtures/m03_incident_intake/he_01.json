@@ -4,8 +4,10 @@
   "occurred_time": "08:00",
   "location": "אזור הטעינה במחסן",
   "description_he": "בשעה 08:00 באזור הטעינה במחסן כמעט נפגע עובד שחצה מעבר, ממלגזה בתנועה. איש לא נפגע. הנהג לא ראה את העובד בגלל מדפים גבוהים.",
-  "severity": "near_miss",
-  "category": "near_miss_forklift",
+  "report_type": "near_miss",
+  "severity": null,
+  "risk_level": "high",
+  "category": "forklift",
   "five_why": [
     "עובדה מהדיווח: מלגזה כמעט פגעה בעובד שחצה את המעבר.",
     "עובדה מהדיווח: הנהג לא ראה אותו בגלל מדפים גבוהים.",
