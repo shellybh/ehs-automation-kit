@@ -1,10 +1,10 @@
 """Record one GIF per module tab of the Streamlit app, in demo mode, into docs/gifs/.
 
-Needs the optional extra (`uv sync --extra gif`) and an installed Microsoft Edge; no browser is
-downloaded. The app runs from a temporary copy of the repo, so queue and log files written while
-clicking through the tabs never reach the working tree.
+Needs the optional extra (`uv sync --extra gif`) and an installed Microsoft Edge, or Chrome with
+`--channel chrome`; no browser is downloaded. The app runs from a temporary copy of the repo, so
+queue and log files written while clicking through the tabs never reach the working tree.
 
-Usage: python scripts/capture_gifs.py [--only m01 m02 ...]
+Usage: python scripts/capture_gifs.py [--only m01 m02 ...] [--channel chrome]
 """
 import argparse
 import io
@@ -64,6 +64,8 @@ class Tab:
             '[data-testid="stException"], [data-testid="stAlertContentError"]').filter(visible=True)
         if errors.count():
             raise RuntimeError(f"error box on screen: {errors.first.inner_text()}")
+        self.page.mouse.move(0, 0)  # no hover toolbar over the content
+        time.sleep(0.5)
         self.frames.append((self.page.screenshot(), ms))
 
     def scroll_to(self, text: str) -> None:
@@ -86,6 +88,12 @@ class Tab:
             except Exception:
                 continue
         (options.nth(option) if isinstance(option, int) else options.filter(has_text=option)).click()
+        self.settle()
+
+    def fill(self, label: str, text: str) -> None:
+        box = self.panel.get_by_role("textbox", name=label)
+        box.fill(text)
+        box.press("Enter")
         self.settle()
 
     def expect(self, text: str) -> None:
@@ -198,6 +206,18 @@ def m04(t: Tab) -> None:
     t.shot(2500)
     t.scroll_to("Plain Python, no AI.")
     t.shot(3000)
+    t.select("Acting as (demo, no login)", approvals.person_name("E001"))  # an action owner
+    t.fill("What was done", "המגן האקוסטי הוחזר, ונוספה בדיקה לאחר תחזוקה")
+    t.scroll_to("The owner reports it done.")
+    t.shot(3000)
+    t.click("Report done")
+    t.select("Acting as (demo, no login)", approvals.OFFICER)
+    t.fill("How it was verified", "נבדק בשטח: המגן במקום והבדיקה ברשימה")
+    t.scroll_to("The owner reports it done.")
+    t.shot(3500)
+    t.click("Verify and close")
+    t.scroll_to("Closed · נסגרה")
+    t.shot(2500)
     t.panel.get_by_role("button", name="Check").click()
     t.settle()
     t.scroll_to("What the AI found")
@@ -213,7 +233,7 @@ def m05(t: Tab) -> None:
     t.shot(3000)
     t.click("Write talk")
     t.expect("שאלות לדיון")
-    t.scroll_to("Month (YYYY-MM")
+    t.scroll_to("The talk and 3 questions")
     t.shot(3500)
     t.scroll_to("שאלות לדיון")
     t.shot(3500)
@@ -277,6 +297,7 @@ def wait_for(url: str, proc: subprocess.Popen) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--only", nargs="+", choices=list(SCENARIOS), default=list(SCENARIOS))
+    ap.add_argument("--channel", default="msedge", help="installed browser: msedge or chrome")
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     too_big = []
@@ -290,7 +311,7 @@ def main() -> None:
             try:
                 wait_for(url, app)
                 with sync_playwright() as p:
-                    browser = p.chromium.launch(channel="msedge")
+                    browser = p.chromium.launch(channel=args.channel)
                     page = browser.new_page(viewport=VIEWPORT)
                     page.goto(url)
                     tab = Tab(page, role, title)

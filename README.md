@@ -28,7 +28,7 @@ A worker's report in Hebrew, Arabic or Russian becomes a structured Hebrew form;
 ### m04 Corrective actions
 One approval screen for reports and photo findings (manager, then safety officer); escalation of overdue actions and of items left waiting, in plain Python; closing an action only after the safety officer writes how it was verified; a hierarchy-of-controls class with a stronger suggestion. [Module README](modules/m04_corrective_actions/README.md)
 
-![m04 tab: overdue escalation table and classified corrective actions](docs/gifs/m04.gif)
+![m04 tab: overdue escalation table, an action reported done by its owner and closed by the safety officer, and classified corrective actions](docs/gifs/m04.gif)
 
 ### m05 Toolbox talk
 The month's approved incidents and photo findings, with their corrective actions, become a short talk (about 2 minutes) in Hebrew and 3 questions. Names are removed before the prompt, and a table shows what the talk is built from. [Module README](modules/m05_toolbox_talk/README.md)
@@ -248,7 +248,7 @@ A support tool for the safety officer, not a substitute for a professional decis
 ### m04 פעולות מתקנות
 מסך אישור אחד לדיווחים ולממצאי תמונה (מנהל, ואחריו ממונה); פעולות באיחור ופריטים שמחכים לאישור יותר מדי זמן מדווחים לדרג גבוה יותר (בפייתון רגיל); סגירת פעולה רק אחרי שהממונה כתב איך אימת את הביצוע; וסיווג לפי מדרג הבקרות עם הצעה חזקה יותר. [README המודול](modules/m04_corrective_actions/README.md)
 
-![לשונית m04: טבלת הסלמה ופעולות מתקנות מסווגות](docs/gifs/m04.gif)
+![לשונית m04: טבלת הסלמה, פעולה שהאחראי דיווח שבוצעה והממונה סגר, ופעולות מתקנות מסווגות](docs/gifs/m04.gif)
 
 ### m05 שיחת בטיחות
 האירועים וממצאי התמונה שאושרו בחודש, עם הפעולות המתקנות שלהם, הופכים לשיחה קצרה (כ-2 דקות) בעברית ו-3 שאלות. שמות מוסרים לפני ה-prompt, וטבלה מראה ממה השיחה נבנתה. [README המודול](modules/m05_toolbox_talk/README.md)
