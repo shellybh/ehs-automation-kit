@@ -27,6 +27,10 @@ ROLES = [  # id, English, Hebrew
 # which exposure kinds each role has (everyone also gets "general" = periodic safety training)
 ROLE_EXPOSURES = {"R1": ["noise"], "R2": ["forklift", "noise"], "R3": ["work_at_height", "noise"],
                   "R4": ["forklift"], "R5": ["noise"], "R6": [], "R7": []}
+# Roughly how long each check is valid, to make most dates current. The legal frequencies that the
+# app uses are in modules/m01_compliance_dates/requirements.csv, not here.
+VALID_DAYS = {"general": 365, "noise": 365, "forklift": 365, "work_at_height": 730}
+LATE_SHARE = 0.12  # part of the checks that were not done in time
 
 # category, severity, location, Hebrew description, routed-to role, five-why draft
 INCIDENT_TEMPLATES = [
@@ -72,8 +76,17 @@ ACTION_TEXTS = [
 ]
 
 
+def _days_since_check(rnd: random.Random, kind: str, employed_days: int) -> int:
+    """Mostly inside the valid period, sometimes 5-120 days late; never before the hire date."""
+    valid = VALID_DAYS[kind]
+    late = rnd.random() < LATE_SHARE
+    days = valid + rnd.randint(5, 120) if late else rnd.randint(10, valid - 5)
+    return min(days, employed_days)
+
+
 def build(out: Path) -> None:
     rnd = random.Random(SEED)
+    check_rnd = random.Random(f"{SEED}-checks")  # its own stream: the other files stay unchanged
     fake = Faker("he_IL")
     Faker.seed(SEED)
     out.mkdir(parents=True, exist_ok=True)
@@ -92,11 +105,15 @@ def build(out: Path) -> None:
     for i, role in enumerate(role_ids, start=1):
         eid = f"E{i:03d}"
         manager = "" if role == "R5" else rnd.choice(["E001", "E002"])
-        hired = TODAY - timedelta(days=rnd.randint(60, 3000))
+        employed_days = rnd.randint(60, 3000)
+        hired = TODAY - timedelta(days=employed_days)
         employees.append([eid, fake.name(), role, manager, hired.isoformat()])
         for kind in ["general"] + ROLE_EXPOSURES[role]:
-            last = "" if rnd.random() < 0.05 else \
-                (TODAY - timedelta(days=rnd.randint(10, 900))).isoformat()
+            last = ""
+            if rnd.random() >= 0.05:
+                rnd.randint(10, 900)  # unused; keeps the main stream, so the other files, as they were
+                last = (TODAY - timedelta(
+                    days=_days_since_check(check_rnd, kind, employed_days))).isoformat()
             exposures.append([eid, kind, last])
     write_csv("employees.csv", ["employee_id", "name", "role_id", "manager_id", "hire_date"],
               employees)
