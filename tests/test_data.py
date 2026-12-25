@@ -1,5 +1,6 @@
 import subprocess
 import sys
+from collections import Counter
 from datetime import date
 from pathlib import Path
 
@@ -82,3 +83,32 @@ def test_no_check_is_older_than_the_employment():
     hired = {e.employee_id: e.hire_date for e in data.load_employees()}
     assert all(x.last_done is None or x.last_done >= hired[x.employee_id]
                for x in data.load_exposures())
+
+
+def test_near_misses_are_reported_more_than_injuries():
+    """The mix of a plant with a reporting culture, by severity."""
+    counts = Counter(i.severity for i in data.load_incidents())
+    assert counts == {"near_miss": 20, "minor": 8, "serious": 2}
+
+
+def test_one_event_type_does_not_fill_the_log():
+    counts = Counter(i.description_he for i in data.load_incidents())
+    assert max(counts.values()) <= 4 and len(counts) >= 14
+
+
+# what an incident's corrective action can be about
+ACTION_WORDS = {
+    "slip": ("רטובה", "החלקה"), "fall_from_height": ("סולם", "בגובה"), "ergonomic": ("רוטציה",),
+    "near_miss_forklift": ("מלגזה", "מראה", "המלגזות"), "noise_exposure": ("האקוסטי",),
+    "cut": ("כפפות", "להב"), "machine_guarding": ("הנעילה", "המגנים"),
+    "struck_by_object": ("עומס",), "electrical": ("כבל",)}
+
+
+def test_an_action_fits_its_incident_and_is_due_after_it():
+    incidents = {i.incident_id: i for i in data.load_incidents()}
+    linked = [a for a in data.load_corrective_actions() if a.source == "incident"]
+    assert linked
+    for a in linked:
+        i = incidents[a.source_ref]
+        assert any(w in a.text for w in ACTION_WORDS[i.category]), (a.text, i.description_he)
+        assert i.occurred_on < a.due_date

@@ -38,35 +38,34 @@
     "occurred_on": "2026-06-12",
     "reported_on": "2026-06-14",
     "language": "he",
-    "description_he": "קרטון נפל ממדף גבוה ופגע בכתף עובד",
+    "description_he": "עובד מעד על כבל מאריך במעבר ונחבל בברך",
     "location": null,
-    "severity": "serious",
-    "category": "struck_by_object",
+    "severity": "minor",
+    "category": "slip",
     "missing_fields": [
       "location"
     ],
     "five_why": [
-      "המדף עמוס מדי",
-      "אין שילוט עומס",
-      "אין סקר מדפים תקופתי"
+      "כבל מאריך הונח במעבר",
+      "אין שקע קרוב לעמדה"
     ],
-    "routed_to": "Safety Coordinator"
+    "routed_to": "Line Supervisor"
   },
   {
     "incident_id": "I004",
     "occurred_on": "2026-06-14",
     "reported_on": "2026-06-14",
     "language": "he",
-    "description_he": "כאבי גב אצל עובד אריזה לאחר הרמות חוזרות",
-    "location": "קו אריזה",
-    "severity": "minor",
-    "category": "ergonomic",
+    "description_he": "עובד כמעט החליק על כתם שמן ליד מכונה ונאחז במעקה",
+    "location": "קו ייצור 1",
+    "severity": "near_miss",
+    "category": "slip",
     "missing_fields": [],
     "five_why": [
-      "גובה השולחן לא מתאים",
-      "אין רוטציה בין תחנות"
+      "דליפת שמן מהמכונה",
+      "הדליפה לא דווחה"
     ],
-    "routed_to": "Safety Coordinator"
+    "routed_to": "Line Supervisor"
   },
   {
     "incident_id": "I005",
@@ -123,9 +122,9 @@
     "occurred_on": "2026-07-09",
     "reported_on": "2026-07-10",
     "language": "he",
-    "description_he": "ניצוץ בלוח חשמל בעת חיבור מכשיר",
+    "description_he": "ניצוץ בלוח חשמל בעת חיבור מכשיר; אין נפגעים",
     "location": "חדר חשמל",
-    "severity": "minor",
+    "severity": "near_miss",
     "category": "electrical",
     "missing_fields": [
       "occurred_time"
@@ -141,16 +140,16 @@
     "occurred_on": "2026-07-10",
     "reported_on": "2026-07-12",
     "language": "he",
-    "description_he": "כאבי גב אצל עובד אריזה לאחר הרמות חוזרות",
+    "description_he": "עובד נחבל ביד מפינה של משטח בזמן סידור סחורה",
     "location": null,
     "severity": "minor",
-    "category": "ergonomic",
+    "category": "struck_by_object",
     "missing_fields": [
       "location"
     ],
     "five_why": [
-      "גובה השולחן לא מתאים",
-      "אין רוטציה בין תחנות"
+      "המשטח הונח בקצה המעבר",
+      "המעבר צר מדי"
     ],
     "routed_to": "Safety Coordinator"
   },
@@ -195,16 +194,16 @@
     "occurred_on": "2026-08-28",
     "reported_on": "2026-08-30",
     "language": "he",
-    "description_he": "כאבי גב אצל עובד אריזה לאחר הרמות חוזרות",
-    "location": "קו אריזה",
-    "severity": "minor",
-    "category": "ergonomic",
+    "description_he": "מכונה התחילה לפעול בזמן ניקוי; העובד הרחיק את היד בזמן",
+    "location": "קו ייצור 3",
+    "severity": "near_miss",
+    "category": "machine_guarding",
     "missing_fields": [],
     "five_why": [
-      "גובה השולחן לא מתאים",
-      "אין רוטציה בין תחנות"
+      "המכונה לא נותקה לפני הניקוי",
+      "לא בוצעה נעילה"
     ],
-    "routed_to": "Safety Coordinator"
+    "routed_to": "Line Supervisor"
   },
   {
     "incident_id": "I013",
@@ -348,9 +347,9 @@
     "occurred_on": "2026-10-20",
     "reported_on": "2026-10-22",
     "language": "ru",
-    "description_he": "עובד איבד שיווי משקל על סולם בעת החלפת נורה",
+    "description_he": "עובד איבד שיווי משקל על סולם בעת החלפת נורה; לא נפל ולא נפגע",
     "location": "קו ייצור 2",
-    "severity": "serious",
+    "severity": "near_miss",
     "category": "fall_from_height",
     "missing_fields": [],
     "five_why": [
@@ -365,15 +364,14 @@
     "occurred_on": "2026-10-21",
     "reported_on": "2026-10-21",
     "language": "ru",
-    "description_he": "קרטון נפל ממדף גבוה ופגע בכתף עובד",
+    "description_he": "מלגזה פגעה ברגל של עובד בזמן נסיעה לאחור",
     "location": "מחסן",
     "severity": "serious",
     "category": "struck_by_object",
     "missing_fields": [],
     "five_why": [
-      "המדף עמוס מדי",
-      "אין שילוט עומס",
-      "אין סקר מדפים תקופתי"
+      "הנהג לא ראה את העובד",
+      "אין הפרדה בין הולכי רגל למלגזות"
     ],
     "routed_to": "Safety Coordinator"
   },
@@ -382,9 +380,9 @@
     "occurred_on": "2026-11-01",
     "reported_on": "2026-11-02",
     "language": "he",
-    "description_he": "עובד איבד שיווי משקל על סולם בעת החלפת נורה",
+    "description_he": "עובד איבד שיווי משקל על סולם בעת החלפת נורה; לא נפל ולא נפגע",
     "location": "קו ייצור 2",
-    "severity": "serious",
+    "severity": "near_miss",
     "category": "fall_from_height",
     "missing_fields": [],
     "five_why": [
@@ -399,9 +397,9 @@
     "occurred_on": "2026-11-12",
     "reported_on": "2026-11-14",
     "language": "he",
-    "description_he": "ניצוץ בלוח חשמל בעת חיבור מכשיר",
+    "description_he": "ניצוץ בלוח חשמל בעת חיבור מכשיר; אין נפגעים",
     "location": "חדר חשמל",
-    "severity": "minor",
+    "severity": "near_miss",
     "category": "electrical",
     "missing_fields": [],
     "five_why": [
@@ -415,9 +413,9 @@
     "occurred_on": "2026-11-13",
     "reported_on": "2026-11-13",
     "language": "he",
-    "description_he": "עובד איבד שיווי משקל על סולם בעת החלפת נורה",
+    "description_he": "עובד איבד שיווי משקל על סולם בעת החלפת נורה; לא נפל ולא נפגע",
     "location": "קו ייצור 2",
-    "severity": "serious",
+    "severity": "near_miss",
     "category": "fall_from_height",
     "missing_fields": [],
     "five_why": [
@@ -449,14 +447,14 @@
     "occurred_on": "2026-11-23",
     "reported_on": "2026-11-25",
     "language": "he",
-    "description_he": "כאבי גב אצל עובד אריזה לאחר הרמות חוזרות",
-    "location": "קו אריזה",
-    "severity": "minor",
-    "category": "ergonomic",
+    "description_he": "משטח נפל ממלגזה בזמן פריקה סמוך לעובד; אין נפגעים",
+    "location": "מחסן",
+    "severity": "near_miss",
+    "category": "struck_by_object",
     "missing_fields": [],
     "five_why": [
-      "גובה השולחן לא מתאים",
-      "אין רוטציה בין תחנות"
+      "המטען לא היה יציב",
+      "העובד עמד באזור הפריקה"
     ],
     "routed_to": "Safety Coordinator"
   },
@@ -465,9 +463,9 @@
     "occurred_on": "2026-11-24",
     "reported_on": "2026-11-24",
     "language": "he",
-    "description_he": "עובד איבד שיווי משקל על סולם בעת החלפת נורה",
+    "description_he": "עובד איבד שיווי משקל על סולם בעת החלפת נורה; לא נפל ולא נפגע",
     "location": null,
-    "severity": "serious",
+    "severity": "near_miss",
     "category": "fall_from_height",
     "missing_fields": [
       "location"
