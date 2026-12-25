@@ -133,14 +133,14 @@ Each module README lists its own limits.
 | m02 one photo (image included) | 1250 / 120 | $0 | $0.019 | $0.37 |
 | m03 one report | 760 / 230 | $0 | $0.019 | $0.38 |
 | m04 one check of the 25 seeded actions (13 unique texts, one call) | 890 / 990 | $0 | $0.058 | $1.17 |
-| m05 one monthly talk (8 incidents) | 940 / 1620 | $0 | $0.090 | $1.81 |
+| m05 one monthly talk (8 incidents) | 980 / 920 | $0 | $0.056 | $1.12 |
 
 Method and assumptions:
 - Prices are list prices per 1M input / output tokens from [SPEC.md](SPEC.md) §3, the same as in [`common/cost_log.py`](common/cost_log.py): Haiku 5.5 $0.10 / $0.50, Sonnet 5.5 $2 / $10. Check current prices before relying on them.
 - Input is the real prompt built by the module code, plus the system prompt and the JSON schema that `llm.py` appends. Output is the size of the demo fixture. m02 and m03 are averages over the 8 images and 7 samples.
 - Text tokens are approximated as 4 characters per token for ASCII and 2 for other scripts (Hebrew, Arabic, Cyrillic). No tokenizer was run, and real figures could easily differ by a factor of 2.
 - m02 images are downscaled to a longest side of 1024 px; image tokens are approximated as width x height / 750 (about 950 on average).
-- In the live run, valid m05 talks had 150 to 229 words, far shorter than the 479-word demo fixture, so the m05 output estimate is probably high.
+- In the live run, valid m05 talks had 150 to 229 words; the demo fixture has 244, so the m05 output estimate is probably a little high.
 - Not included: the one retry, the m02 eval judge call, model reasoning tokens, and batch or prompt-caching discounts (not implemented).
 - Gemini free tier has rate limits, and Google may use its data to improve products: demo data only.
 
@@ -361,14 +361,14 @@ uv run python -m modules.m05_toolbox_talk.eval
 | m02 תמונה אחת (כולל התמונה) | 1250 / 120 | $0 | $0.019 | $0.37 |
 | m03 דיווח אחד | 760 / 230 | $0 | $0.019 | $0.38 |
 | m04 בדיקה אחת של 25 פעולות הדמו (13 טקסטים ייחודיים, קריאה אחת) | 890 / 990 | $0 | $0.058 | $1.17 |
-| m05 שיחה חודשית אחת (8 אירועים) | 940 / 1620 | $0 | $0.090 | $1.81 |
+| m05 שיחה חודשית אחת (8 אירועים) | 980 / 920 | $0 | $0.056 | $1.12 |
 
 שיטה והנחות:
 - המחירים הם מחירי מחירון למיליון טוקני קלט / פלט מתוך [SPEC.md](SPEC.md) סעיף 3, זהים לאלה שב-[`common/cost_log.py`](common/cost_log.py): Haiku 5.5 $0.10 / $0.50, Sonnet 5.5 $2 / $10. יש לבדוק מחירים עדכניים לפני שמסתמכים עליהם.
 - הקלט הוא ה-prompt האמיתי שקוד המודול בונה, בתוספת הוראת המערכת וסכמת ה-JSON ש-`llm.py` מוסיף. הפלט הוא גודל ה-fixture של ההדגמה. ב-m02 וב-m03 זה ממוצע על 8 התמונות ו-7 הדוגמאות.
 - טוקני טקסט מוערכים ב-4 תווים לטוקן ב-ASCII ו-2 בכתבים אחרים (עברית, ערבית, קירילית). לא הורץ tokenizer, והמספרים האמיתיים יכולים בקלות להיות שונים פי 2.
 - תמונות m02 מוקטנות לצלע ארוכה של 1024 פיקסלים; טוקני התמונה מוערכים כרוחב x גובה / 750 (כ-950 בממוצע).
-- בהרצה החיה, שיחות m05 תקינות היו באורך 150 עד 229 מילים, הרבה פחות מה-fixture של ההדגמה (479 מילים), ולכן הערכת הפלט של m05 כנראה גבוהה.
+- בהרצה החיה, שיחות m05 תקינות היו באורך 150 עד 229 מילים; ב-fixture של ההדגמה יש 244, ולכן הערכת הפלט של m05 כנראה מעט גבוהה.
 - לא נכללים: הניסיון החוזר, קריאת השופט בהערכת m02, טוקני חשיבה של המודל, והנחות batch או prompt caching (לא מומשו).
 - ל-Gemini free tier יש מגבלות קצב, ו-Google רשאית להשתמש בנתונים לשיפור מוצריה: נתוני דמו בלבד.
 
