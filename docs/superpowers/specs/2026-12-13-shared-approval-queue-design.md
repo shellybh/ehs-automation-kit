@@ -37,6 +37,15 @@ officer's approval; a reporter's name reaching a prompt or the SIF export.
 
 ## 4. Rules
 
+**Amended 2026-12-25**, replacing what rules 2, 3, 4 and 8 say on these points:
+- A manager's rejection is a recommendation. The item goes to the officer with the reason, and only
+  the officer ends it.
+- A `serious` or `critical` incident, or a `critical` finding, waits at the manager and at the officer from the start. The
+  officer may decide first; the manager may propose until then. Its wait is escalated once, to
+  plant management. Other findings start at the manager.
+- The officer may correct the severity or risk level when approving. The corrected value goes to m05
+  and the SIF export; the model's value stays in the items file.
+
 1. **Submit.** m02: the employee analyzes a photo, picks who is reporting and presses "Send for
    approval"; each finding becomes its own item. m03: as today (app or local endpoint).
 2. **Who is first.** The reporter's direct manager. A reporter with no manager, or a report with no

@@ -18,13 +18,13 @@ Report (text; voice notes are supported in code but untested, see "Voice") -> st
 The queue and its rules are in `common/approvals.py`; the screen is `app/approval_ui.py`, in the "Corrective actions" tab.
 
 1. **Submit** (employee page, or the endpoint): the reporter picks their name. The incident is only queued.
-2. **Direct manager** (`Employee.manager_id`): writes the corrective action, picks the owner from a list, sets the due date, and approves or rejects.
-3. **Safety officer:** sees what the manager proposed, may edit the three fields, approves or rejects. A reporter with no manager, or a report with no employee id, needs the officer only.
+2. **Direct manager** (`Employee.manager_id`): writes the corrective action, picks the owner from a list, sets the due date, and approves or recommends rejecting. Either way the item goes on to the officer.
+3. **Safety officer:** sees what the manager proposed, may edit the three fields and correct the severity, approves or rejects. A serious or critical incident is in front of the officer from the start; the manager may still propose an action until the officer decides. A reporter with no manager, or a report with no employee id, needs the officer only.
 4. **Only the officer's approval** writes a `CorrectiveAction` (`source="incident"`) to the m04 queue and makes the incident visible to m05 and the SIF export.
 
-Rejection is final, needs a reason, and there is no return to the manager. Re-sending the same report is safe: the id hashes the event date and the report text, so it reports its status (and the rejection reason). A reworded report of the same event gets a new id. Items waiting too long are escalated by m04.
+Every rejection needs a reason. The officer's is final, and there is no return to the manager. A corrected severity is used by m05 and the SIF export; the model's value stays in `approval_items.jsonl`. Re-sending the same report is safe: the id hashes the event date and the report text, so it reports its status (and the rejection reason). A reworded report of the same event gets a new id. Items waiting too long are escalated by m04.
 
-Files in `data/queue/` (gitignored), UTF-8 JSON lines, append-only: `approval_items.jsonl` (each submitted incident or finding, with the reporter kept outside the incident record, so it never reaches a prompt or the SIF export) and `approval_decisions.jsonl` (one approve or reject per stage). The endpoint takes an optional `employee_id`; an unknown id is rejected with 400.
+Files in `data/queue/` (gitignored), UTF-8 JSON lines, append-only: `approval_items.jsonl` (each submitted incident or finding, with the reporter kept outside the incident record, so it never reaches a prompt or the SIF export) and `approval_decisions.jsonl` (one approve or reject per stage, with the officer's corrected level if any). The endpoint takes an optional `employee_id`; an unknown id is rejected with 400.
 
 ## How to run
 - Demo (no API key): `uv run python -m streamlit run app/streamlit_app.py`, tab "Incident intake". Demo reads `fixtures/m03_incident_intake/<sample>.json`: hand-written example responses (not model output) for the sample reports in `fixtures/m03_incident_intake/inputs/` (`he_02` and `ru_02` lack place and time, `he_03` lacks the event date, on purpose).
