@@ -21,7 +21,7 @@ def render() -> None:
     if not waiting:
         st.caption("No items are waiting for approval.")
         return
-    n = sum(len(items) for items in waiting.values())
+    n = len({item.item_id for items in waiting.values() for item in items})
     with ui_kit.section("action", f"Waiting for approval: {n}", f"ממתינים לאישור: {n}",
                         "ap_pending"):
         approver = st.selectbox(
@@ -78,12 +78,16 @@ def _incident_details(item: approvals.Item) -> None:
 def _decision_fields(item: approvals.Item, stage: str) -> None:
     suffix = f"{stage}_{item.item_id}"
     previous = approvals.last_decision(item.item_id)
-    if stage == "officer" and previous:
+    if stage == "officer" and previous and not previous.approve:
+        st.warning(f"{bi('Manager recommends rejecting', 'המנהל ממליץ לדחות')}: "
+                   f"{rtl.md_escape(previous.reason)}")
+    elif stage == "officer" and previous:
         with st.container(key=f"ap_proposed_{suffix}"):
             st.markdown(f"**{bi('Manager proposed', 'המנהל הציע')}:** "
                         f"{rtl.md_escape(previous.action_text)} | "
                         f"{rtl.md_escape(previous.owner)} | {previous.due_date}")
-    action_text, owner_name, due_date = approvals.prefill(item)
+    level = _level_field(item, suffix) if stage == "officer" else None
+    action_text, owner_name, due_date = approvals.prefill(item, new_level=level)
     options = approvals.owner_options()
     action = st.text_input(bi("Corrective action", "פעולה מתקנת"), value=action_text,
                            key=f"ap_action_{suffix}")
@@ -91,16 +95,35 @@ def _decision_fields(item: approvals.Item, stage: str) -> None:
                          index=options.index(owner_name) if owner_name in options else None,
                          key=f"ap_owner_{suffix}")
     due = st.date_input(bi("Due date", "תאריך יעד"), value=due_date, min_value=clock.today(),
-                        key=f"ap_due_{suffix}")
+                        key=_due_key(item, suffix, level))
     reason = st.text_input(bi("Reason (only for rejecting)", "סיבה (רק לדחייה)"),
                            key=f"ap_reason_{suffix}")
     left, right = st.columns(2)
     if left.button("Approve", key=f"ap_ok_{suffix}", type="primary"):
-        _decide(lambda: approvals.approve(item.item_id, stage, action, owner or "", due),
+        _decide(lambda: approvals.approve(item.item_id, stage, action, owner or "", due, level),
                 "Moved to the safety officer · הועבר לממונה הבטיחות" if stage == "manager"
                 else "Approved: the corrective action was added · אושר, הפעולה נוספה")
     if right.button("Reject", key=f"ap_no_{suffix}"):
-        _decide(lambda: approvals.reject(item.item_id, stage, reason), "Rejected · נדחה")
+        _decide(lambda: approvals.reject(item.item_id, stage, reason),
+                "Passed to the safety officer, who decides · הועבר להחלטת ממונה הבטיחות"
+                if stage == "manager" else "Rejected · נדחה")
+
+
+def _level_field(item: approvals.Item, suffix: str) -> str:
+    """The officer may correct the model's severity or risk level; the model's value is kept."""
+    options = approvals.level_options(item)
+    label = bi("Severity", "חומרה") if item.incident else bi("Risk level", "רמת סיכון")
+    return st.selectbox(label, options, index=options.index(approvals.level(item)),
+                        key=f"ap_level_{suffix}")
+
+
+def _due_key(item: approvals.Item, suffix: str, level: str | None) -> str:
+    """A new key makes Streamlit show the new suggested date after the level changes. A date the
+    manager chose, or one typed for an incident, does not depend on the level and stays."""
+    proposed = approvals.last_decision(item.item_id)
+    if item.incident or level in (None, approvals.level(item)) or (proposed and proposed.approve):
+        return f"ap_due_{suffix}"
+    return f"ap_due_{suffix}_{level}"
 
 
 def _decide(decision, done_message: str) -> None:

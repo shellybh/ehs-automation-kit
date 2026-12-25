@@ -50,11 +50,14 @@ class WaitingEscalation:
 
 
 def escalate_waiting(today: date) -> list[WaitingEscalation]:
-    """Items still waiting longer than their limit, longest wait first."""
+    """Items still waiting longer than their limit, longest wait first. An urgent item waits at
+    both the manager and the officer; only the officer's wait is escalated."""
     out = []
     for approver, items in approvals.waiting().items():
         stage = "manager" if approver else "officer"
         for item in items:
+            if approvals.status(item.item_id) != stage:
+                continue
             days = approvals.days_waiting(item, today)
             if days > WAIT_LIMIT_DAYS.get(approvals.level(item), DEFAULT_WAIT_DAYS):
                 out.append(WaitingEscalation(item, stage, days, WAIT_TARGET[stage]))

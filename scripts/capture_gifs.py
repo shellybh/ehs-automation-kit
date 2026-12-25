@@ -25,7 +25,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))  # the tab names live in app/labels.py (one place)
 from app import labels  # noqa: E402
-from common import clock  # noqa: E402
+from common import approvals, clock  # noqa: E402
 
 OUT = ROOT / "docs" / "gifs"
 APP_DIRS = [".streamlit", "app", "common", "modules", "data", "fixtures", "docs"]
@@ -141,6 +141,8 @@ def m02(t: Tab) -> None:
     t.shot(2500)
     t.open(MANAGERS, labels.CORRECTIVE)  # the direct manager approves in this tab
     t.expect("Waiting for approval")
+    # img05 has a critical finding, so the officer is listed first; show the manager's step
+    t.select("Approver (demo, no login)", approvals.person_name("E001"))
     t.scroll_to("Approver (demo, no login)")
     t.shot(3000)
     approve_first(t)

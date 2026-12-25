@@ -104,14 +104,14 @@ def test_old_classification_is_hidden_after_the_action_list_changes(monkeypatch)
 def test_waiting_items_show_in_the_overdue_table(monkeypatch):
     monkeypatch.setenv("EHS_MODE", "demo")
     approvals.submit_finding(Finding(finding_id="img01-aaaa-01", image_ref="img01.jpg",
-                                     hazard="exposed cable", risk_level="critical",
+                                     hazard="exposed cable", risk_level="high",
                                      suggested_action="replace it"), "E003")
 
     def app():
         from modules.m04_corrective_actions import ui
         ui.render()
     at = AppTest.from_function(app).run(timeout=30)
-    at.date_input(key="m04_today").set_value(clock.today() + timedelta(days=3)).run(timeout=30)
+    at.date_input(key="m04_today").set_value(clock.today() + timedelta(days=4)).run(timeout=30)
     assert not at.exception
     table = at.dataframe[0].value
     [row] = table[table["id"] == "F-img01-aaaa-01"].to_dict("records")

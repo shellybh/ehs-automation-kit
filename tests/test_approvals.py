@@ -72,12 +72,10 @@ def test_stale_stage_does_nothing():
     assert approvals.status(item_id) == "officer" and actions() == []
 
 
-@pytest.mark.parametrize("stage", ["manager", "officer"])
-def test_reject_is_final_and_keeps_its_reason(stage):
+def test_officer_reject_is_final_and_keeps_its_reason():
     item_id = submit_an_incident(WORKER)
-    if stage == "officer":
-        approvals.approve(item_id, "manager", "א", OWNER_A, DUE)
-    assert approvals.reject(item_id, stage, "  לא מפגע  ") is True
+    approvals.approve(item_id, "manager", "א", OWNER_A, DUE)
+    assert approvals.reject(item_id, "officer", "  לא מפגע  ") is True
     assert approvals.status(item_id) == "rejected"
     assert actions() == [] and approvals.approved() == [] and approvals.approved_incidents() == []
     assert approvals.rejection_reason(item_id) == "לא מפגע"
