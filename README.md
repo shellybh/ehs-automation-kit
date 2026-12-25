@@ -86,7 +86,7 @@ What the live runs also found: the first m04 run failed on the 2 "not enough inf
 
 | Check | Result (demo mode, fixtures) | What it shows |
 |---|---|---|
-| `pytest` | 466 passed | Rules, validation, queues, privacy checks, UI and workflow files |
+| `pytest` | 468 passed | Rules, validation, queues, privacy checks, UI and workflow files |
 | m02 recall on 8 labelled images | 11/11 = 100% | Pipeline and keyword matcher. The fixtures were written to match the labels |
 | m03 fields on 7 sample reports | date, time and place 7/7; 0 invented | Pipeline and scoring |
 | m04 accuracy on 22 labelled actions | 19/22 = 86% | Pipeline and scoring. The 3 misses were written into the fixture on purpose |
@@ -113,7 +113,7 @@ In live mode, `--runs 3` repeats an eval and shows mean and range, and `--out fi
 - **Live path is tested only with Gemini.** `.env.example` leaves the model names empty on purpose; names change fast (`gemini-2.5-flash` was already closed to new users in December 2026). The optional Claude path in `common/llm.py` caps output at `max_tokens=8192` and has never run against the real API; a cut-off answer from either provider now raises a clear error.
 - **Demo mode answers only the saved samples:** the 8 eval images, 7 sample reports, the seeded actions and the November 2026 talk. Items approved during the demo do not change that talk: choose their month in the m05 tab to see them in its events table.
 - **Voice notes** are supported in code (faster-whisper) but have never been run on real audio.
-- **Privacy checks are a safety net, not anonymisation.** m03 and m05 look for names from the employee list and, in m05, some contact formats. Contractors, nicknames and misspellings get through. In m03 live mode the raw report text reaches the provider, and in m04 live mode the text of each corrective action is sent as written, with no name check.
+- **Privacy checks are a safety net, not anonymisation.** m03, m04 and m05 look for names from the employee list and, in m04 and m05, some contact formats. Contractors, nicknames and misspellings get through. In m03 live mode the raw report text reaches the provider. In m04 and m05 the names are removed before the prompt.
 - **Photos are not anonymised.** In m02 live mode the photo, including any people in it, is sent to the model provider; it is only downscaled. Photograph hazards, not people.
 - **Demo approvals have no login.** Anyone can pick who is reporting and who is approving. The officer cannot return an item to the manager, and nobody is notified: the officer's rejection is final, and the reason is shown only when the same report or photo is sent again.
 - **The model's severity decides what is urgent.** A serious incident the model calls minor waits for the manager first; the officer can correct the level only when it reaches them. The same holds for a critical photo finding that the model rates lower.
@@ -310,7 +310,7 @@ flowchart RL
 
 | בדיקה | תוצאה (מצב הדגמה) | מה היא מראה |
 |---|---|---|
-| `pytest` | 466 עברו | חוקים, אימות, תורים, בדיקות פרטיות, ממשק וקובצי workflow |
+| `pytest` | 468 עברו | חוקים, אימות, תורים, בדיקות פרטיות, ממשק וקובצי workflow |
 | recall של m02 על 8 תמונות מתויגות | 11/11 = 100% | הצינור ומתאם מילות המפתח. ה-fixtures נכתבו כך שיתאימו לתוויות |
 | שדות m03 על 7 דיווחי הדוגמה | תאריך, שעה ומקום 7/7; 0 הומצאו | הצינור והניקוד |
 | דיוק m04 על 22 פעולות מתויגות | 19/22 = 86% | הצינור והניקוד. 3 ההחמצות נכתבו ל-fixture בכוונה |
@@ -341,7 +341,7 @@ uv run python -m modules.m05_toolbox_talk.eval
 - **המסלול החי נבדק רק עם Gemini.** `.env.example` משאיר את שמות המודלים ריקים בכוונה; שמות משתנים מהר (`gemini-2.5-flash` כבר נסגר למשתמשים חדשים בדצמבר 2026). מסלול Claude האופציונלי ב-`common/llm.py` מגביל פלט ל-`max_tokens=8192` ומעולם לא רץ מול ה-API האמיתי; תשובה שנקטעה, אצל כל אחד מהספקים, מעלה עכשיו שגיאה ברורה.
 - **מצב הדגמה עונה רק על הדוגמאות השמורות:** 8 תמונות ההערכה, 7 דיווחים לדוגמה, פעולות הדמו והשיחה של נובמבר 2026. פריטים שאושרו בזמן ההדגמה לא משנים את השיחה: בוחרים את החודש שלהם בלשונית m05 כדי לראות אותם בטבלת האירועים.
 - **הודעות קוליות** נתמכות בקוד (faster-whisper) אבל מעולם לא הורצו על אודיו אמיתי.
-- **בדיקות הפרטיות הן רשת ביטחון, לא אנונימיזציה.** m03 ו-m05 מחפשים שמות מרשימת העובדים, ו-m05 גם חלק מפורמטי יצירת הקשר. קבלנים, כינויים ושגיאות כתיב עוברים. במצב חי ב-m03 טקסט הדיווח המקורי מגיע לספק, וב-m04 הטקסט של כל פעולה מתקנת נשלח כפי שנכתב, בלי בדיקת שמות.
+- **בדיקות הפרטיות הן רשת ביטחון, לא אנונימיזציה.** m03, m04 ו-m05 מחפשים שמות מרשימת העובדים, ו-m04 ו-m05 גם חלק מפורמטי יצירת הקשר. קבלנים, כינויים ושגיאות כתיב עוברים. במצב חי ב-m03 טקסט הדיווח המקורי מגיע לספק. ב-m04 וב-m05 השמות מוסרים לפני הפרומפט.
 - **התמונות לא עוברות אנונימיזציה.** במצב חי ב-m02 התמונה, כולל אנשים שמופיעים בה, נשלחת לספק המודל; היא רק מוקטנת. מצלמים מפגעים, לא אנשים.
 - **באישורים בהדגמה אין התחברות.** כל אחד יכול לבחור מי מדווח ומי מאשר. הממונה לא יכול להחזיר פריט למנהל, ואין התראות: דחייה של הממונה היא סופית, והסיבה מוצגת רק כששולחים שוב את אותו דיווח או תמונה.
 - **החומרה שהמודל קובע מכריעה מה דחוף.** אירוע חמור שהמודל סימן כקל מחכה קודם למנהל, והממונה יכול לתקן את הדרגה רק כשהאירוע מגיע אליו. כך גם ממצא קריטי מתמונה שהמודל דירג נמוך יותר.

@@ -5,6 +5,7 @@ from pydantic import BaseModel, model_validator
 
 from common import llm
 from common.config import Settings, get_settings
+from common.privacy import scrub
 from common.schemas import ControlClass, CorrectiveAction
 
 MODULE = "m04_corrective_actions"
@@ -63,8 +64,8 @@ def unique_by_text(actions: list[CorrectiveAction]) -> dict[str, str]:
 
 
 def build_prompt(items: dict[str, str]) -> str:
-    # only id and text leave the machine: no owner names, dates or references
-    payload = [{"id": i, "text": t} for i, t in items.items()]
+    # only id and scrubbed text leave the machine: no owner names, dates or references
+    payload = [{"id": i, "text": scrub(t)} for i, t in items.items()]
     return f"{RULES}\n\nACTIONS:\n{json.dumps(payload, ensure_ascii=False)}"
 
 
