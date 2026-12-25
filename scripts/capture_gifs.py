@@ -104,6 +104,8 @@ def m01(t: Tab) -> None:
     t.expect("Weekly e-mail")
     t.wait_for_tables()
     t.shot(2500)
+    t.scroll_to("Report date")  # the overdue, due soon and exceptions counts
+    t.shot(3000)
     t.scroll_to("Late or due soon")
     t.shot(3000)
     t.scroll_to("Records to check")
