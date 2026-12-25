@@ -12,7 +12,8 @@ from app.table_labels import relabel
 from common import approvals, clock, llm
 from common.config import get_settings
 from modules.m03_incident_intake.ui import render_sif_export
-from modules.m04_corrective_actions.actions import load_actions
+from modules.m04_corrective_actions import closing_ui
+from modules.m04_corrective_actions.actions import done_ids, load_actions
 from modules.m04_corrective_actions.classify import classify
 from modules.m04_corrective_actions.escalation import LADDER, escalate, escalate_waiting
 
@@ -24,6 +25,7 @@ CLASS_LABELS = {"status": bi("Status", "סטטוס"), "class": bi("Control class
 # Display only: the rules keep the raw codes; the tables show readable bilingual names.
 VALUE_LABELS = {
     "kind": {"overdue action": bi("Overdue action", "פעולה באיחור"),
+             "waiting verification": bi("Done, to verify", "בוצעה, ממתינה לאימות"),
              "waiting approval": bi("Waiting approval", "ממתין לאישור")},
     "escalate to": {"plant management": bi("Plant management", "הנהלת המפעל"),
                     "safety officer": bi("Safety officer", "ממונה בטיחות"),
@@ -50,11 +52,14 @@ KEY = "m04_classified"
 
 
 def _overdue_rows(actions, today: date) -> list[dict]:
-    """Overdue actions, then items left waiting for approval. A waiting item is owned by whoever
+    """Overdue actions, then items left waiting for approval. A waiting item, or an action that was
+    reported done, is owned by whoever
     has to decide now, and takes the ladder level of the role it is escalated to."""
-    rows = [{"id": e.action.action_id, "kind": "overdue action", "level": e.level,
-             "escalate to": e.escalate_to, "days": e.days_overdue, "owner": e.action.owner,
-             "action": e.action.text} for e in escalate(actions, today)]
+    rows = [{"id": e.action.action_id,
+             "kind": "waiting verification" if e.done else "overdue action", "level": e.level,
+             "escalate to": e.escalate_to, "days": e.days_overdue,
+             "owner": approvals.OFFICER if e.done else e.action.owner,
+             "action": e.action.text} for e in escalate(actions, today, done_ids())]
     levels = {to: level for _, level, to in LADDER}
     try:
         waiting = escalate_waiting(today)
@@ -103,6 +108,7 @@ def render() -> None:
             st.dataframe(shown, hide_index=True, column_config=COLUMN_CONFIG)
         else:
             st.success("No overdue actions.")
+    closing_ui.render(actions)
 
     with ui_kit.section("action", "Hierarchy of controls", "מדרג הבקרות", "m04_classify"):
         st.caption("One LLM call for all actions.")
@@ -122,7 +128,9 @@ def render() -> None:
         result = None
     if result:
         with ui_kit.section("result", "What the AI found", "מה ה-AI מצא", "m04_result"):
-            table = pd.DataFrame([{"id": a.action_id, "action": a.text, "status": a.status,
+            status = {a.action_id: a.status for a in actions}  # it may have closed since the check
+            table = pd.DataFrame([{"id": a.action_id, "action": a.text,
+                                   "status": status[a.action_id],
                                    "class": a.control_class or "not classified",
                                    "stronger suggestion": a.stronger_suggestion,
                                    "why": a.classification_rationale} for a in result])

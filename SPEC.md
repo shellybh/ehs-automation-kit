@@ -71,6 +71,7 @@ Parallel waves depend on these; changing one needs the lead's approval.
 - `Requirement` (exposure/role → check or training, frequency in months, source URL, `verified: bool`) and `ComplianceItem` (employee, requirement, last done, next due, status).
 - `Finding` (m02 output: hazard, risk level, suggested corrective action, image ref).
 - `Item` and `Decision` (`common/approvals.py`, **added 2026-12-13**): a submitted incident or finding with its reporter and date, and one approve or reject per stage (manager, officer), with the officer's corrected level if it was changed. An item's status is derived from its decisions.
+- `ActionEvent` (`modules/m04_corrective_actions/actions.py`, **added 2026-12-25**): reported done, sent back or closed, with who, when and a note. The owner or the officer reports done; only the officer closes, and must write how it was verified. An action's state is its last event.
 - `CorrectiveAction` (m04 input queue: text, owner, due date, source = incident/finding/manual; plus classification fields filled by m04).
 - `Incident` (m03 output: structured Hebrew form, severity, category, missing fields list, 5 Why draft, routed-to role). Also exported as JSON for the separate SIF project (format documented in m03 README).
 

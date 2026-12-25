@@ -42,7 +42,7 @@ def test_tab_renders_and_classifies_in_demo(monkeypatch):
         ui.render()
     at = AppTest.from_function(app).run(timeout=30)
     assert not at.exception
-    at.button[0].click().run(timeout=30)
+    at.button(key="m04_run").click().run(timeout=30)
     assert not at.exception and not at.error
     assert len(at.dataframe) == 2
     keys = {m.key for m in at.multiselect}
