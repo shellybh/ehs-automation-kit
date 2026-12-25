@@ -80,13 +80,13 @@ Automation around the app: GitHub Actions schedules for m01 (weekly), m04 (weekl
 | m04 corrective actions | accuracy mean 97% (91% to 100%): 20/22, 22/22, 22/22 | Both misses were the 2 "not enough information" actions, classed as administrative in one repeat. The 22 actions are short and clear: an easy set |
 | m05 toolbox talk | 34/36 valid talks (92% to 100%); 0 names in prompts or talks | The 2 invalid talks were too short (111 and 136 words; the minimum is 150). Valid talks had 150 to 229 words, below the 200 to 350 the prompt asks for |
 
-**The m05 length rule was relaxed after the first live run.** On 2026-12-19 the rule was 450 to 800 words (a 5-minute talk); the model wrote about 210 words and 0/12 talks were valid. On 2026-12-20 the rule became a short talk of 150 to 500 words, and the 34/36 above is measured against that rule. A first run under it, on 2026-12-22, gave 29/36 (6 talks too short; that report was overwritten by the re-run and is not in the repo). The prompt then got a shape to follow (3 or 4 sections of 3 or 4 points, two sentences each), and the retry now tells the model which rule failed. The 34/36 is with both changes; which one helped more was not measured.
+**The m05 length rule was relaxed after the first live run.** On 2026-12-19 the rule was 450 to 800 words (a 5-minute talk); the model wrote about 210 words and 0/12 talks were valid. On 2026-12-20 the rule became a short talk of 150 to 500 words, and the 34/36 above is measured against that rule. A first run under it, on 2026-12-22, gave 29/36 (6 talks too short; that report was overwritten by the re-run and is not in the repo). The prompt then got a shape to follow (3 or 4 sections of 3 or 4 points, two sentences each), and the retry now tells the model which rule failed. The 34/36 is with both changes; which one helped more was not measured. It was measured on the demo incidents as they were on 2026-12-22; their mix was changed on 2026-12-25 (more near misses) and the live run was not repeated.
 
 What the live runs also found: the first m04 run failed on the 2 "not enough information" actions because our schema required a rationale the model rightly left empty (fixed, with a test). Providers answer 429 and 5xx under load, and the free tier allows about 15 calls a minute, so `common/llm.py` waits and retries. A stronger model (`gemini-3.5-flash`) was too slow to finish a run on 2026-12-19 (one trivial call took 116 s), so it was not measured.
 
 | Check | Result (demo mode, fixtures) | What it shows |
 |---|---|---|
-| `pytest` | 485 passed | Rules, validation, queues, privacy checks, UI and workflow files |
+| `pytest` | 488 passed | Rules, validation, queues, privacy checks, UI and workflow files |
 | m02 recall on 8 labelled images | 11/11 = 100% | Pipeline and keyword matcher. The fixtures were written to match the labels |
 | m03 fields on 7 sample reports | date, time and place 7/7; 0 invented | Pipeline and scoring |
 | m04 accuracy on 22 labelled actions | 19/22 = 86% | Pipeline and scoring. The 3 misses were written into the fixture on purpose |
@@ -116,7 +116,7 @@ In live mode, `--runs 3` repeats an eval and shows mean and range, and `--out fi
 - **Privacy checks are a safety net, not anonymisation.** m03, m04 and m05 look for names from the employee list and, in m04 and m05, some contact formats. Contractors, nicknames and misspellings get through. In m03 live mode the raw report text reaches the provider. In m04 and m05 the names are removed before the prompt.
 - **Photos are not anonymised.** In m02 live mode the photo, including any people in it, is sent to the model provider; it is only downscaled. Photograph hazards, not people.
 - **Demo approvals have no login.** Anyone can pick who is reporting and who is approving. The officer cannot return an item to the manager, and nobody is notified: the officer's rejection is final, and the reason is shown only when the same report or photo is sent again.
-- **The model's severity decides what is urgent.** A serious incident the model calls minor waits for the manager first; the officer can correct the level only when it reaches them. The same holds for a critical photo finding that the model rates lower.
+- **The model's severity decides what is urgent.** A serious incident the model calls minor waits for the manager first; the officer can correct the level only when it reaches them. The same holds for a critical photo finding that the model rates lower. Severity is what happened, not what could have happened: a near miss that could have killed someone also waits for the manager first. There is no separate class for an unsafe condition (an open guard, a noisy compressor), so it is logged as a near miss.
 - **m01 covers** noise, periodic safety training, work at height and forklift only, for Israel. No chemicals or dust: their frequency depends on environmental monitoring results.
 - **Small evals:** 8 images (6 synthetic, 2 real photos), 7 reports and 22 short Hebrew actions. Synthetic images are weaker evidence than field photos.
 - **Not a product:** no user accounts or audit trail, no links to real systems, nothing is sent, and the n8n endpoint has no authentication (localhost only).
@@ -133,14 +133,14 @@ Each module README lists its own limits.
 | m02 one photo (image included) | 1250 / 120 | $0 | $0.019 | $0.37 |
 | m03 one report | 760 / 230 | $0 | $0.019 | $0.38 |
 | m04 one check of the 25 seeded actions (13 unique texts, one call) | 890 / 990 | $0 | $0.058 | $1.17 |
-| m05 one monthly talk (8 incidents) | 980 / 920 | $0 | $0.056 | $1.12 |
+| m05 one monthly talk (8 incidents) | 1010 / 950 | $0 | $0.058 | $1.15 |
 
 Method and assumptions:
 - Prices are list prices per 1M input / output tokens from [SPEC.md](SPEC.md) §3, the same as in [`common/cost_log.py`](common/cost_log.py): Haiku 5.5 $0.10 / $0.50, Sonnet 5.5 $2 / $10. Check current prices before relying on them.
 - Input is the real prompt built by the module code, plus the system prompt and the JSON schema that `llm.py` appends. Output is the size of the demo fixture. m02 and m03 are averages over the 8 images and 7 samples.
 - Text tokens are approximated as 4 characters per token for ASCII and 2 for other scripts (Hebrew, Arabic, Cyrillic). No tokenizer was run, and real figures could easily differ by a factor of 2.
 - m02 images are downscaled to a longest side of 1024 px; image tokens are approximated as width x height / 750 (about 950 on average).
-- In the live run, valid m05 talks had 150 to 229 words; the demo fixture has 244, so the m05 output estimate is probably a little high.
+- In the live run, valid m05 talks had 150 to 229 words; the demo fixture has 257, so the m05 output estimate is probably a little high.
 - Not included: the one retry, the m02 eval judge call, model reasoning tokens, and batch or prompt-caching discounts (not implemented).
 - Gemini free tier has rate limits, and Google may use its data to improve products: demo data only.
 
@@ -304,13 +304,13 @@ flowchart RL
 | m04 פעולות מתקנות | דיוק ממוצע 97% (91% עד 100%): 20/22, 22/22, 22/22 | שתי ההחמצות היו 2 הפעולות "אין מספיק מידע", שסווגו כבקרה מנהלית בחזרה אחת. 22 הפעולות קצרות וברורות: סט קל |
 | m05 שיחת בטיחות | 34/36 שיחות תקינות (92% עד 100%); 0 שמות בפרומפטים או בשיחות | 2 השיחות הלא תקינות היו קצרות מדי (111 ו-136 מילים; המינימום 150). שיחות תקינות היו באורך 150 עד 229 מילים, פחות מ-200 עד 350 שהפרומפט מבקש |
 
-**כלל האורך של m05 הוקל אחרי ההרצה החיה הראשונה.** ב-2026-12-19 הכלל היה 450 עד 800 מילים (שיחה של 5 דקות); המודל כתב כ-210 מילים ו-0/12 שיחות היו תקינות. ב-2026-12-20 הכלל שונה לשיחה קצרה של 150 עד 500 מילים, וה-34/36 שלמעלה נמדד מול הכלל הזה. הרצה ראשונה לפיו, ב-2026-12-22, נתנה 29/36 (6 שיחות קצרות מדי; הדוח שלה נדרס בהרצה החוזרת ואינו בריפו). אחר כך הפרומפט קיבל מבנה לעקוב אחריו (3 או 4 חלקים של 3 או 4 נקודות, שני משפטים בכל נקודה), והניסיון החוזר אומר עכשיו למודל איזה כלל הופר. ה-34/36 הוא עם שני השינויים; לא נמדד איזה מהם עזר יותר.
+**כלל האורך של m05 הוקל אחרי ההרצה החיה הראשונה.** ב-2026-12-19 הכלל היה 450 עד 800 מילים (שיחה של 5 דקות); המודל כתב כ-210 מילים ו-0/12 שיחות היו תקינות. ב-2026-12-20 הכלל שונה לשיחה קצרה של 150 עד 500 מילים, וה-34/36 שלמעלה נמדד מול הכלל הזה. הרצה ראשונה לפיו, ב-2026-12-22, נתנה 29/36 (6 שיחות קצרות מדי; הדוח שלה נדרס בהרצה החוזרת ואינו בריפו). אחר כך הפרומפט קיבל מבנה לעקוב אחריו (3 או 4 חלקים של 3 או 4 נקודות, שני משפטים בכל נקודה), והניסיון החוזר אומר עכשיו למודל איזה כלל הופר. ה-34/36 הוא עם שני השינויים; לא נמדד איזה מהם עזר יותר. הוא נמדד על אירועי הדמו כפי שהיו ב-2026-12-22; התמהיל שלהם שונה ב-2026-12-25 (יותר מקרים של כמעט תאונה), וההרצה החיה לא חזרה.
 
 מה עוד נמצא בהרצות החיות: הריצה הראשונה של m04 נכשלה על 2 הפעולות "אין מספיק מידע", כי הסכמה שלנו דרשה נימוק שהמודל נכון השאיר ריק (תוקן, עם בדיקה). ספקים עונים 429 ו-5xx בעומס, והשכבה החינמית מאפשרת כ-15 קריאות בדקה, ולכן `common/llm.py` מחכה ומנסה שוב. מודל חזק יותר (`gemini-3.5-flash`) היה איטי מדי כדי להשלים הרצה ב-2026-12-19 (קריאה פשוטה אחת לקחה 116 שניות), ולכן לא נמדד.
 
 | בדיקה | תוצאה (מצב הדגמה) | מה היא מראה |
 |---|---|---|
-| `pytest` | 485 עברו | חוקים, אימות, תורים, בדיקות פרטיות, ממשק וקובצי workflow |
+| `pytest` | 488 עברו | חוקים, אימות, תורים, בדיקות פרטיות, ממשק וקובצי workflow |
 | recall של m02 על 8 תמונות מתויגות | 11/11 = 100% | הצינור ומתאם מילות המפתח. ה-fixtures נכתבו כך שיתאימו לתוויות |
 | שדות m03 על 7 דיווחי הדוגמה | תאריך, שעה ומקום 7/7; 0 הומצאו | הצינור והניקוד |
 | דיוק m04 על 22 פעולות מתויגות | 19/22 = 86% | הצינור והניקוד. 3 ההחמצות נכתבו ל-fixture בכוונה |
@@ -344,7 +344,7 @@ uv run python -m modules.m05_toolbox_talk.eval
 - **בדיקות הפרטיות הן רשת ביטחון, לא אנונימיזציה.** m03, m04 ו-m05 מחפשים שמות מרשימת העובדים, ו-m04 ו-m05 גם חלק מפורמטי יצירת הקשר. קבלנים, כינויים ושגיאות כתיב עוברים. במצב חי ב-m03 טקסט הדיווח המקורי מגיע לספק. ב-m04 וב-m05 השמות מוסרים לפני הפרומפט.
 - **התמונות לא עוברות אנונימיזציה.** במצב חי ב-m02 התמונה, כולל אנשים שמופיעים בה, נשלחת לספק המודל; היא רק מוקטנת. מצלמים מפגעים, לא אנשים.
 - **באישורים בהדגמה אין התחברות.** כל אחד יכול לבחור מי מדווח ומי מאשר. הממונה לא יכול להחזיר פריט למנהל, ואין התראות: דחייה של הממונה היא סופית, והסיבה מוצגת רק כששולחים שוב את אותו דיווח או תמונה.
-- **החומרה שהמודל קובע מכריעה מה דחוף.** אירוע חמור שהמודל סימן כקל מחכה קודם למנהל, והממונה יכול לתקן את הדרגה רק כשהאירוע מגיע אליו. כך גם ממצא קריטי מתמונה שהמודל דירג נמוך יותר.
+- **החומרה שהמודל קובע מכריעה מה דחוף.** אירוע חמור שהמודל סימן כקל מחכה קודם למנהל, והממונה יכול לתקן את הדרגה רק כשהאירוע מגיע אליו. כך גם ממצא קריטי מתמונה שהמודל דירג נמוך יותר. החומרה היא מה שקרה, ולא מה שיכול היה לקרות: גם כמעט תאונה שיכלה להרוג מחכה קודם למנהל. אין סיווג נפרד למפגע (מגן פתוח, מדחס רועש), ולכן הוא נרשם ככמעט תאונה.
 - **m01 מכסה** רעש, הדרכת בטיחות תקופתית, עבודה בגובה ומלגזה בלבד, לפי הדין בישראל. בלי כימיקלים או אבק: התדירות שלהם תלויה בתוצאות ניטור סביבתי.
 - **הערכות קטנות:** 8 תמונות (6 סינתטיות, 2 צילומים אמיתיים), 7 דיווחים ו-22 פעולות קצרות בעברית. תמונות סינתטיות הן ראיה חלשה יותר מצילומי שטח.
 - **זה לא מוצר:** אין חשבונות משתמשים או תיעוד פעולות, אין חיבור למערכות אמיתיות, שום דבר לא נשלח, ולנקודת הקצה של n8n אין אימות (localhost בלבד).
@@ -361,14 +361,14 @@ uv run python -m modules.m05_toolbox_talk.eval
 | m02 תמונה אחת (כולל התמונה) | 1250 / 120 | $0 | $0.019 | $0.37 |
 | m03 דיווח אחד | 760 / 230 | $0 | $0.019 | $0.38 |
 | m04 בדיקה אחת של 25 פעולות הדמו (13 טקסטים ייחודיים, קריאה אחת) | 890 / 990 | $0 | $0.058 | $1.17 |
-| m05 שיחה חודשית אחת (8 אירועים) | 980 / 920 | $0 | $0.056 | $1.12 |
+| m05 שיחה חודשית אחת (8 אירועים) | 1010 / 950 | $0 | $0.058 | $1.15 |
 
 שיטה והנחות:
 - המחירים הם מחירי מחירון למיליון טוקני קלט / פלט מתוך [SPEC.md](SPEC.md) סעיף 3, זהים לאלה שב-[`common/cost_log.py`](common/cost_log.py): Haiku 5.5 $0.10 / $0.50, Sonnet 5.5 $2 / $10. יש לבדוק מחירים עדכניים לפני שמסתמכים עליהם.
 - הקלט הוא ה-prompt האמיתי שקוד המודול בונה, בתוספת הוראת המערכת וסכמת ה-JSON ש-`llm.py` מוסיף. הפלט הוא גודל ה-fixture של ההדגמה. ב-m02 וב-m03 זה ממוצע על 8 התמונות ו-7 הדוגמאות.
 - טוקני טקסט מוערכים ב-4 תווים לטוקן ב-ASCII ו-2 בכתבים אחרים (עברית, ערבית, קירילית). לא הורץ tokenizer, והמספרים האמיתיים יכולים בקלות להיות שונים פי 2.
 - תמונות m02 מוקטנות לצלע ארוכה של 1024 פיקסלים; טוקני התמונה מוערכים כרוחב x גובה / 750 (כ-950 בממוצע).
-- בהרצה החיה, שיחות m05 תקינות היו באורך 150 עד 229 מילים; ב-fixture של ההדגמה יש 244, ולכן הערכת הפלט של m05 כנראה מעט גבוהה.
+- בהרצה החיה, שיחות m05 תקינות היו באורך 150 עד 229 מילים; ב-fixture של ההדגמה יש 257, ולכן הערכת הפלט של m05 כנראה מעט גבוהה.
 - לא נכללים: הניסיון החוזר, קריאת השופט בהערכת m02, טוקני חשיבה של המודל, והנחות batch או prompt caching (לא מומשו).
 - ל-Gemini free tier יש מגבלות קצב, ו-Google רשאית להשתמש בנתונים לשיפור מוצריה: נתוני דמו בלבד.
 
