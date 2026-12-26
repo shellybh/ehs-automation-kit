@@ -1,11 +1,12 @@
 {
- "header": "Eval run: mode=live provider=gemini model=gemini-3.5-flash-lite runs=3 date=2026-12-22 commit=270bbce+uncommitted",
+ "header": "Eval run: mode=live provider=gemini model=gemini-3.5-flash-lite runs=3 date=2026-12-26 commit=b34be56",
  "runs": [
   {
    "total": 7,
    "date_ok": 7,
    "time_ok": 7,
    "location_ok": 7,
+   "type_ok": 7,
    "invented": 0,
    "name_blocked": 0,
    "errors": [],
@@ -15,61 +16,66 @@
      "id": "he_01",
      "event_date": "2026-11-26",
      "location": "אזור הטעינה במחסן",
+     "report_type": "near_miss",
      "missing_fields": [],
-     "description_he": "ב-26 בנובמבר 2026 בשעה שמונה בבוקר באזור הטעינה במחסן, מלגזה כמעט פגעה בעובד שחצה את המעבר ולא נפגע. הנהג לא ראה אותו בגלל מדפים גבוהים."
+     "description_he": "ב-26 בנובמבר 2026 בשעה שמונה בבוקר באזור הטעינה במחסן, מלגזה כמעט פגעה בעובד שחצה את המעבר ואף אחד לא נפגע, משום שהנהג לא ראה אותו בגלל מדפים גבוהים."
     },
     {
      "id": "he_02",
      "event_date": "2026-11-25",
      "location": null,
+     "report_type": "accident",
      "missing_fields": [
       "occurred_time",
       "location"
      ],
-     "description_he": "עובד נחתך קלות באצבע מפח חד בזמן ניקוי מכונה. קיבל עזרה ראשונה וחזר לעבודה."
+     "description_he": "עובד נחתך קלות באצבע מפח חד בזמן ניקוי מכונה וקיבל עזרה ראשונה"
     },
     {
      "id": "he_03",
      "event_date": null,
      "location": "מחסן קרטון",
+     "report_type": "near_miss",
      "missing_fields": [
       "occurred_on",
       "occurred_time"
      ],
-     "description_he": "במחסן קרטון נפל ממשטח וכמעט פגע בעובד, אף אחד לא נפגע"
+     "description_he": "במחסן קרטון נפל ממשטח וכמעט פגע בעובד. אף אחד לא נפגע."
     },
     {
      "id": "ar_01",
      "event_date": "2026-11-24",
      "location": "מمر الإنتاج",
-     "missing_fields": [
-      "injured_body_part"
-     ],
-     "description_he": "ב-24 בנובמבר 2026 בסביבות השעה עשר בבוקר, במمر الإنتاج, עובד החליק על כתם שמן ונפל. הוא הרגיש כאב קל בברך וקיבל עזרה ראשונה."
+     "report_type": "accident",
+     "missing_fields": [],
+     "description_he": "ב-24 בנובמבר 2026 בסביבות השעה עשר בבוקר, במمر הייצור, עובד החליק על כתם שמן ונפל. הוא הרגיש כאב קל בברך וקיבל עזרה ראשונה."
     },
     {
      "id": "ar_02",
      "event_date": "2026-11-30",
-     "location": "ورشة الصيانة",
+     "location": "סדנת התיקונים",
+     "report_type": "near_miss",
      "missing_fields": [],
-     "description_he": "ב-30 בנובמבר 2026 בשעה 14:00, בסדנת התחזוקה, עפה ניצוצת ממכשיר ריתוך והדליקה חתיכת בד. השריפה כובתה באמצעות מטפה ידני ואיש לא נפגע."
+     "description_he": "בתאריך 30 בנובמבר 2026 בשעה 14:00, בסדנת התיקונים, התעופפה שרה ממכשיר ריתוך והדליקה חתיכת בד. האש כובתה באמצעות מטפה ידני ואיש לא נפגע."
     },
     {
      "id": "ru_01",
      "event_date": "2026-11-26",
      "location": "מחסן",
+     "report_type": "accident",
      "missing_fields": [],
-     "description_he": "בתאריך 26 בנובמבר 2026 בסביבות השעה תשע בבוקר במחסן, קופסה נפלה ממתקן אחסון גבוה ופגעה בכתפו של עובד. נגרמה חבלה קלה והעובד נשאר במשמרת."
+     "description_he": "ב-26 בנובמבר 2026 בסביבות השעה תשע בבוקר במחסן, קופסה נפלה ממדף גבוה ופגעה בכתפו של עובד, נגרמה חבלה קלה והעובד המשיך במשמרת."
     },
     {
      "id": "ru_02",
      "event_date": "2026-11-29",
      "location": null,
+     "report_type": "hazard",
      "missing_fields": [
       "occurred_time",
       "location"
      ],
-     "description_he": "נצפה כבל חשמל חשוף במכונה. איש לא נפגע והמכונה נעצרה."
+     "description_he": "נצפה כבל חשמל חשוף בכבל ההזנה של המכונה. איש לא נפגע והמכונה הושבתה."
     }
    ]
   },
@@ -77,23 +83,115 @@
    "total": 7,
    "date_ok": 7,
    "time_ok": 7,
-   "location_ok": 7,
+   "location_ok": 6,
+   "type_ok": 7,
    "invented": 0,
    "name_blocked": 0,
    "errors": [],
-   "misses": [],
+   "misses": [
+    [
+     "he_03",
+     "location"
+    ]
+   ],
    "details": [
     {
      "id": "he_01",
      "event_date": "2026-11-26",
      "location": "אזור הטעינה במחסן",
+     "report_type": "near_miss",
      "missing_fields": [],
-     "description_he": "ב-26 בנובמבר 2026 בשעה שמונה בבוקר, באזור הטעינה במחסן, מלגזה כמעט פגעה בעובד שחצה את המעבר ללא נפגעים, עקב ראות מוסתרת מהמדפים הגבוהים."
+     "description_he": "ב-26 בנובמבר 2026 בשעה שמונה בבוקר, באזור הטעינה במחסן, מלגזה כמעט פגעה בעובד שחצה את המעבר. אף אחד לא נפגע והנהג לא ראה אותו בגלל מדפים גבוהים."
     },
     {
      "id": "he_02",
      "event_date": "2026-11-25",
      "location": null,
+     "report_type": "accident",
+     "missing_fields": [
+      "occurred_time",
+      "location"
+     ],
+     "description_he": "עובד נחתך קלות באצבע מפח חד בזמן ניקוי מכונה וקיבל עזרה ראשונה"
+    },
+    {
+     "id": "he_03",
+     "event_date": null,
+     "location": null,
+     "report_type": "near_miss",
+     "missing_fields": [
+      "occurred_on",
+      "occurred_time",
+      "location"
+     ],
+     "description_he": "במחסן קרטון נפל ממשטח וכמעט פגע בעובד. אף אחד לא נפגע."
+    },
+    {
+     "id": "ar_01",
+     "event_date": "2026-11-24",
+     "location": "מمر الإنتاج",
+     "report_type": "accident",
+     "missing_fields": [],
+     "description_he": "ב-24 בנובמבר 2026 בסביבות השעה עשר בבוקר, במסדרון הייצור, עובד החליק על שלולית שמן ונפל. הוא הרגיש כאב קל בברך וקיבל עזרה ראשונה."
+    },
+    {
+     "id": "ar_02",
+     "event_date": "2026-11-30",
+     "location": "סדנת התיקונים",
+     "report_type": "near_miss",
+     "missing_fields": [],
+     "description_he": "בתאריך 30 בנובמבר 2026 בשעה 14:00, בסדנת התיקונים, עפה שרה ממכשיר ריתוך והדליקה חתיכת בד. האש כובתה באמצעות מטפה ידני ולא נפגע איש."
+    },
+    {
+     "id": "ru_01",
+     "event_date": "2026-11-26",
+     "location": "מחסן",
+     "report_type": "accident",
+     "missing_fields": [],
+     "description_he": "ב-26 בנובמבר 2026 בסביבות השעה תשע בבוקר במחסן, קופסה נפלה ממדף גבוה ופגעה בכתפו של עובד, נגרמה חבלה קלה והעובד נשאר במשמרת."
+    },
+    {
+     "id": "ru_02",
+     "event_date": "2026-11-29",
+     "location": null,
+     "report_type": "hazard",
+     "missing_fields": [
+      "occurred_time",
+      "location"
+     ],
+     "description_he": "הבחינו בחוט חשוף בכבל ההזנה של המכונה. איש לא נפגע והמכונה נעצרה."
+    }
+   ]
+  },
+  {
+   "total": 7,
+   "date_ok": 7,
+   "time_ok": 7,
+   "location_ok": 6,
+   "type_ok": 7,
+   "invented": 0,
+   "name_blocked": 0,
+   "errors": [],
+   "misses": [
+    [
+     "he_03",
+     "location"
+    ]
+   ],
+   "details": [
+    {
+     "id": "he_01",
+     "event_date": "2026-11-26",
+     "location": "אזור הטעינה במחסן",
+     "report_type": "near_miss",
+     "missing_fields": [],
+     "description_he": "ב-26 בנובמבר 2026 בשעה שמונה בבוקר באזור הטעינה במחסן, מלגזה כמעט פגעה בעובד שחצה את המעבר. אף אחד לא נפגע והנהג לא ראה אותו בגלל מדפים גבוהים."
+    },
+    {
+     "id": "he_02",
+     "event_date": "2026-11-25",
+     "location": null,
+     "report_type": "accident",
      "missing_fields": [
       "occurred_time",
       "location"
@@ -103,105 +201,36 @@
     {
      "id": "he_03",
      "event_date": null,
-     "location": "מחסן קרטון",
+     "location": null,
+     "report_type": "near_miss",
      "missing_fields": [
       "occurred_on",
-      "occurred_time"
+      "occurred_time",
+      "location"
      ],
-     "description_he": "במחסן קרטון נפל ממשטח וכמעט פגע בעובד, אף אחד לא נפגע."
+     "description_he": "במחסן קרטון נפל ממשטח וכמעט פגע בעובד, ואף אחד לא נפגע."
     },
     {
      "id": "ar_01",
      "event_date": "2026-11-24",
      "location": "מمر الإنتاج",
-     "missing_fields": [
-      "injured_body_part"
-     ],
-     "description_he": "בתאריך 24 בנובמבר 2026 בסביבות השעה עשר בבוקר, במمر الإنتاج, עובד החליק על כתם שמן ונפל, חש בכאב קל בברך וקיבל עזרה ראשונה."
+     "report_type": "accident",
+     "missing_fields": [],
+     "description_he": "ב-24 בנובמבר 2026 בשעה עשר בבוקר לערך, במסדרון הייצור, עובד החליק על כתם שמן ונפל, חש כאב קל בברך וקיבל עזרה ראשונה."
     },
     {
      "id": "ar_02",
      "event_date": "2026-11-30",
      "location": "ورشة الصيانة",
+     "report_type": "near_miss",
      "missing_fields": [],
-     "description_he": "בתאריך 30 בנובמבר 2026 בשעה 14:00, בסדנת התחזוקה, עף ניצוץ ממכשיר ריתוך והצית חתיכת בד. האש כובתה באמצעות מטפה ידני ואיש לא נפגע."
+     "description_he": "בתאריך 30 בנובמבר 2026 בשעה 14:00, בסדנת האחזקה, עפה ניצוצת ממכשיר ריתוך והדליקה חתיכת בד. השריפה כובתה במטפה ידני واي شخص لم يُصب."
     },
     {
      "id": "ru_01",
      "event_date": "2026-11-26",
      "location": "מחסן",
-     "missing_fields": [],
-     "description_he": "בתאריך 26 בנובמבר 2026 בסביבות השעה תשע בבוקר במחסן, קופסה נפלה ממדף גבוה ופגעה בכתפו של עובד, שסבל מחבלה קלה ונשאר במשמרת."
-    },
-    {
-     "id": "ru_02",
-     "event_date": "2026-11-29",
-     "location": null,
-     "missing_fields": [
-      "occurred_time",
-      "location"
-     ],
-     "description_he": "נצפה כבל חשמל חשוף במכונה, המכונה נעצרה ואיש לא נפגע."
-    }
-   ]
-  },
-  {
-   "total": 7,
-   "date_ok": 7,
-   "time_ok": 7,
-   "location_ok": 7,
-   "invented": 0,
-   "name_blocked": 0,
-   "errors": [],
-   "misses": [],
-   "details": [
-    {
-     "id": "he_01",
-     "event_date": "2026-11-26",
-     "location": "אזור הטעינה במחסן",
-     "missing_fields": [],
-     "description_he": "ב-26 בנובמבר 2026 בשעה שמונה בבוקר, באזור הטעינה במחסן, מלגזה כמעט פגעה בעובד שחצה את המעבר ללא נפגעים, עקב מדפים גבוהים שמנעו מהנהג לראות אותו."
-    },
-    {
-     "id": "he_02",
-     "event_date": "2026-11-25",
-     "location": null,
-     "missing_fields": [
-      "occurred_time",
-      "location"
-     ],
-     "description_he": "עובד נחתך קלות באצבע מפח חד בזמן ניקוי מכונה. קיבל עזרה ראשונה וחזר לעבודה."
-    },
-    {
-     "id": "he_03",
-     "event_date": null,
-     "location": "מחסן קרטון",
-     "missing_fields": [
-      "occurred_on",
-      "occurred_time"
-     ],
-     "description_he": "במחסן קרטון נפל ממשטח וכמעט פגע בעובד, אף אחד לא נפגע."
-    },
-    {
-     "id": "ar_01",
-     "event_date": "2026-11-24",
-     "location": "מمر الإنتاج",
-     "missing_fields": [
-      "injured_body_part"
-     ],
-     "description_he": "בתאריך 24 בנובמבר 2026 בסביבות השעה עשר בבוקר, במمر الإنتاج, עובד החליק על כתם שמן ונפל, חש בכאב קל בברך וקיבל עזרה ראשונה."
-    },
-    {
-     "id": "ar_02",
-     "event_date": "2026-11-30",
-     "location": "ورشة الصيانة",
-     "missing_fields": [],
-     "description_he": "בתאריך 30 בנובמבר 2026 בשעה 14:00, בסדנת התחזוקה, עף ניצוץ ממכשיר ריתוך והדליק חתיכת בד. האש כובתה באמצעות מטפה ידני ואיש לא נפגע."
-    },
-    {
-     "id": "ru_01",
-     "event_date": "2026-11-26",
-     "location": "מחסן",
+     "report_type": "accident",
      "missing_fields": [],
      "description_he": "בתאריך 26 בנובמבר 2026 בסביבות השעה תשע בבוקר במחסן, קופסה נפלה ממדף גבוה ופגעה בכתפו של עובד, נגרמה חבלה קלה והעובד נשאר במשמרת."
     },
@@ -209,11 +238,12 @@
      "id": "ru_02",
      "event_date": "2026-11-29",
      "location": null,
+     "report_type": "hazard",
      "missing_fields": [
       "occurred_time",
       "location"
      ],
-     "description_he": "נצפה כבל חשמל חשוף במכונה. איש לא נפגע והמכונה נעצרה."
+     "description_he": "נצפה כבל חשמל חשוף בכבל ההזנה של המכונה. איש לא נפגע והמכונה הושבתה."
     }
    ]
   }

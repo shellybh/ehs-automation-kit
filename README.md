@@ -71,22 +71,22 @@ Automation around the app: GitHub Actions schedules for m01 (weekly), m04 (weekl
 
 ## Evaluation
 
-**Live run on 2026-12-22 with `gemini-3.5-flash-lite` (the smallest current Gemini model, free tier), 3 repeats of each eval. These are the only model-quality numbers here.** Mean and range are over the 3 repeats. Reports and every model answer: [`docs/evals/`](docs/evals/). The demo fixtures are hand-written, so the demo scores further below check the pipeline. They are **not model accuracy**.
+**Live runs with `gemini-3.5-flash-lite` (the smallest current Gemini model, free tier), 3 repeats of each eval: m02 and m04 on 2026-12-22, m03 and m05 on 2026-12-26, after their prompts changed. These are the only model-quality numbers here.** Mean and range are over the 3 repeats. Reports and the answers behind them: [`docs/evals/`](docs/evals/) (for m05, only the outcome and length of each talk). The demo fixtures are hand-written, so the demo scores further below check the pipeline. They are **not model accuracy**.
 
 | Module | Live result, 3 repeats | What it means |
 |---|---|---|
 | m02 photo hazards | recall mean 88% (82% to 91%): real photos 2/2 in every repeat, synthetic images mean 85% | The blocked fire extinguisher (img03) was missed in all 3 repeats: the model reported the unstable pallet stack instead, and once listed access to the extinguisher as unclear. The judge is the same model, so the score may be generous |
-| m03 incident intake | event date, time and place flagged correctly in 7/7 reports in every repeat; **0 fields invented** | The "never guess" rule held. Seven short reports are a small set. The report type (accident, near miss, hazard) was added on 2026-12-25, after this run, and has not been measured with a live model |
+| m03 incident intake | **0 fields invented**; report type (accident, near miss, hazard), event date and time correct in 7/7 reports in every repeat; place mean 90% (86% to 100%): 7/7, 6/7, 6/7 | The "never guess" rule held. Both place misses are the same report (he_03): the text says the carton was in the warehouse, and the model flagged the place as missing. Before the prompt change (2026-12-22) place was 7/7 in every repeat; 3 repeats cannot show whether the prompt caused the misses. Seven short reports are a small set |
 | m04 corrective actions | accuracy mean 97% (91% to 100%): 20/22, 22/22, 22/22 | Both misses were the 2 "not enough information" actions, classed as administrative in one repeat. The 22 actions are short and clear: an easy set |
-| m05 toolbox talk | 34/36 valid talks (92% to 100%); 0 names in prompts or talks | The 2 invalid talks were too short (111 and 136 words; the minimum is 150). Valid talks had 150 to 229 words, below the 200 to 350 the prompt asks for |
+| m05 toolbox talk | 36/36 valid talks; 0 names in prompts or talks | The talks are still short: 151 to 256 words, mean 184, and only 10 of 36 reached the 200 to 350 the prompt asks for (the minimum is 150) |
 
-**The m05 length rule was relaxed after the first live run.** On 2026-12-19 the rule was 450 to 800 words (a 5-minute talk); the model wrote about 210 words and 0/12 talks were valid. On 2026-12-20 the rule became a short talk of 150 to 500 words, and the 34/36 above is measured against that rule. A first run under it, on 2026-12-22, gave 29/36 (6 talks too short; that report was overwritten by the re-run and is not in the repo). The prompt then got a shape to follow (3 or 4 sections of 3 or 4 points, two sentences each), and the retry now tells the model which rule failed. The 34/36 is with both changes; which one helped more was not measured. It was measured on the demo incidents as they were on 2026-12-22; their mix and the way the prompt describes them (report type, risk level) were changed on 2026-12-25, and the live run was not repeated.
+**The m05 length rule was relaxed after the first live run.** On 2026-12-19 the rule was 450 to 800 words (a 5-minute talk); the model wrote about 210 words and 0/12 talks were valid. On 2026-12-20 the rule became a short talk of 150 to 500 words, and every later result is measured against that rule. A first run under it, on 2026-12-22, gave 29/36 (6 talks too short; that report was overwritten by the re-run and is not in the repo). The prompt then got a shape to follow (3 or 4 sections of 3 or 4 points, two sentences each), and the retry now tells the model which rule failed. With both changes the result was 34/36 on 2026-12-22; which one helped more was not measured. The 36/36 above is from 2026-12-26, after the demo incidents and the way the prompt describes them (report type, risk level) changed, so the two results are not a like-for-like comparison.
 
 What the live runs also found: the first m04 run failed on the 2 "not enough information" actions because our schema required a rationale the model rightly left empty (fixed, with a test). Providers answer 429 and 5xx under load, and the free tier allows about 15 calls a minute, so `common/llm.py` waits and retries. A stronger model (`gemini-3.5-flash`) was too slow to finish a run on 2026-12-19 (one trivial call took 116 s), so it was not measured.
 
 | Check | Result (demo mode, fixtures) | What it shows |
 |---|---|---|
-| `pytest` | 508 passed | Rules, validation, queues, privacy checks, UI and workflow files |
+| `pytest` | 510 passed | Rules, validation, queues, privacy checks, UI and workflow files |
 | m02 recall on 8 labelled images | 11/11 = 100% | Pipeline and keyword matcher. The fixtures were written to match the labels |
 | m03 fields on 7 sample reports | date, time, place and report type 7/7; 0 invented | Pipeline and scoring |
 | m04 accuracy on 22 labelled actions | 19/22 = 86% | Pipeline and scoring. The 3 misses were written into the fixture on purpose |
@@ -101,7 +101,7 @@ uv run python -m modules.m03_incident_intake.eval
 uv run python -m modules.m05_toolbox_talk.eval
 ```
 
-In live mode, `--runs 3` repeats an eval and shows mean and range, and `--out file.json` saves every model answer.
+In live mode, `--runs 3` repeats an eval and shows mean and range, and `--out file.json` saves the details of every answer.
 
 - Labels: the m02 labels were approved before use (who approved each one and when: [CREDITS.md](modules/m02_photo_hazards/eval_images/CREDITS.md)); a safety officer verified the m04 labels (2026-12-08); the human reviewer checked the m03 labels against the report texts (2026-12-22), and the report type labels, which were added later (2026-12-26).
 - m02 measures recall only; extra findings are not penalised. Its LLM judge runs on the same provider and model as the analyzer, which risks self-grading bias.
@@ -140,7 +140,7 @@ Method and assumptions:
 - Input is the real prompt built by the module code, plus the system prompt and the JSON schema that `llm.py` appends. Output is the size of the demo fixture. m02 and m03 are averages over the 8 images and 7 samples.
 - Text tokens are approximated as 4 characters per token for ASCII and 2 for other scripts (Hebrew, Arabic, Cyrillic). No tokenizer was run, and real figures could easily differ by a factor of 2.
 - m02 images are downscaled to a longest side of 1024 px; image tokens are approximated as width x height / 750 (about 950 on average).
-- In the live run, valid m05 talks had 150 to 229 words; the demo fixture has 263, so the m05 output estimate is probably a little high.
+- In the live run of 2026-12-26, m05 talks had 151 to 256 words; the demo fixture has 265, so the m05 output estimate is probably a little high.
 - Not included: the one retry, the m02 eval judge call, model reasoning tokens, and batch or prompt-caching discounts (not implemented).
 - Gemini free tier has rate limits, and Google may use its data to improve products: demo data only.
 
@@ -295,22 +295,22 @@ flowchart RL
 
 ## הערכה
 
-**הרצה חיה ב-2026-12-22 עם `gemini-3.5-flash-lite` (מודל Gemini הקטן ביותר הנוכחי, שכבה חינמית), 3 חזרות לכל eval. אלה המספרים היחידים כאן על איכות מודל.** הממוצע והטווח הם על פני 3 החזרות. הדוחות וכל תשובות המודל: [`docs/evals/`](docs/evals/). ה-fixtures של ההדגמה נכתבו ביד, ולכן ציוני הדמו בהמשך בודקים את הצינור **ואינם דיוק מודל**.
+**הרצות חיות עם `gemini-3.5-flash-lite` (מודל Gemini הקטן ביותר הנוכחי, שכבה חינמית), 3 חזרות לכל eval: m02 ו-m04 ב-2026-12-22, m03 ו-m05 ב-2026-12-26, אחרי שהפרומפטים שלהם השתנו. אלה המספרים היחידים כאן על איכות מודל.** הממוצע והטווח הם על פני 3 החזרות. הדוחות והתשובות שמאחוריהם: [`docs/evals/`](docs/evals/) (ב-m05 רק התוצאה והאורך של כל שיחה). ה-fixtures של ההדגמה נכתבו ביד, ולכן ציוני הדמו בהמשך בודקים את הצינור **ואינם דיוק מודל**.
 
 | מודול | תוצאה חיה, 3 חזרות | מה זה אומר |
 |---|---|---|
 | m02 זיהוי מפגעים | recall ממוצע 88% (82% עד 91%): צילומים אמיתיים 2/2 בכל חזרה, תמונות סינתטיות 85% בממוצע | המטף החסום (img03) הוחמץ בכל 3 החזרות: המודל דיווח במקומו על ערימת משטחים לא יציבה, ופעם אחת רשם את הגישה למטף כ"לא ברור". השופט הוא אותו מודל, ולכן הציון עשוי להיות מקל |
-| m03 דיווח על אירוע | תאריך, שעה ומקום סומנו נכון ב-7/7 דיווחים בכל חזרה; **0 שדות שהומצאו** | כלל "לא מנחשים" החזיק. שבעה דיווחים קצרים הם סט קטן. סוג הדיווח (תאונה, כמעט תאונה, מפגע) נוסף ב-2026-12-25, אחרי ההרצה הזאת, ולא נמדד עם מודל חי |
+| m03 דיווח על אירוע | **0 שדות שהומצאו**; סוג הדיווח (תאונה, כמעט תאונה, מפגע), התאריך והשעה נכונים ב-7/7 דיווחים בכל חזרה; מקום: ממוצע 90% (86% עד 100%): 7/7, 6/7, 6/7 | כלל "לא מנחשים" החזיק. שתי ההחמצות במקום הן באותו דיווח (he_03): בטקסט כתוב שהקרטון נפל במחסן, והמודל סימן שהמקום חסר. לפני שינוי הפרומפט (2026-12-22) המקום היה 7/7 בכל חזרה; 3 חזרות לא מספיקות כדי לדעת אם הפרומפט גרם להחמצות. שבעה דיווחים קצרים הם סט קטן |
 | m04 פעולות מתקנות | דיוק ממוצע 97% (91% עד 100%): 20/22, 22/22, 22/22 | שתי ההחמצות היו 2 הפעולות "אין מספיק מידע", שסווגו כבקרה מנהלית בחזרה אחת. 22 הפעולות קצרות וברורות: סט קל |
-| m05 שיחת בטיחות | 34/36 שיחות תקינות (92% עד 100%); 0 שמות בפרומפטים או בשיחות | 2 השיחות הלא תקינות היו קצרות מדי (111 ו-136 מילים; המינימום 150). שיחות תקינות היו באורך 150 עד 229 מילים, פחות מ-200 עד 350 שהפרומפט מבקש |
+| m05 שיחת בטיחות | 36/36 שיחות תקינות; 0 שמות בפרומפטים או בשיחות | השיחות עדיין קצרות: 151 עד 256 מילים, ממוצע 184, ורק 10 מתוך 36 הגיעו ל-200 עד 350 שהפרומפט מבקש (המינימום 150) |
 
-**כלל האורך של m05 הוקל אחרי ההרצה החיה הראשונה.** ב-2026-12-19 הכלל היה 450 עד 800 מילים (שיחה של 5 דקות); המודל כתב כ-210 מילים ו-0/12 שיחות היו תקינות. ב-2026-12-20 הכלל שונה לשיחה קצרה של 150 עד 500 מילים, וה-34/36 שלמעלה נמדד מול הכלל הזה. הרצה ראשונה לפיו, ב-2026-12-22, נתנה 29/36 (6 שיחות קצרות מדי; הדוח שלה נדרס בהרצה החוזרת ואינו בריפו). אחר כך הפרומפט קיבל מבנה לעקוב אחריו (3 או 4 חלקים של 3 או 4 נקודות, שני משפטים בכל נקודה), והניסיון החוזר אומר עכשיו למודל איזה כלל הופר. ה-34/36 הוא עם שני השינויים; לא נמדד איזה מהם עזר יותר. הוא נמדד על אירועי הדמו כפי שהיו ב-2026-12-22; התמהיל שלהם והתיאור שלהם בפרומפט (סוג דיווח, רמת סיכון) שונו ב-2026-12-25, וההרצה החיה לא חזרה.
+**כלל האורך של m05 הוקל אחרי ההרצה החיה הראשונה.** ב-2026-12-19 הכלל היה 450 עד 800 מילים (שיחה של 5 דקות); המודל כתב כ-210 מילים ו-0/12 שיחות היו תקינות. ב-2026-12-20 הכלל שונה לשיחה קצרה של 150 עד 500 מילים, וכל התוצאות שאחריו נמדדו מול הכלל הזה. הרצה ראשונה לפיו, ב-2026-12-22, נתנה 29/36 (6 שיחות קצרות מדי; הדוח שלה נדרס בהרצה החוזרת ואינו בריפו). אחר כך הפרומפט קיבל מבנה לעקוב אחריו (3 או 4 חלקים של 3 או 4 נקודות, שני משפטים בכל נקודה), והניסיון החוזר אומר עכשיו למודל איזה כלל הופר. עם שני השינויים התוצאה הייתה 34/36 ב-2026-12-22; לא נמדד איזה מהם עזר יותר. ה-36/36 שלמעלה הוא מ-2026-12-26, אחרי שאירועי הדמו והתיאור שלהם בפרומפט (סוג דיווח, רמת סיכון) השתנו, ולכן שתי התוצאות אינן השוואה של אותם תנאים.
 
 מה עוד נמצא בהרצות החיות: הריצה הראשונה של m04 נכשלה על 2 הפעולות "אין מספיק מידע", כי הסכמה שלנו דרשה נימוק שהמודל נכון השאיר ריק (תוקן, עם בדיקה). ספקים עונים 429 ו-5xx בעומס, והשכבה החינמית מאפשרת כ-15 קריאות בדקה, ולכן `common/llm.py` מחכה ומנסה שוב. מודל חזק יותר (`gemini-3.5-flash`) היה איטי מדי כדי להשלים הרצה ב-2026-12-19 (קריאה פשוטה אחת לקחה 116 שניות), ולכן לא נמדד.
 
 | בדיקה | תוצאה (מצב הדגמה) | מה היא מראה |
 |---|---|---|
-| `pytest` | 508 עברו | חוקים, אימות, תורים, בדיקות פרטיות, ממשק וקובצי workflow |
+| `pytest` | 510 עברו | חוקים, אימות, תורים, בדיקות פרטיות, ממשק וקובצי workflow |
 | recall של m02 על 8 תמונות מתויגות | 11/11 = 100% | הצינור ומתאם מילות המפתח. ה-fixtures נכתבו כך שיתאימו לתוויות |
 | שדות m03 על 7 דיווחי הדוגמה | תאריך, שעה, מקום וסוג דיווח 7/7; 0 הומצאו | הצינור והניקוד |
 | דיוק m04 על 22 פעולות מתויגות | 19/22 = 86% | הצינור והניקוד. 3 ההחמצות נכתבו ל-fixture בכוונה |
@@ -329,7 +329,7 @@ uv run python -m modules.m05_toolbox_talk.eval
 
 <div dir="rtl">
 
-במצב חי, `--runs 3` חוזר על eval ומציג ממוצע וטווח, ו-`--out file.json` שומר את כל תשובות המודל.
+במצב חי, `--runs 3` חוזר על eval ומציג ממוצע וטווח, ו-`--out file.json` שומר את הפרטים של כל תשובה.
 
 - תוויות: תוויות m02 אושרו לפני השימוש (מי אישר כל אחת ומתי: [CREDITS.md](modules/m02_photo_hazards/eval_images/CREDITS.md)); ממונה בטיחות אימתה את תוויות m04 (2026-12-08); הבודק האנושי בדק את תוויות m03 מול טקסט הדיווחים (2026-12-22), ואת תוויות סוג הדיווח שנוספו אחר כך (2026-12-26).
 - m02 מודד recall בלבד; ממצאים עודפים לא נענשים. השופט שלו רץ על אותו ספק ואותו מודל כמו המנתח, ויש בכך סיכון להטיית ציון עצמי.
@@ -368,7 +368,7 @@ uv run python -m modules.m05_toolbox_talk.eval
 - הקלט הוא ה-prompt האמיתי שקוד המודול בונה, בתוספת הוראת המערכת וסכמת ה-JSON ש-`llm.py` מוסיף. הפלט הוא גודל ה-fixture של ההדגמה. ב-m02 וב-m03 זה ממוצע על 8 התמונות ו-7 הדוגמאות.
 - טוקני טקסט מוערכים ב-4 תווים לטוקן ב-ASCII ו-2 בכתבים אחרים (עברית, ערבית, קירילית). לא הורץ tokenizer, והמספרים האמיתיים יכולים בקלות להיות שונים פי 2.
 - תמונות m02 מוקטנות לצלע ארוכה של 1024 פיקסלים; טוקני התמונה מוערכים כרוחב x גובה / 750 (כ-950 בממוצע).
-- בהרצה החיה, שיחות m05 תקינות היו באורך 150 עד 229 מילים; ב-fixture של ההדגמה יש 263, ולכן הערכת הפלט של m05 כנראה מעט גבוהה.
+- בהרצה החיה של 2026-12-26, שיחות m05 היו באורך 151 עד 256 מילים; ב-fixture של ההדגמה יש 265, ולכן הערכת הפלט של m05 כנראה מעט גבוהה.
 - לא נכללים: הניסיון החוזר, קריאת השופט בהערכת m02, טוקני חשיבה של המודל, והנחות batch או prompt caching (לא מומשו).
 - ל-Gemini free tier יש מגבלות קצב, ו-Google רשאית להשתמש בנתונים לשיפור מוצריה: נתוני דמו בלבד.
 
