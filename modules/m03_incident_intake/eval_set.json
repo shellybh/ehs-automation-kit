@@ -1,7 +1,7 @@
 {
-  "_note": "Labels read directly from fixtures/m03_incident_intake/inputs/*.txt: what each report states. Checked against the report texts by the project owner on 2026-12-22. The report_type labels were added on 2026-12-25 and are not checked yet.",
+  "_note": "Labels read directly from fixtures/m03_incident_intake/inputs/*.txt: what each report states. Checked against the report texts by the project owner on 2026-12-22. The report_type labels were added on 2026-12-25 and checked by the human reviewer on 2026-12-26.",
   "verified_by_owner": true,
-  "report_type_verified": false,
+  "report_type_verified": true,
   "reports": [
     {"id": "he_01", "report_type": "near_miss", "occurred_on": "2026-11-26", "time_stated": true,  "location_stated": true},
     {"id": "he_02", "report_type": "accident", "occurred_on": "2026-11-25", "time_stated": false, "location_stated": false},

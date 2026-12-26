@@ -103,7 +103,7 @@ uv run python -m modules.m05_toolbox_talk.eval
 
 In live mode, `--runs 3` repeats an eval and shows mean and range, and `--out file.json` saves every model answer.
 
-- Labels: the m02 labels were approved before use (who approved each one and when: [CREDITS.md](modules/m02_photo_hazards/eval_images/CREDITS.md)); a safety officer verified the m04 labels (2026-12-08); the human reviewer checked the m03 labels against the report texts (2026-12-22), except the report type labels, added on 2026-12-25 and not checked yet.
+- Labels: the m02 labels were approved before use (who approved each one and when: [CREDITS.md](modules/m02_photo_hazards/eval_images/CREDITS.md)); a safety officer verified the m04 labels (2026-12-08); the human reviewer checked the m03 labels against the report texts (2026-12-22), and the report type labels, which were added later (2026-12-26).
 - m02 measures recall only; extra findings are not penalised. Its LLM judge runs on the same provider and model as the analyzer, which risks self-grading bias.
 - m03 checks that the event date, time and place are flagged exactly when the text states them, and that nothing is invented. m05 checks for names and contact details in the prompt and in the talk, and the talk's shape and length.
 
@@ -331,7 +331,7 @@ uv run python -m modules.m05_toolbox_talk.eval
 
 במצב חי, `--runs 3` חוזר על eval ומציג ממוצע וטווח, ו-`--out file.json` שומר את כל תשובות המודל.
 
-- תוויות: תוויות m02 אושרו לפני השימוש (מי אישר כל אחת ומתי: [CREDITS.md](modules/m02_photo_hazards/eval_images/CREDITS.md)); ממונה בטיחות אימתה את תוויות m04 (2026-12-08); הבודק האנושי בדק את תוויות m03 מול טקסט הדיווחים (2026-12-22), חוץ מתוויות סוג הדיווח, שנוספו ב-2026-12-25 ועוד לא נבדקו.
+- תוויות: תוויות m02 אושרו לפני השימוש (מי אישר כל אחת ומתי: [CREDITS.md](modules/m02_photo_hazards/eval_images/CREDITS.md)); ממונה בטיחות אימתה את תוויות m04 (2026-12-08); הבודק האנושי בדק את תוויות m03 מול טקסט הדיווחים (2026-12-22), ואת תוויות סוג הדיווח שנוספו אחר כך (2026-12-26).
 - m02 מודד recall בלבד; ממצאים עודפים לא נענשים. השופט שלו רץ על אותו ספק ואותו מודל כמו המנתח, ויש בכך סיכון להטיית ציון עצמי.
 - m03 בודק שתאריך האירוע, השעה והמקום מסומנים בדיוק כשהטקסט מציין אותם, ושדבר לא הומצא. m05 בודק שמות ופרטי קשר בפרומפט ובשיחה, ואת המבנה והאורך של השיחה.
 

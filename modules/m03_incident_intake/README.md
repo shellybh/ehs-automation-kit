@@ -70,7 +70,7 @@ Fields are exactly those of `common/schemas.py::Incident`, dates as ISO `YYYY-MM
 **The voice demo is text only (SPEC decision 5, changed 2026-12-07): there are no TTS clips.** Voice transcription is supported in code (`transcribe.py`, the upload button in the tab) but has never been run or tested on real audio; the unit tests use a fake model. `fixtures/m03_incident_intake/audio/` keeps unused clip scripts and their Hebrew translations, not checked by a native speaker.
 
 ## Limitations
-- Demo output comes from hand-written fixtures: it tests the pipeline, not model accuracy. `eval_set.json` labels the date, time, place and report type of the 7 samples; the report type labels are not checked by a safety officer yet, and no live run has measured the type.
+- Demo output comes from hand-written fixtures: it tests the pipeline, not model accuracy. `eval_set.json` labels the date, time, place and report type of the 7 samples; the human reviewer checked the report type labels on 2026-12-26, and no live run has measured the type yet.
 - Live mode model names are placeholders until set in `.env`.
 - Whisper transcription is the weak link for real workers: accents, noise, mixed languages. A wrong transcript gives a wrong form; the approvers must read it.
 - Date, time and place are only caught as missing when they are absent. A report that states a wrong one is not detected. Relative dates ("yesterday") need a reliable report date, otherwise the model should flag them.
