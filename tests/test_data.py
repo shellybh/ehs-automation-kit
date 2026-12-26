@@ -88,8 +88,23 @@ def test_no_check_is_older_than_the_employment():
 def test_near_misses_and_hazards_are_reported_more_than_accidents():
     """The mix of a plant with a reporting culture."""
     incidents = data.load_incidents()
-    assert Counter(i.report_type for i in incidents) == {"near_miss": 11, "hazard": 9, "accident": 10}
-    assert Counter(i.severity for i in incidents if i.severity) == {"minor": 8, "serious": 2}
+    assert Counter(i.report_type for i in incidents) == {"near_miss": 9, "hazard": 12, "accident": 9}
+    assert Counter(i.severity for i in incidents if i.severity) == {"minor": 7, "serious": 2}
+
+
+def test_levels_set_by_the_human_reviewer():
+    """Reviewed on 2026-12-26: type and level per kind of event."""
+    got = {(i.category, i.report_type, i.level) for i in data.load_incidents()}
+    assert {("machine_guarding", "hazard", "critical"), ("electrical", "hazard", "critical"),
+            ("slip", "hazard", "low"), ("struck_by_object", "accident", "serious")} <= got
+    assert not {("machine_guarding", "hazard", "high"), ("electrical", "near_miss", "medium")} & got
+
+
+def test_the_demo_talk_counts_match_the_incidents():
+    month = Counter(i.report_type for i in data.load_incidents() if f"{i.occurred_on:%Y-%m}" == "2026-11")
+    assert month == {"near_miss": 4, "hazard": 3, "accident": 1}
+    talk = (ROOT / "fixtures/m05_toolbox_talk/2026-11.json").read_text(encoding="utf-8")
+    assert "ארבעה מקרים של כמעט תאונה, שלושה מפגעים ותאונה קלה אחת" in talk
 
 
 def test_one_event_type_does_not_fill_the_log():
