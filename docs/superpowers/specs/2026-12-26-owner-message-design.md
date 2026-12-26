@@ -3,7 +3,8 @@
 Date: 2026-12-26. Status: approved. Extends m04 (`SPEC.md` §7).
 
 ## Intent
-After the safety officer approves an item, nobody tells the owner that they have an action to do.
+After the safety officer approves an item, nobody tells the owner (the person assigned to do
+the action) that they have an action to do.
 The kit drafts the message; a person sends it.
 
 **Goals:** a ready message per approved action, shown in the Corrective actions tab, downloadable

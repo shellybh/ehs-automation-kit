@@ -1,5 +1,6 @@
-"""Draft messages to the owners of officer-approved actions, in plain Python (no LLM). Nothing is
-sent: a message is built from the saved decision, shown in the tab, and written as a file on request.
+"""Draft messages to the people assigned to officer-approved actions (the owners), in plain Python
+(no LLM). Nothing is sent: a message is built from the saved decision, shown in the tab, and written
+as a file on request.
 
 Usage: python -m modules.m04_corrective_actions.owner_message [--today YYYY-MM-DD] [--out reports/m04]
 One file per action: <out>/<today>/owner_messages/<action id>.txt
