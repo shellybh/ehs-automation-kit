@@ -60,8 +60,9 @@ officer's approval; a reporter's name reaching a prompt or the SIF export.
    The owner is chosen from a list: every employee plus "ממונה בטיחות". No free text, so the
    overdue escalation always names a real person.
    **A reason is required to reject** at either stage. It is stored with the decision.
-6. **On officer approval:** one `CorrectiveAction` is written to the m04 queue (`I-<incident_id>` or
-   `F-<finding_id>`, source `incident` / `finding`), and the item becomes visible to m05 and, for
+6. **On officer approval:** the item gets one `CorrectiveAction` in m04 (`I-<incident_id>` or
+   `F-<finding_id>`, source `incident` / `finding`), read from the officer's decision (since 2026-12-26:
+   one write, so a failed write leaves no action without an approval), and the item becomes visible to m05 and, for
    incidents, to the SIF export.
 7. **Resubmitting** the same report or photo creates no second item (ids already depend on content);
    the message says whether it is pending, approved or rejected, and for a rejected item shows the

@@ -7,8 +7,7 @@ import pytest
 from PIL import Image
 from streamlit.testing.v1 import AppTest
 
-from common import action_queue, approvals, clock
-from common.action_queue import load_queue
+from common import approvals, clock
 from common.config import ROOT, Settings
 from common.schemas import Incident
 from modules.m02_photo_hazards.analyze import analyze_image
@@ -37,9 +36,8 @@ def test_unicode_line_breaks_in_text_do_not_break_the_queue():
     assert approvals.approve(item_id, "manager", ODD, approvals.OFFICER, DUE)
     assert approvals.approve(item_id, "officer", ODD, approvals.OFFICER, DUE)
     assert approvals.approved_incidents()[0].description_he == ODD
-    [action] = load_queue(action_queue.default_queue_path())
+    [action] = approvals.approved_actions()
     assert action.text == ODD.strip()
-    assert action_queue.append_actions([action], action_queue.default_queue_path()) == 0
 
 
 def test_unicode_line_breaks_in_a_reason_do_not_break_the_queue():

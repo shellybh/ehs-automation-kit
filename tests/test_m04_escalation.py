@@ -44,22 +44,29 @@ def test_report_with_nothing_overdue_says_so(tmp_path):
     assert "No overdue actions" in text
 
 
-def test_missing_queue_is_empty(tmp_path):
-    assert len(load_actions(tmp_path / "nope.jsonl")) == 25
+def test_missing_queue_is_empty():
+    assert len(load_actions()) == 25
 
 
-def test_queue_rows_are_added_and_blank_lines_skipped(tmp_path):
-    q = tmp_path / "q.jsonl"
-    q.write_text(_ca("F-img01-x-01").model_dump_json() + "\n\n", encoding="utf-8")
-    actions = load_actions(q)
-    assert len(actions) == 26 and actions[-1].action_id == "F-img01-x-01"
+def add_to_decisions(line):
+    path = approvals.queue_dir() / approvals.DECISIONS
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(line)
 
 
-def test_broken_queue_line_is_a_clear_error(tmp_path):
-    q = tmp_path / "q.jsonl"
-    q.write_text("{not json\n", encoding="utf-8")
+def test_approved_items_are_added_and_blank_lines_skipped():
+    item_id = submit(reporter=None)
+    assert approvals.approve(item_id, "officer", "replace it", approvals.OFFICER, clock.today())
+    add_to_decisions("\n\n")
+    actions = load_actions()
+    assert len(actions) == 26 and actions[-1].action_id == item_id
+
+
+def test_broken_decision_line_is_a_clear_error():
+    add_to_decisions("{not json\n")
     with pytest.raises(ValueError, match="line 1"):
-        load_actions(q)
+        load_actions()
 
 
 def submit(level="high", reporter="E003", fid="img01-aaaa-01"):

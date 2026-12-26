@@ -6,8 +6,8 @@ from datetime import date, timedelta
 import pytest
 from PIL import Image
 
-from common import action_queue, approvals, clock
-from common.action_queue import default_due_date, load_queue
+from common import approvals, clock
+from common.action_queue import default_due_date
 from common.config import Settings
 from common.data import load_employees
 from common.schemas import Finding, Incident
@@ -42,7 +42,7 @@ def submit_a_finding(reporter):
 
 
 def actions():
-    return load_queue(action_queue.default_queue_path())
+    return approvals.approved_actions()
 
 
 def item_of(item_id):

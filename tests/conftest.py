@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from common import action_queue, approvals, config
+from common import approvals, config
 
 # Tests never read the developer's .env: no key, no live call, the same result on every machine.
 # Done at import, before the test modules are collected (some compute dates at import time).
@@ -18,5 +18,4 @@ def isolated_queue(tmp_path, monkeypatch):
     """No test reads or writes the real data/queue/."""
     queue = tmp_path / "queue"
     monkeypatch.setattr(approvals, "queue_dir", lambda: queue)
-    monkeypatch.setattr(action_queue, "default_queue_path", lambda: queue / "actions.jsonl")
     return queue

@@ -8,7 +8,8 @@ data/queue/approval_items.jsonl      one submitted item per line
 data/queue/approval_decisions.jsonl  one decision per line; an item's status is derived from these
 data/queue/images/                   downscaled photos, named by content hash
 Both files are append-only: the m03 endpoint and the app are separate processes, so nothing is
-rewritten. A broken line is an error, never skipped.
+rewritten. A broken line is an error, never skipped. The corrective action of an approved item is
+read from the officer's decision, so there is no second file that a failed write can leave behind.
 """
 import hashlib
 import threading
@@ -269,8 +270,8 @@ def approve(item_id: str, stage: Stage, action_text: str, owner: str,
             due_date: date | None, level: str | None = None,
             report_type: str | None = None) -> bool:
     """False if the item is not waiting at `stage`. `level` and `report_type` are the officer's;
-    they are logged only if they differ from the model's. The officer's approval writes the corrective
-    action before the decision, so a retry after a failure skips the action already queued."""
+    they are logged only if they differ from the model's. One write: the officer's decision is also the
+    corrective action (approved_actions), so a failure leaves neither."""
     with _LOCK:
         if not _is_open_at(item_id, stage):
             return False
@@ -290,13 +291,6 @@ def approve(item_id: str, stage: Stage, action_text: str, owner: str,
             raise ValueError("Choose an owner from the list.")
         if due_date is None or due_date < clock.today():
             raise ValueError("A due date that is not in the past is required.")
-        if stage == "officer":
-            source = "incident" if item.incident else "finding"
-            ref = item.incident.incident_id if item.incident else item.finding.finding_id
-            action_queue.append_actions(
-                [CorrectiveAction(action_id=item_id, text=action_text, owner=owner,
-                                  due_date=due_date, source=source, source_ref=ref)],
-                action_queue.default_queue_path())
         append_row(DECISIONS, Decision(item_id=item_id, stage=stage, approve=True,
                                     action_text=action_text, owner=owner, due_date=due_date,
                                     report_type=None if report_type == model_type else report_type,
@@ -318,11 +312,28 @@ def reject(item_id: str, stage: Stage, reason: str) -> bool:
     return True
 
 
+def _officer_approvals() -> list[Decision]:
+    """One per approved item. The first officer decision counts, as in status()."""
+    first = (next((d for d in rows if d.stage == "officer"), None) for rows in _decisions().values())
+    return [d for d in first if d and d.approve]
+
+
 def approved() -> list[tuple[Item, Decision]]:
     """Officer-approved items with the officer's level, each with the officer's decision."""
     items = _items()
-    return [(_corrected(items[item_id], d), d) for item_id, rows in _decisions().items() for d in rows
-            if d.stage == "officer" and d.approve and item_id in items]
+    return [(_corrected(items[d.item_id], d), d) for d in _officer_approvals() if d.item_id in items]
+
+
+def approved_actions() -> list[CorrectiveAction]:
+    """The corrective action of each approved item. Read from the decisions alone, so a broken line
+    in the items file does not hide the actions."""
+    out = []
+    for d in _officer_approvals():
+        kind, ref = d.item_id.split("-", 1)
+        out.append(CorrectiveAction(action_id=d.item_id, text=d.action_text, owner=d.owner,
+                                    due_date=d.due_date, source_ref=ref,
+                                    source="incident" if kind == "I" else "finding"))
+    return out
 
 
 def approved_incidents() -> list[Incident]:
