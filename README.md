@@ -86,7 +86,7 @@ What the live runs also found: the first m04 run failed on the 2 "not enough inf
 
 | Check | Result (demo mode, fixtures) | What it shows |
 |---|---|---|
-| `pytest` | 531 passed | Rules, validation, queues, privacy checks, UI and workflow files |
+| `pytest` | 544 passed | Rules, validation, queues, privacy checks, UI and workflow files |
 | m02 recall on 8 labelled images | 11/11 = 100% | Pipeline and keyword matcher. The fixtures were written to match the labels |
 | m03 fields on 7 sample reports | date, time, place and report type 7/7; 0 invented | Pipeline and scoring |
 | m04 accuracy on 22 labelled actions | 19/22 = 86% | Pipeline and scoring. The 3 misses were written into the fixture on purpose |
@@ -116,6 +116,7 @@ In live mode, `--runs 3` repeats an eval and shows mean and range, and `--out fi
 - **Privacy checks are a safety net, not anonymisation.** m03, m04 and m05 look for names from the employee list and, in m04 and m05, some contact formats. Contractors, nicknames and misspellings get through. In m03 live mode the raw report text reaches the provider. In m04 and m05 the names are removed before the prompt.
 - **Photos are not anonymised.** In m02 live mode the photo, including any people in it, is sent to the model provider; it is only downscaled. Photograph hazards, not people.
 - **Demo approvals have no login.** Anyone can pick who is reporting and who is approving. The officer cannot return an item to the manager, and nobody is notified: the officer's rejection is final, and the reason is shown only when the same report or photo is sent again.
+- **Possible duplicates are only a hint.** The approval card lists reports with the same event date and category, and findings from another analysis of the same photo. It can point at two different events, and it misses a photo that was saved again. Two events that one employee reports with the same text and date count as one.
 - **The model's report type and level decide what is urgent.** A serious accident the model calls minor waits for the manager first; the officer can correct the level only when it reaches them. The same holds for a critical near miss, hazard or photo finding that the model rates lower. An event with damage to equipment only counts as a near miss: there is no separate type for it.
 - **m01 covers** noise, periodic safety training, work at height and forklift only, for Israel. No chemicals or dust: their frequency depends on environmental monitoring results.
 - **Small evals:** 8 images (6 synthetic, 2 real photos), 7 reports and 22 short Hebrew actions. Synthetic images are weaker evidence than field photos.
@@ -310,7 +311,7 @@ flowchart RL
 
 | בדיקה | תוצאה (מצב הדגמה) | מה היא מראה |
 |---|---|---|
-| `pytest` | 531 עברו | חוקים, אימות, תורים, בדיקות פרטיות, ממשק וקובצי workflow |
+| `pytest` | 544 עברו | חוקים, אימות, תורים, בדיקות פרטיות, ממשק וקובצי workflow |
 | recall של m02 על 8 תמונות מתויגות | 11/11 = 100% | הצינור ומתאם מילות המפתח. ה-fixtures נכתבו כך שיתאימו לתוויות |
 | שדות m03 על 7 דיווחי הדוגמה | תאריך, שעה, מקום וסוג דיווח 7/7; 0 הומצאו | הצינור והניקוד |
 | דיוק m04 על 22 פעולות מתויגות | 19/22 = 86% | הצינור והניקוד. 3 ההחמצות נכתבו ל-fixture בכוונה |
@@ -344,6 +345,7 @@ uv run python -m modules.m05_toolbox_talk.eval
 - **בדיקות הפרטיות הן רשת ביטחון, לא אנונימיזציה.** m03, m04 ו-m05 מחפשים שמות מרשימת העובדים, ו-m04 ו-m05 גם חלק מפורמטי יצירת הקשר. קבלנים, כינויים ושגיאות כתיב עוברים. במצב חי ב-m03 טקסט הדיווח המקורי מגיע לספק. ב-m04 וב-m05 השמות מוסרים לפני הפרומפט.
 - **התמונות לא עוברות אנונימיזציה.** במצב חי ב-m02 התמונה, כולל אנשים שמופיעים בה, נשלחת לספק המודל; היא רק מוקטנת. מצלמים מפגעים, לא אנשים.
 - **באישורים בהדגמה אין התחברות.** כל אחד יכול לבחור מי מדווח ומי מאשר. הממונה לא יכול להחזיר פריט למנהל, ואין התראות: דחייה של הממונה היא סופית, והסיבה מוצגת רק כששולחים שוב את אותו דיווח או תמונה.
+- **סימון כפילויות הוא רק רמז.** כרטיס האישור מציג דיווחים עם אותו תאריך אירוע ואותה קטגוריה, וממצאים מניתוח אחר של אותה תמונה. הוא עלול להצביע על שני אירועים שונים, ולא מזהה תמונה שנשמרה מחדש. שני אירועים שעובד אחד מדווח עליהם באותו טקסט ותאריך נספרים כאחד.
 - **סוג הדיווח והדרגה שהמודל קובע מכריעים מה דחוף.** תאונה חמורה שהמודל סימן כקלה מחכה קודם למנהל, והממונה יכול לתקן אותם רק כשהדיווח מגיע אליו. כך גם כמעט תאונה, מפגע או ממצא מתמונה שהם קריטיים והמודל דירג נמוך יותר. אירוע עם נזק לציוד בלבד נחשב כמעט תאונה: אין לו סוג נפרד.
 - **m01 מכסה** רעש, הדרכת בטיחות תקופתית, עבודה בגובה ומלגזה בלבד, לפי הדין בישראל. בלי כימיקלים או אבק: התדירות שלהם תלויה בתוצאות ניטור סביבתי.
 - **הערכות קטנות:** 8 תמונות (6 סינתטיות, 2 צילומים אמיתיים), 7 דיווחים ו-22 פעולות קצרות בעברית. תמונות סינתטיות הן ראיה חלשה יותר מצילומי שטח.

@@ -78,13 +78,13 @@ def _submit_section(state: dict) -> None:
         if reporter is None:
             st.warning("Choose who is reporting first.")
             return
+        try:
+            outcomes = approvals.submit_findings(state["findings"], reporter, state["image"])
+        except ValueError as e:  # the queue is busy
+            st.error(str(e))
+            return
         queued, urgent, waiting, approved = 0, 0, 0, 0
-        for f in state["findings"]:
-            try:
-                outcome = approvals.submit_finding(f, reporter, state["image"])
-            except ValueError as e:  # the queue is busy
-                st.error(str(e))
-                return
+        for f, outcome in zip(state["findings"], outcomes):
             if outcome == "queued":
                 queued += 1
                 urgent += approvals.is_urgent(f)

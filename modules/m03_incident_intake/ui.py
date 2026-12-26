@@ -124,7 +124,7 @@ def _submit_section(inc) -> None:
                 first += f", {approvals.OFFICER} ({inc.level}: both at once)"
             st.success(f"Sent for approval to: {first}")
         elif outcome == "already_rejected":
-            reason = approvals.rejection_reason(f"I-{inc.incident_id}") or ""
+            reason = approvals.rejection_reason(f"I-{approvals.incident_id_for(inc, reporter)}") or ""
             st.error("This incident was rejected; it cannot be submitted. "
                      f"Reason: {rtl.md_escape(reason)}")
         elif outcome == "already_approved":

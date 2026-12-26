@@ -6,6 +6,9 @@ from app import rtl, ui_kit
 from app.labels import REPORT_TYPES, bi
 from common import approvals, clock
 
+STATUS = {"manager": bi("waiting for the manager", "ממתין למנהל"),
+          "officer": bi("waiting for the safety officer", "ממתין לממונה הבטיחות"),
+          "approved": bi("approved", "אושר"), "rejected": bi("rejected", "נדחה")}
 FLASH = "ap_flash"  # a message that survives the rerun after a decision
 
 
@@ -38,7 +41,18 @@ def _card(item: approvals.Item, stage: str) -> None:
             _incident_details(item)
         else:
             _finding_details(item)
+        _similar_items(item)
         _decision_fields(item, stage)
+
+
+def _similar_items(item: approvals.Item) -> None:
+    """A hint only: the approver decides whether it is the same event."""
+    if similar := approvals.similar(item):
+        lines = [f"- {rtl.md_escape(i.incident.description_he if i.incident else i.finding.hazard)}  \n"
+                 f"  {STATUS[approvals.status(i.item_id)]}  \n  {rtl.md_escape(i.item_id)}"
+                 for i in similar]
+        with rtl.block(f"ap_similar_{item.item_id}"):
+            st.warning("\n".join([f"**{bi('This may be a duplicate', 'ייתכן שזה כפול')}**", "", *lines]))
 
 
 def _heading(item: approvals.Item) -> str:

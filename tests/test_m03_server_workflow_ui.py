@@ -328,8 +328,9 @@ def test_m03_tab_demo_flow_shows_missing_fields(monkeypatch):
 
 def test_rejected_incident_cannot_be_submitted_from_the_tab(monkeypatch):
     monkeypatch.setenv("EHS_MODE", "demo")
-    iid = post()["incident_id"]
-    reject_incident(iid)
+    _, body = server.handle_request({"text": sample("he_01"), "employee_id": "E003"}, DEMO)
+    approvals.reject(f"I-{body['incident_id']}", "manager", "x")
+    reject_incident(body["incident_id"])
 
     def app():
         from modules.m03_incident_intake import ui
@@ -337,7 +338,7 @@ def test_rejected_incident_cannot_be_submitted_from_the_tab(monkeypatch):
     at = AppTest.from_function(app).run(timeout=30)
     at.selectbox[0].select("he_01").run()
     at.button(key="m03_analyze").click().run()
-    at.selectbox(key="m03_reporter").set_value("E003").run()
+    at.selectbox(key="m03_reporter").set_value("E003").run()  # the same reporter
     at.button(key="m03_submit").click().run()
     assert not at.exception and pending() == [] and approvals.approved_incidents() == []
     assert any("rejected" in e.value for e in at.error)

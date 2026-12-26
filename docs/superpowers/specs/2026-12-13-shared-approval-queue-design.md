@@ -66,7 +66,9 @@ officer's approval; a reporter's name reaching a prompt or the SIF export.
    incidents, to the SIF export.
 7. **Resubmitting** the same report or photo creates no second item (ids already depend on content);
    the message says whether it is pending, approved or rejected, and for a rejected item shows the
-   rejection reason.
+   rejection reason. **Changed 2026-12-26:** this holds for the same reporter. The same report from
+   another reporter is a separate item, and the card of an item that may be a duplicate lists the
+   similar ones (`approvals.similar`). Nothing is merged or blocked.
 8. **Waiting items are escalated** (plain Python, no AI). An item still waiting for approval longer
    than its limit, counted in days from submission, joins the escalation report:
 
