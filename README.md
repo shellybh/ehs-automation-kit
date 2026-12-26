@@ -82,11 +82,11 @@ Automation around the app: GitHub Actions schedules for m01 (weekly), m04 (weekl
 
 **The m05 length rule was relaxed after the first live run.** On 2026-12-19 the rule was 450 to 800 words (a 5-minute talk); the model wrote about 210 words and 0/12 talks were valid. On 2026-12-20 the rule became a short talk of 150 to 500 words, and every later result is measured against that rule. A first run under it, on 2026-12-22, gave 29/36 (6 talks too short; that report was overwritten by the re-run and is not in the repo). The prompt then got a shape to follow (3 or 4 sections of 3 or 4 points, two sentences each), and the retry now tells the model which rule failed. With both changes the result was 34/36 on 2026-12-22; which one helped more was not measured. The 36/36 above is from 2026-12-26, after the demo incidents and the way the prompt describes them (report type, risk level) changed, so the two results are not a like-for-like comparison.
 
-What the live runs also found: the first m04 run failed on the 2 "not enough information" actions because our schema required a rationale the model rightly left empty (fixed, with a test). Providers answer 429 and 5xx under load, and the free tier allows about 15 calls a minute, so `common/llm.py` waits and retries. A stronger model (`gemini-3.5-flash`) was too slow to finish a run on 2026-12-19 (one trivial call took 116 s), so it was not measured.
+What the live runs also found: the first m04 run failed on the 2 "not enough information" actions because our schema required a rationale the model rightly left empty (fixed, with a test). Providers answer 429 and 5xx under load, and the free tier allows about 15 calls a minute, so `common/llm.py` waits and retries (up to 155 seconds in an eval; in the app up to 30 seconds, with a message on the screen). A stronger model (`gemini-3.5-flash`) was too slow to finish a run on 2026-12-19 (one trivial call took 116 s), so it was not measured.
 
 | Check | Result (demo mode, fixtures) | What it shows |
 |---|---|---|
-| `pytest` | 523 passed | Rules, validation, queues, privacy checks, UI and workflow files |
+| `pytest` | 531 passed | Rules, validation, queues, privacy checks, UI and workflow files |
 | m02 recall on 8 labelled images | 11/11 = 100% | Pipeline and keyword matcher. The fixtures were written to match the labels |
 | m03 fields on 7 sample reports | date, time, place and report type 7/7; 0 invented | Pipeline and scoring |
 | m04 accuracy on 22 labelled actions | 19/22 = 86% | Pipeline and scoring. The 3 misses were written into the fixture on purpose |
@@ -306,11 +306,11 @@ flowchart RL
 
 **כלל האורך של m05 הוקל אחרי ההרצה החיה הראשונה.** ב-2026-12-19 הכלל היה 450 עד 800 מילים (שיחה של 5 דקות); המודל כתב כ-210 מילים ו-0/12 שיחות היו תקינות. ב-2026-12-20 הכלל שונה לשיחה קצרה של 150 עד 500 מילים, וכל התוצאות שאחריו נמדדו מול הכלל הזה. הרצה ראשונה לפיו, ב-2026-12-22, נתנה 29/36 (6 שיחות קצרות מדי; הדוח שלה נדרס בהרצה החוזרת ואינו בריפו). אחר כך הפרומפט קיבל מבנה לעקוב אחריו (3 או 4 חלקים של 3 או 4 נקודות, שני משפטים בכל נקודה), והניסיון החוזר אומר עכשיו למודל איזה כלל הופר. עם שני השינויים התוצאה הייתה 34/36 ב-2026-12-22; לא נמדד איזה מהם עזר יותר. ה-36/36 שלמעלה הוא מ-2026-12-26, אחרי שאירועי הדמו והתיאור שלהם בפרומפט (סוג דיווח, רמת סיכון) השתנו, ולכן שתי התוצאות אינן השוואה של אותם תנאים.
 
-מה עוד נמצא בהרצות החיות: הריצה הראשונה של m04 נכשלה על 2 הפעולות "אין מספיק מידע", כי הסכמה שלנו דרשה נימוק שהמודל נכון השאיר ריק (תוקן, עם בדיקה). ספקים עונים 429 ו-5xx בעומס, והשכבה החינמית מאפשרת כ-15 קריאות בדקה, ולכן `common/llm.py` מחכה ומנסה שוב. מודל חזק יותר (`gemini-3.5-flash`) היה איטי מדי כדי להשלים הרצה ב-2026-12-19 (קריאה פשוטה אחת לקחה 116 שניות), ולכן לא נמדד.
+מה עוד נמצא בהרצות החיות: הריצה הראשונה של m04 נכשלה על 2 הפעולות "אין מספיק מידע", כי הסכמה שלנו דרשה נימוק שהמודל נכון השאיר ריק (תוקן, עם בדיקה). ספקים עונים 429 ו-5xx בעומס, והשכבה החינמית מאפשרת כ-15 קריאות בדקה, ולכן `common/llm.py` מחכה ומנסה שוב (עד 155 שניות ב-eval; באפליקציה עד 30 שניות, עם הודעה במסך). מודל חזק יותר (`gemini-3.5-flash`) היה איטי מדי כדי להשלים הרצה ב-2026-12-19 (קריאה פשוטה אחת לקחה 116 שניות), ולכן לא נמדד.
 
 | בדיקה | תוצאה (מצב הדגמה) | מה היא מראה |
 |---|---|---|
-| `pytest` | 523 עברו | חוקים, אימות, תורים, בדיקות פרטיות, ממשק וקובצי workflow |
+| `pytest` | 531 עברו | חוקים, אימות, תורים, בדיקות פרטיות, ממשק וקובצי workflow |
 | recall של m02 על 8 תמונות מתויגות | 11/11 = 100% | הצינור ומתאם מילות המפתח. ה-fixtures נכתבו כך שיתאימו לתוויות |
 | שדות m03 על 7 דיווחי הדוגמה | תאריך, שעה, מקום וסוג דיווח 7/7; 0 הומצאו | הצינור והניקוד |
 | דיוק m04 על 22 פעולות מתויגות | 19/22 = 86% | הצינור והניקוד. 3 ההחמצות נכתבו ל-fixture בכוונה |

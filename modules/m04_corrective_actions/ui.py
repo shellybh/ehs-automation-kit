@@ -110,7 +110,8 @@ def render() -> None:
                        "photos stay unclassified.")
         if st.button(f"Check {len(actions)} actions", key="m04_run", type="primary"):
             try:
-                st.session_state[KEY] = classify(actions, settings=s)
+                with ui_kit.model_call():
+                    st.session_state[KEY] = classify(actions, settings=s)
             except llm.LLMError as e:
                 st.session_state.pop(KEY, None)
                 st.error(f"Could not classify: {e}")

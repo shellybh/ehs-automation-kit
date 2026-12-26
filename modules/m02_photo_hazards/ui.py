@@ -44,7 +44,8 @@ def render() -> None:
 
     if analyze:
         try:
-            findings, unclear = analyze_image(data, ref, settings=s)
+            with ui_kit.model_call():
+                findings, unclear = analyze_image(data, ref, settings=s)
             st.session_state[KEY] = {"ref": ref, "findings": findings, "unclear": unclear,
                                      "image": downscale(data)}
         except llm.LLMError as e:

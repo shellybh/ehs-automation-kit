@@ -52,7 +52,8 @@ def render() -> None:
             if audio is not None:
                 text = transcribe_upload(audio.name, audio.getvalue())
                 st.caption(f"Transcript: {text}")
-            st.session_state[KEY] = extract_incident(text, settings=s)
+            with ui_kit.model_call():
+                st.session_state[KEY] = extract_incident(text, settings=s)
         except (llm.LLMError, TranscriptionError, ValueError) as e:  # incl. NameInOutputError
             st.session_state.pop(KEY, None)
             st.error(f"Could not analyze: {e}")
