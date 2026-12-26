@@ -8,6 +8,7 @@ Corrective actions are often the weakest kind ("talk to the worker", "send a mes
 - **Overdue escalation (plain Python, no AI):** a date comparison needs no model. Open actions past their due date: 1-7 days to the action owner, 8-30 to the safety officer, 31 or more to plant management. These thresholds are an example policy, not a legal requirement; in a real plant they are agreed with management. They depend only on days overdue, not on hazard severity, so an overdue action on a life-threatening hazard climbs no faster. The report is a file; nothing is sent.
 - **Waiting items (plain Python):** a report or finding still waiting for approval is escalated after 1 day if critical, 3 days if high or serious, 7 days otherwise, counted from submission to the report date. Waiting at the manager goes to the safety officer; waiting at the officer goes to plant management. Also an example policy.
 - **Closing an action (plain Python):** the action's owner or the safety officer reports it done; only the officer closes it, after writing how it was verified, or sends it back with a reason. Until then it stays open. An overdue action that was reported done goes to the officer instead of its owner. Events are appended to `data/queue/action_events.jsonl` (who, when, note); nothing is rewritten.
+- **Message to the owner (plain Python):** once the officer approves an action, the tab shows a draft message to its owner (what to do, the due date, how to report it done) with a download button. It is built from the saved decision and leaves out the reporter's name and the incident description. **Nothing is sent**: a person sends it.
 - **Approval screen:** the two-step approval of m02 and m03 items is drawn at the top of this tab (`app/approval_ui.py`).
 
 Inputs: `data/corrective_actions.csv` plus the corrective actions of officer-approved photo findings (m02) and incidents (m03), read from the officer's decisions in `data/queue/approval_decisions.jsonl` (missing file = none).
@@ -15,6 +16,7 @@ Inputs: `data/corrective_actions.csv` plus the corrective actions of officer-app
 ## How to run
 - App (no API key): `uv run python -m streamlit run app/streamlit_app.py`, tab "Corrective actions".
 - Escalation: `uv run python -m modules.m04_corrective_actions.escalation --today 2026-11-30` writes `reports/m04/<date>/escalation.md`. The GitHub Action `m04_escalation.yml` runs it weekly and uploads the file.
+- Messages to owners: `uv run python -m modules.m04_corrective_actions.owner_message` writes one file per approved action still to be done to `reports/m04/<date>/owner_messages/`.
 - Eval: `uv run python -m modules.m04_corrective_actions.eval` prints accuracy per class, the misses and the total.
 - Live: set `EHS_MODE=live`, a key and a model name in `.env`.
 - Tests: `uv run pytest`
@@ -28,6 +30,7 @@ Inputs: `data/corrective_actions.csv` plus the corrective actions of officer-app
 - The model sees only the action text, not the hazard or the site, so a suggestion may be impractical.
 - Name removal is a safety net: contractors, nicknames and misspellings get through, and an everyday word that is also a name (מרום, שמש) is removed too, which can blur an action.
 - Closing has no login: in the demo anyone can pick who is acting. An action the officer owns is reported, verified and closed by the same person.
+- The app notifies nobody. The owner of a new action learns about it only when a person sends the draft, or in the tab. An action the officer sends back gets the same message, without the officer's reason.
 - A closed action cannot be reopened in the app. An action reported done and waiting to be verified is escalated only once its due date has passed. No photo or document can be attached as evidence.
 - Demo mode cannot classify actions that are not in the fixture (for example new m02 findings).
 - The shared Claude adapter caps output at 2048 tokens, which may be too small for one call on this list; the call would then fail with an error. Not tested live.

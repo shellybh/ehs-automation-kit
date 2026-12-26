@@ -12,7 +12,7 @@ from app.table_labels import relabel
 from common import approvals, clock, llm
 from common.config import get_settings
 from modules.m03_incident_intake.ui import render_sif_export
-from modules.m04_corrective_actions import closing_ui
+from modules.m04_corrective_actions import closing_ui, owner_message_ui
 from modules.m04_corrective_actions.actions import broken_lines, done_ids, load_actions
 from modules.m04_corrective_actions.classify import classify
 from modules.m04_corrective_actions.escalation import LADDER, escalate, escalate_waiting
@@ -83,6 +83,7 @@ def render() -> None:
     ui_kit.broken_lines_warning(broken_lines())
     # Approvals first: what is approved here joins the action list below.
     approval_ui.render()
+    owner_message_ui.render()
     render_sif_export()
     ui_kit.subtitle("All corrective actions", "כל הפעולות המתקנות")
     actions = load_actions()
