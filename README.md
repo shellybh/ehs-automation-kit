@@ -2,7 +2,7 @@
 
 **Five small automations for a plant safety officer's routine work, built so that dates stay plain Python, an LLM only drafts, and a person decides. Runs with no API key.**
 
-[עברית](#ehs-automation-kit-בעברית)
+[עברית](#ערכת-אוטומציות-ehs)
 
 All data is fictional. Every LLM answer you see in the demo is a hand-written fixture. Results against a live model are in [Evaluation](#evaluation).
 
@@ -202,11 +202,6 @@ The code was written by Claude Code agents; a safety officer set the scope, veri
 
 The process, the model table, the task log and the per-module reviews are in [docs/process/](docs/process/).
 
-## Related projects
-
-- **SafetyRAG-HE:** a separate, deeper project (not yet published).
-- **SIF:** a separate model project (not yet published). m03 can export incidents as JSON in this kit's own v1 format, which is to be adapted once SIF defines its input.
-
 ## License
 
 Code: [MIT](LICENSE). The images in `modules/m02_photo_hazards/eval_images/` are not covered by it: each keeps the terms listed in [CREDITS.md](modules/m02_photo_hazards/eval_images/CREDITS.md).
@@ -219,7 +214,7 @@ A support tool for the safety officer, not a substitute for a professional decis
 
 <div dir="rtl">
 
-# EHS Automation Kit בעברית
+# ערכת אוטומציות EHS
 
 **חמש אוטומציות קטנות לעבודה השוטפת של ממונה בטיחות במפעל: תאריכים מחושבים בפייתון רגיל, מודל שפה רק מנסח טיוטה, ואדם מחליט. רץ בלי מפתח API.**
 
@@ -231,27 +226,27 @@ A support tool for the safety officer, not a substitute for a professional decis
 
 אפליקציית Streamlit אחת במצב הדגמה, עם שני דפים: **For employees** (m02 זיהוי מפגעים בתמונה, m03 דיווח על אירוע) ו-**For managers** (m01 מועדי בדיקות והדרכות, m04 פעולות מתקנות עם מסך האישור, m05 שיחת בטיחות), ולשונית לכל מודול בכל דף. כל לשונית נפתחת בשם המודול בעברית ובאנגלית בשורה אחת, שורה שמסבירה מה הוא עושה, ותרשים תהליך קטן. העיצוב בולט לעין (שחור וצהוב, מסגרות עבות); הפס שבראש כל תיבה מראה את תפקידה: ירוק למה שמזינים, כחול למה שהמערכת מצאה, כתום למה שעושים. את ה-GIF מקליט הסקריפט [`scripts/capture_gifs.py`](scripts/capture_gifs.py).
 
-### m01 מועדי בדיקות והדרכות (בלי מודל שפה)
+### מודול m01: מועדי בדיקות והדרכות (בלי מודל שפה)
 אילו בדיקות והדרכות תקופתיות מגיעות או באיחור, וקובץ דוא"ל שבועי לכל מנהל. [README המודול](modules/m01_compliance_dates/README.md)
 
 ![לשונית m01: מספר הפריטים באיחור, חריגים ותצוגה מקדימה של דוא"ל למנהל](docs/gifs/m01.gif)
 
-### m02 זיהוי מפגעים בתמונה
+### מודול m02: זיהוי מפגעים בתמונה
 תמונה מסיור בטיחות הופכת לטיוטת ממצאים. מי שצילם שולח אותם לאישור: קודם המנהל הישיר, ואחריו ממונה הבטיחות (ממצא קריטי מגיע לממונה מיד). רק ממצאים שהממונה אישר הופכים לפעולות מתקנות. [README המודול](modules/m02_photo_hazards/README.md)
 
 ![לשונית m02: תמונה וממצאים שנשלחים לאישור, אישור מנהל ואישור ממונה](docs/gifs/m02.gif)
 
-### m03 דיווח על אירוע
+### מודול m03: דיווח על אירוע
 דיווח עובד בעברית, ערבית או רוסית הופך לטופס מובנה בעברית: תאונה (עם חומרה), או כמעט תאונה ומפגע (עם רמת סיכון). שדות חסרים מסומנים. המנהל הישיר כותב את הפעולה המתקנת, האחראי ותאריך היעד; ממונה הבטיחות בודק, יכול לתקן אותם, את סוג הדיווח ואת הדרגה, ומאשר או דוחה. דחייה של מנהל היא המלצה בלבד, והממונה מחליט. תאונה חמורה או קריטית, וכמעט תאונה או מפגע ברמת סיכון קריטית, מגיעים לממונה מיד, בלי לחכות למנהל. עובד בלי מנהל ישיר עובר לממונה בלבד. [README המודול](modules/m03_incident_intake/README.md)
 
 ![לשונית m03: דיווח ברוסית שהופך לטופס בעברית, עם מקום ושעה חסרים, ומאושר על ידי המנהל ואחריו הממונה](docs/gifs/m03.gif)
 
-### m04 פעולות מתקנות
+### מודול m04: פעולות מתקנות
 מסך אישור אחד לדיווחים ולממצאי תמונה (מנהל, ואחריו ממונה); פעולות באיחור ופריטים שמחכים לאישור יותר מדי זמן מדווחים לדרג גבוה יותר (בפייתון רגיל); סגירת פעולה רק אחרי שהממונה כתב איך אימת את הביצוע; וסיווג לפי מדרג הבקרות עם הצעה חזקה יותר. [README המודול](modules/m04_corrective_actions/README.md)
 
 ![לשונית m04: טבלת הסלמה, פעולה שהאחראי דיווח שבוצעה והממונה סגר, ופעולות מתקנות מסווגות](docs/gifs/m04.gif)
 
-### m05 שיחת בטיחות
+### מודול m05: שיחת בטיחות
 האירועים וממצאי התמונה שאושרו בחודש, עם הפעולות המתקנות שלהם, הופכים לשיחה קצרה (כ-2 דקות) בעברית ו-3 שאלות. שמות מוסרים לפני ה-prompt, וטבלה מראה ממה השיחה נבנתה. [README המודול](modules/m05_toolbox_talk/README.md)
 
 ![לשונית m05: שיחת בטיחות בעברית ושלוש שאלות לדיון](docs/gifs/m05.gif)
@@ -316,7 +311,7 @@ flowchart RL
 | שדות m03 על 7 דיווחי הדוגמה | תאריך, שעה, מקום וסוג דיווח 7/7; 0 הומצאו | הצינור והניקוד |
 | דיוק m04 על 22 פעולות מתויגות | 19/22 = 86% | הצינור והניקוד. 3 ההחמצות נכתבו ל-fixture בכוונה |
 
-m04 לפי קטגוריה: ביטול המפגע 3/4, החלפה 2/4, בקרה הנדסית 4/4, בקרה מנהלית 4/4, ציוד מגן אישי 4/4, "אין מספיק מידע" 2/2.
+תוצאות m04 לפי קטגוריה: ביטול המפגע 3/4, החלפה 2/4, בקרה הנדסית 4/4, בקרה מנהלית 4/4, ציוד מגן אישי 4/4, "אין מספיק מידע" 2/2.
 
 </div>
 
@@ -392,7 +387,7 @@ uv run python -m modules.m05_toolbox_talk.eval
 
 ## טכנולוגיות
 
-Python 3.12, pandas, Pydantic, Streamlit, Pillow, ה-SDK של google-genai ושל anthropic, Faker (נתוני דמו), pytest, ruff, GitHub Actions (CI עם gitleaks, ושלושה workflows מתוזמנים), n8n (workflow אחד). תוספות אופציונליות: `audio` (faster-whisper), `gif` (Playwright, להקלטה מחדש של ה-GIF עם Microsoft Edge מותקן). הגרסאות המדויקות נעולות ב-[`pyproject.toml`](pyproject.toml).
+הפרויקט בנוי עם Python 3.12, pandas, Pydantic, Streamlit, Pillow, ה-SDK של google-genai ושל anthropic, Faker (נתוני דמו), pytest, ruff, GitHub Actions (CI עם gitleaks, ושלושה workflows מתוזמנים), n8n (workflow אחד). תוספות אופציונליות: `audio` (faster-whisper), `gif` (Playwright, להקלטה מחדש של ה-GIF עם Microsoft Edge מותקן). הגרסאות המדויקות נעולות ב-[`pyproject.toml`](pyproject.toml).
 
 ## על נתוני הדמו
 
@@ -438,11 +433,6 @@ uv run python -m modules.m05_toolbox_talk.talk --month 2026-11 --out reports/m05
 - **החלק של הסוכנים:** סשן מוביל חילק את העבודה לגלים; תת-סוכנים בונים (Sonnet או Haiku) כתבו טסטים וקוד, כל אחד ב-git worktree משלו; סוכן סקירה לקריאה בלבד כתב עמוד סקירה לכל מודול.
 
 התהליך, טבלת המודלים, יומן המשימות והסקירות לכל מודול ב-[docs/process/](docs/process/).
-
-## פרויקטים קשורים
-
-- **SafetyRAG-HE:** פרויקט נפרד ומעמיק יותר (טרם פורסם).
-- **SIF:** פרויקט מודל נפרד (טרם פורסם). m03 יכול לייצא אירועים כ-JSON בפורמט v1 של הערכה הזו, שיותאם כאשר SIF יגדיר את הקלט שלו.
 
 ## רישיון
 
