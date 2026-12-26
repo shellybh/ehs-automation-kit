@@ -4,7 +4,9 @@
   "occurred_time": null,
   "location": "מחסן",
   "description_he": "קרטון נפל ממשטח וכמעט פגע בעובד. איש לא נפגע.",
-  "severity": "near_miss",
+  "report_type": "near_miss",
+  "severity": null,
+  "risk_level": "medium",
   "category": "struck_by_object",
   "five_why": [
     "עובדה מהדיווח: קרטון נפל ממשטח.",

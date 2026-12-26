@@ -4,7 +4,9 @@
   "occurred_time": "14:00",
   "location": "מחלקת התחזוקה",
   "description_he": "בשעה 14:00 במחלקת התחזוקה ניצוץ ממכשיר ריתוך הצית פיסת בד. השריפה כובתה במטף כיבוי ידני. איש לא נפגע.",
-  "severity": "near_miss",
+  "report_type": "near_miss",
+  "severity": null,
+  "risk_level": "high",
   "category": "fire",
   "five_why": [
     "עובדה מהדיווח: ניצוץ מריתוך הצית פיסת בד.",

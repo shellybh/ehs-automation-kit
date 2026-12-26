@@ -8,15 +8,15 @@ import re
 from dataclasses import dataclass
 from datetime import date
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from common import clock, llm
 from common.config import Settings, get_settings
 from common.data import load_employees, load_roles
-from common.schemas import Incident, Severity
+from common.schemas import Incident, ReportType, RiskLevel, Severity
 
 MODULE = "m03_incident_intake"
-CATEGORIES = ("noise_exposure", "near_miss_forklift", "struck_by_object", "electrical",
+CATEGORIES = ("noise_exposure", "forklift", "struck_by_object", "electrical",
               "machine_guarding", "ergonomic", "fire", "slip", "fall_from_height", "cut")
 # canonical flag names for the fields the form always needs
 REQUIRED = ("occurred_on", "occurred_time", "location")
@@ -39,7 +39,9 @@ class IncidentDraft(BaseModel):
     occurred_time: str | None = None
     location: str | None = None  # Hebrew
     description_he: str
-    severity: Severity
+    report_type: ReportType
+    severity: Severity | None = None
+    risk_level: RiskLevel | None = None
     category: str
     five_why: list[str] = Field(default_factory=list)
     routed_to: str
@@ -59,6 +61,16 @@ class IncidentDraft(BaseModel):
         if not all(w.startswith((FACT, HYPOTHESIS)) for w in v):
             raise ValueError(f"every five_why step must start with '{FACT}' or '{HYPOTHESIS}'")
         return v
+
+    @model_validator(mode="after")
+    def _one_level(self) -> "IncidentDraft":
+        """The level that fits the type is required; the other one is dropped if it was filled."""
+        needed, other = (("severity", "risk_level") if self.report_type == "accident"
+                         else ("risk_level", "severity"))
+        if getattr(self, needed) is None:
+            raise ValueError(f"{needed} is required when report_type is {self.report_type}")
+        setattr(self, other, None)
+        return self
 
 
 def _strings(value):
@@ -133,7 +145,12 @@ def build_prompt(text: str, language: str) -> str:
         "You may add other important missing facts (for example injured_body_part).\n"
         "- description_he: short factual Hebrew summary of what the report says, nothing added. Include "
         "the time of day, only if the report states it.\n"
-        f"- severity: near_miss, minor, serious or critical. category: one of {', '.join(CATEGORIES)}.\n"
+        "- report_type, exactly one of: accident: someone was hurt or became ill. near_miss: an event "
+        "happened and nobody was hurt. hazard: an unsafe condition was seen and no event happened.\n"
+        "- severity (accident only, otherwise null): minor, serious or critical, by what happened.\n"
+        "- risk_level (near_miss and hazard only, otherwise null): low, medium, high or critical, by "
+        "the worst harm that could reasonably have happened.\n"
+        f"- category: one of {', '.join(CATEGORIES)}.\n"
         "- five_why: a draft 5-Why chain in Hebrew, one cause per step. Start every step with exactly "
         f"one of two markers. '{FACT}' only for something the report states. '{HYPOTHESIS}' for a "
         "plausible root cause that you propose, suited to this incident, for the officer to verify. "
@@ -184,7 +201,8 @@ def extract_incident(text: str, *, name: str | None = None, language: str | None
     pending = IncompleteReport(
         fields=dict(reported_on=reported_on or clock.today(), language=language,
                     description_he=draft.description_he, location=values["location"],
-                    severity=draft.severity, category=draft.category, five_why=draft.five_why,
+                    report_type=draft.report_type, severity=draft.severity,
+                    risk_level=draft.risk_level, category=draft.category, five_why=draft.five_why,
                     routed_to=draft.routed_to),
         missing_fields=flagged, text_digest_source=text.strip())
     event_date = occurred_on or values["occurred_on"]

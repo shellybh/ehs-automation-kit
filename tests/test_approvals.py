@@ -22,7 +22,8 @@ OWNER_A, OWNER_B = NAMES["E001"], NAMES["E002"]
 def incident(iid="M03-t0000001", severity="minor") -> Incident:
     return Incident(incident_id=iid, occurred_on=clock.today(), reported_on=clock.today(),
                     language="he", description_he="ניצוץ בלוח חשמל", severity=severity,
-                    category="electrical", routed_to="Safety Coordinator")
+                    category="electrical", routed_to="Safety Coordinator",
+                    report_type="accident")
 
 
 def finding(fid="img01-aaaa-01", risk="high", image_ref="img01.jpg") -> Finding:

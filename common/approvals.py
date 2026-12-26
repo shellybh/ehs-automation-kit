@@ -1,7 +1,8 @@
 """The approval queue of photo findings and incident reports: the reporter's direct manager,
 then the safety officer. A reporter with no manager (or no employee id) goes to the officer only.
 Only the officer ends an item: a manager's rejection is a recommendation. A serious or critical
-incident, or a critical photo finding, waits at both from the start; the officer may decide first.
+accident, or a near miss, hazard or photo finding with a critical risk, waits at both from the
+start; the officer may decide first.
 
 data/queue/approval_items.jsonl      one submitted item per line
 data/queue/approval_decisions.jsonl  one decision per line; an item's status is derived from these
@@ -20,12 +21,20 @@ from pydantic import BaseModel, ValidationError, model_validator
 from common import action_queue, clock
 from common.config import get_settings
 from common.data import load_employees
-from common.schemas import CorrectiveAction, Employee, Finding, Incident, RiskLevel, Severity
+from common.schemas import (
+    CorrectiveAction,
+    Employee,
+    Finding,
+    Incident,
+    ReportType,
+    RiskLevel,
+    Severity,
+)
 
 OFFICER = "ממונה בטיחות"
 Stage = Literal["manager", "officer"]
-URGENT_SEVERITY = ("serious", "critical")  # incidents the officer sees at once
-URGENT_RISK = ("critical",)  # photo findings the officer sees at once
+URGENT_SEVERITY = ("serious", "critical")  # accidents the officer sees at once
+URGENT_RISK = ("critical",)  # near misses, hazards and photo findings, likewise
 ITEMS, DECISIONS = "approval_items.jsonl", "approval_decisions.jsonl"
 _LOCK = threading.RLock()  # the endpoint is threaded
 
@@ -53,6 +62,7 @@ class Decision(BaseModel):
     owner: str = ""
     due_date: date | None = None
     reason: str = ""  # required when approve is False
+    report_type: ReportType | None = None  # the officer's corrected type; None = unchanged
     level: str | None = None  # the officer's corrected severity or risk level; None = unchanged
     decided_on: date
 
@@ -117,7 +127,7 @@ def _decisions() -> dict[str, list[Decision]]:
 
 
 def is_urgent(payload: Incident | Finding) -> bool:
-    if isinstance(payload, Incident):
+    if isinstance(payload, Incident) and payload.severity:
         return payload.severity in URGENT_SEVERITY
     return payload.risk_level in URGENT_RISK
 
@@ -212,22 +222,26 @@ def _reason_at(item_id: str, stage: Stage) -> str | None:
 
 
 def level(item: Item) -> str:
-    return item.incident.severity if item.incident else item.finding.risk_level
+    return item.incident.level if item.incident else item.finding.risk_level
 
 
-def level_options(item: Item) -> tuple[str, ...]:
-    return get_args(Severity if item.incident else RiskLevel)
+def level_options(item: Item, report_type: str | None = None) -> tuple[str, ...]:
+    """Severities for an accident, risk levels for everything else."""
+    kind = report_type or (item.incident.report_type if item.incident else None)
+    return get_args(Severity if kind == "accident" else RiskLevel)
 
 
-def _with_level(item: Item, new_level: str | None) -> Item:
-    """A copy with the corrected level. The queue file keeps the model's value."""
-    if new_level is None:
-        return item
-    if item.incident:
+def _corrected(item: Item, decision: Decision) -> Item:
+    """A copy with the officer's type and level. The queue file keeps the model's values."""
+    new_level = decision.level or level(item)
+    if item.finding:
         return item.model_copy(
-            update={"incident": item.incident.model_copy(update={"severity": new_level})})
-    return item.model_copy(
-        update={"finding": item.finding.model_copy(update={"risk_level": new_level})})
+            update={"finding": item.finding.model_copy(update={"risk_level": new_level})})
+    kind = decision.report_type or item.incident.report_type
+    is_accident = kind == "accident"
+    return item.model_copy(update={"incident": item.incident.model_copy(update={
+        "report_type": kind, "severity": new_level if is_accident else None,
+        "risk_level": None if is_accident else new_level})})
 
 
 def days_waiting(item: Item, today: date | None = None) -> int:
@@ -252,17 +266,23 @@ def prefill(item: Item, today: date | None = None,
 
 
 def approve(item_id: str, stage: Stage, action_text: str, owner: str,
-            due_date: date | None, level: str | None = None) -> bool:
-    """False if the item is not waiting at `stage`. `level` is the officer's severity or risk
-    level; it is logged only if it differs from the model's. The officer's approval writes the corrective
+            due_date: date | None, level: str | None = None,
+            report_type: str | None = None) -> bool:
+    """False if the item is not waiting at `stage`. `level` and `report_type` are the officer's;
+    they are logged only if they differ from the model's. The officer's approval writes the corrective
     action before the decision, so a retry after a failure skips the action already queued."""
     with _LOCK:
         if not _is_open_at(item_id, stage):
             return False
         item = _items()[item_id]
-        model_level = item.incident.severity if item.incident else item.finding.risk_level
-        if level is not None and (stage != "officer" or level not in level_options(item)):
-            raise ValueError("Only the safety officer can change the level, to a value on the list.")
+        model_level = item.incident.level if item.incident else item.finding.risk_level
+        model_type = item.incident.report_type if item.incident else None
+        if (level or report_type) and stage != "officer":
+            raise ValueError("Only the safety officer can change the type or the level.")
+        if report_type and report_type not in (get_args(ReportType) if item.incident else ()):
+            raise ValueError("Choose a report type from the list.")
+        if (level or model_level) not in level_options(item, report_type):
+            raise ValueError("Choose a severity for an accident, or a risk level for anything else.")
         action_text = action_text.strip()
         if not action_text:
             raise ValueError("A corrective action is required.")
@@ -279,6 +299,7 @@ def approve(item_id: str, stage: Stage, action_text: str, owner: str,
                 action_queue.default_queue_path())
         append_row(DECISIONS, Decision(item_id=item_id, stage=stage, approve=True,
                                     action_text=action_text, owner=owner, due_date=due_date,
+                                    report_type=None if report_type == model_type else report_type,
                                     level=None if level == model_level else level,
                                     decided_on=clock.today()))
     return True
@@ -300,7 +321,7 @@ def reject(item_id: str, stage: Stage, reason: str) -> bool:
 def approved() -> list[tuple[Item, Decision]]:
     """Officer-approved items with the officer's level, each with the officer's decision."""
     items = _items()
-    return [(_with_level(items[item_id], d.level), d) for item_id, rows in _decisions().items() for d in rows
+    return [(_corrected(items[item_id], d), d) for item_id, rows in _decisions().items() for d in rows
             if d.stage == "officer" and d.approve and item_id in items]
 
 

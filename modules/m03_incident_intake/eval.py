@@ -5,6 +5,7 @@ Per report, against labels in eval_set.json (what the text states):
   date      the event date read must equal the label (None when the text has no date)
   time      flagged missing exactly when the text states no time
   location  flagged missing exactly when the text states no place
+  type      accident, near miss or hazard, as labelled
   invented  a field the text does not state was filled in anyway (the failure that matters most)
   names     an employee name reached the output (the draft is discarded)
 In demo mode the answers come from hand-written fixtures: the numbers are NOT model accuracy.
@@ -31,6 +32,7 @@ class Result:
     date_ok: int = 0
     time_ok: int = 0
     location_ok: int = 0
+    type_ok: int = 0
     invented: int = 0  # fields filled although the text does not state them
     name_blocked: int = 0
     errors: list = field(default_factory=list)  # (id, message)
@@ -49,10 +51,12 @@ def score_one(row: dict, out, result: Result) -> None:
     got_date = None if isinstance(out, IncompleteReport) else out.occurred_on
     want_date = date.fromisoformat(row["occurred_on"]) if row["occurred_on"] else None
     got_loc = out.fields["location"] if isinstance(out, IncompleteReport) else out.location
+    got_type = out.fields["report_type"] if isinstance(out, IncompleteReport) else out.report_type
     checks = (("date", got_date == want_date, "date_ok"),
               ("time", ("occurred_time" not in flags) == row["time_stated"], "time_ok"),
               ("location", ("location" not in flags and bool(got_loc)) == row["location_stated"],
-               "location_ok"))
+               "location_ok"),
+              ("type", got_type == row["report_type"], "type_ok"))
     for name, ok, attr in checks:
         if ok:
             setattr(result, attr, getattr(result, attr) + 1)
@@ -85,6 +89,7 @@ def run_eval(settings: Settings | None = None) -> Result:
         result.details.append({
             "id": row["id"], "event_date": None if done else str(out.occurred_on),
             "location": out.fields["location"] if done else out.location,
+            "report_type": out.fields["report_type"] if done else out.report_type,
             "missing_fields": list(out.missing_fields),
             "description_he": out.fields["description_he"] if done else out.description_he})
     return result
@@ -97,9 +102,12 @@ def format_report(r: Result, mode: str, verified: bool) -> str:
                      "These numbers are NOT model accuracy; they only show the pipeline works.")
     if not verified:
         lines.append("Labels are drafts read from the report texts, not yet checked by the safety officer.")
+    if not load_eval_set()["report_type_verified"]:
+        lines.append("The report type labels are drafts, not yet checked by the safety officer.")
     scored = r.total - r.name_blocked - len(r.errors)
     lines += [f"Event date: {r.date_ok}/{scored}", f"Time flagged correctly: {r.time_ok}/{scored}",
               f"Location flagged correctly: {r.location_ok}/{scored}",
+              f"Report type correct: {r.type_ok}/{scored}",
               f"Invented a field the report does not state: {r.invented}/{scored} (should be 0)",
               f"Blocked for an employee name: {r.name_blocked}/{r.total}",
               f"No valid answer: {len(r.errors)}/{r.total}"]
@@ -122,6 +130,7 @@ def format_runs(runs: list[Result], mode: str, verified: bool, header: str = "")
               f"Event date correct: {evalkit.spread(per_run('date_ok'))}",
               f"Time flagged correctly: {evalkit.spread(per_run('time_ok'))}",
               f"Location flagged correctly: {evalkit.spread(per_run('location_ok'))}",
+              f"Report type correct: {evalkit.spread(per_run('type_ok'))}",
               "Invented a field the report does not state (should be 0), per run: "
               + ", ".join(str(r.invented) for r in runs),
               "Reports without a valid answer, per run: "

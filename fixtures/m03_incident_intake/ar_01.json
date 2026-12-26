@@ -4,7 +4,9 @@
   "occurred_time": "10:00",
   "location": "מעבר הייצור",
   "description_he": "בסביבות 10:00 במעבר הייצור החליק עובד על כתם שמן ונפל. כאב קל בברך, קיבל עזרה ראשונה.",
+  "report_type": "accident",
   "severity": "minor",
+  "risk_level": null,
   "category": "slip",
   "five_why": [
     "עובדה מהדיווח: העובד החליק על כתם שמן ונפל.",

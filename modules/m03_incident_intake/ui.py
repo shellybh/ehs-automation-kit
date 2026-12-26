@@ -7,7 +7,7 @@ import streamlit as st
 
 from app import labels as L
 from app import rtl, ui_kit
-from app.labels import bi
+from app.labels import REPORT_TYPES, bi
 from common import approvals, clock, llm
 from common.config import get_settings
 from modules.m03_incident_intake.extract import HYPOTHESIS, IncompleteReport, extract_incident
@@ -84,9 +84,12 @@ def render() -> None:
             st.markdown(rtl.md_escape(inc.description_he))
         st.html(WRAP_METRICS)
         with st.container(key="m03_metrics"):
-            c1, c2, c3, c4 = st.columns(4)
+            is_accident = inc.report_type == "accident"
+            c0, c1, c2, c3, c4 = st.columns(5)
             for col, name, en, he, value in (
-                    (c1, "severity", "Severity", "חומרה", inc.severity),
+                    (c0, "type", "Report type", "סוג דיווח", REPORT_TYPES[inc.report_type]),
+                    (c1, "level", "Severity" if is_accident else "Risk level",
+                     "חומרה" if is_accident else "רמת סיכון", inc.level),
                     (c2, "category", "Category", "קטגוריה", inc.category),
                     (c3, "routed", "Routed to", "הועבר אל", inc.routed_to),
                     (c4, "location", "Location", "מיקום", inc.location or "MISSING")):
@@ -117,7 +120,7 @@ def _submit_section(inc) -> None:
             manager = approvals.manager_of(reporter)
             first = approvals.person_name(manager)
             if manager and approvals.is_urgent(inc):
-                first += f", {approvals.OFFICER} ({inc.severity}: both at once)"
+                first += f", {approvals.OFFICER} ({inc.level}: both at once)"
             st.success(f"Sent for approval to: {first}")
         elif outcome == "already_rejected":
             reason = approvals.rejection_reason(f"I-{inc.incident_id}") or ""

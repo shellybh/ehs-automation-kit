@@ -32,46 +32,47 @@ ROLE_EXPOSURES = {"R1": ["noise"], "R2": ["forklift", "noise"], "R3": ["work_at_
 VALID_DAYS = {"general": 365, "noise": 365, "forklift": 365, "work_at_height": 730}
 LATE_SHARE = 0.12  # part of the checks that were not done in time
 
-# category, severity, location, Hebrew description, routed-to role, five-why draft
+# category, report type, severity (accident) or risk level (the rest), location, Hebrew description,
+# routed-to role, five-why draft
 INCIDENT_TEMPLATES = [
-    ("slip", "minor", "מחסן", "עובד החליק על רצפה רטובה ליד שער הטעינה",
-     "Line Supervisor", ["הרצפה הייתה רטובה", "דליפה ממשטח", "אין בדיקת רצפה בתחילת משמרת"]),
-    ("near_miss_forklift", "near_miss", "מעבר ראשי", "כמעט פגיעה בהולך רגל ממלגזה בצומת מעברים",
+    ("slip", "hazard", "low", "מחסן", "רצפה רטובה ליד שער הטעינה",
+     "Line Supervisor", ["דליפה ממשטח", "אין בדיקת רצפה בתחילת משמרת"]),
+    ("forklift", "near_miss", "high", "מעבר ראשי", "כמעט פגיעה בהולך רגל ממלגזה בצומת מעברים",
      "Safety Coordinator", ["המלגזה לא האטה", "הצומת ללא מראה", "אין הפרדה בין הולכי רגל לתנועת מלגזות"]),
-    ("fall_from_height", "near_miss", "קו ייצור 2",
+    ("fall_from_height", "near_miss", "high", "קו ייצור 2",
      "עובד איבד שיווי משקל על סולם בעת החלפת נורה; לא נפל ולא נפגע",
      "Maintenance Technician", ["הסולם לא יציב", "אין נקודת עיגון", "העבודה לא תוכננה כעבודה בגובה"]),
-    ("cut", "minor", "קו ייצור 1", "חתך באצבע בעת החלפת להב",
+    ("cut", "accident", "minor", "קו ייצור 1", "חתך באצבע בעת החלפת להב",
      "Line Supervisor", ["הכפפות לא הותאמו", "אין נוהל החלפת להב"]),
-    ("noise_exposure", "near_miss", "אולם מכונות", "מדחס רועש ללא מגן אקוסטי; עובדים התלוננו על רעש",
+    ("noise_exposure", "hazard", "medium", "אולם מכונות", "מדחס רועש ללא מגן אקוסטי; עובדים התלוננו על רעש",
      "Safety Coordinator", ["המגן הוסר בתחזוקה", "לא הוחזר", "אין בדיקה לאחר תחזוקה"]),
-    ("struck_by_object", "serious", "מחסן", "קרטון נפל ממדף גבוה ופגע בכתף עובד",
+    ("struck_by_object", "accident", "serious", "מחסן", "קרטון נפל ממדף גבוה וגרם לעובד שבר בכתף",
      "Safety Coordinator", ["המדף עמוס מדי", "אין שילוט עומס", "אין סקר מדפים תקופתי"]),
-    ("machine_guarding", "near_miss", "קו ייצור 3", "מגן בטיחות של מכונת חיתוך נמצא פתוח בזמן עבודה",
+    ("machine_guarding", "hazard", "critical", "קו ייצור 3", "מגן בטיחות של מכונת חיתוך נמצא פתוח בזמן עבודה",
      "Line Supervisor", ["המפעיל פתח לניקוי", "חיישן נעילה עקוף", "אין בקרה על עקיפות"]),
-    ("electrical", "near_miss", "חדר חשמל", "ניצוץ בלוח חשמל בעת חיבור מכשיר; אין נפגעים",
+    ("electrical", "hazard", "critical", "חדר חשמל", "כבל פגום מחובר ללוח חשמל, נראו סימני ניצוץ",
      "Maintenance Technician", ["כבל פגום", "אין בדיקה חזותית תקופתית"]),
-    ("ergonomic", "minor", "קו אריזה", "כאבי גב אצל עובד אריזה לאחר הרמות חוזרות",
+    ("ergonomic", "accident", "minor", "קו אריזה", "כאבי גב אצל עובד אריזה לאחר הרמות חוזרות",
      "Safety Coordinator", ["גובה השולחן לא מתאים", "אין רוטציה בין תחנות"]),
-    ("fire", "near_miss", "מחסן", "פסולת קרטון נערמה ליד לוח חשמל וזוהתה לפני אירוע",
+    ("fire", "hazard", "medium", "מחסן", "פסולת קרטון נערמה ליד לוח חשמל וזוהתה לפני אירוע",
      "Safety Coordinator", ["הניקיון לא בוצע", "אין אחראי לאזור", "אין סיור בטיחות שבועי"]),
 ]
 
 # The random draw repeats a few events too often. These six are set by hand, so that the log holds
-# more kinds of events and more near misses than injuries. Keys are ids in date order.
+# more kinds of events and fewer accidents than near misses and hazards. Keys are ids in date order.
 INCIDENT_CHANGES = {
-    "I003": ("slip", "minor", "מעבר ראשי", "עובד מעד על כבל מאריך במעבר ונחבל בברך",
+    "I003": ("slip", "accident", "minor", "מעבר ראשי", "עובד מעד על כבל מאריך במעבר ונחבל בברך",
              "Line Supervisor", ["כבל מאריך הונח במעבר", "אין שקע קרוב לעמדה"]),
-    "I004": ("slip", "near_miss", "קו ייצור 1", "עובד כמעט החליק על כתם שמן ליד מכונה ונאחז במעקה",
+    "I004": ("slip", "near_miss", "medium", "קו ייצור 1", "עובד כמעט החליק על כתם שמן ליד מכונה ונאחז במעקה",
              "Line Supervisor", ["דליפת שמן מהמכונה", "הדליפה לא דווחה"]),
-    "I009": ("struck_by_object", "minor", "מחסן", "עובד נחבל ביד מפינה של משטח בזמן סידור סחורה",
+    "I009": ("struck_by_object", "accident", "minor", "מחסן", "עובד נחבל ביד מפינה של משטח בזמן סידור סחורה",
              "Safety Coordinator", ["המשטח הונח בקצה המעבר", "המעבר צר מדי"]),
-    "I012": ("machine_guarding", "near_miss", "קו ייצור 3",
+    "I012": ("machine_guarding", "near_miss", "critical", "קו ייצור 3",
              "מכונה התחילה לפעול בזמן ניקוי; העובד הרחיק את היד בזמן",
              "Line Supervisor", ["המכונה לא נותקה לפני הניקוי", "לא בוצעה נעילה"]),
-    "I022": ("struck_by_object", "serious", "מחסן", "מלגזה פגעה ברגל של עובד בזמן נסיעה לאחור",
+    "I022": ("struck_by_object", "accident", "serious", "מחסן", "מלגזה פגעה ברגל של עובד בזמן נסיעה לאחור",
              "Safety Coordinator", ["הנהג לא ראה את העובד", "אין הפרדה בין הולכי רגל למלגזות"]),
-    "I027": ("struck_by_object", "near_miss", "מחסן",
+    "I027": ("struck_by_object", "near_miss", "high", "מחסן",
              "משטח נפל ממלגזה בזמן פריקה סמוך לעובד; אין נפגעים",
              "Safety Coordinator", ["המטען לא היה יציב", "העובד עמד באזור הפריקה"]),
 }
@@ -96,9 +97,9 @@ ACTION_TEXTS = [
 ]
 # the incident category that each text above answers, in the same order
 ACTION_CATEGORIES = [
-    "slip", "slip", "near_miss_forklift", "near_miss_forklift", "fall_from_height",
+    "slip", "slip", "forklift", "forklift", "fall_from_height",
     "fall_from_height", "noise_exposure", "cut", "machine_guarding", "struck_by_object", "ergonomic",
-    "machine_guarding", "near_miss_forklift", "electrical", "cut",
+    "machine_guarding", "forklift", "electrical", "cut",
 ]
 
 
@@ -108,6 +109,13 @@ def _days_since_check(rnd: random.Random, kind: str, employed_days: int) -> int:
     late = rnd.random() < LATE_SHARE
     days = valid + rnd.randint(5, 120) if late else rnd.randint(10, valid - 5)
     return min(days, employed_days)
+
+
+def _level(kind: str, level: str) -> dict:
+    """An accident has a severity; a near miss or a hazard has a risk level."""
+    is_accident = kind == "accident"
+    return {"report_type": kind, "severity": level if is_accident else None,
+            "risk_level": None if is_accident else level}
 
 
 def build(out: Path) -> None:
@@ -147,22 +155,22 @@ def build(out: Path) -> None:
 
     incidents = []
     for i in range(1, 31):
-        cat, sev, loc, desc, route, why = rnd.choice(INCIDENT_TEMPLATES)
+        cat, kind, level, loc, desc, route, why = rnd.choice(INCIDENT_TEMPLATES)
         missing = rnd.choice([[], [], [], ["location"], ["occurred_time"]])
         incidents.append({
             "incident_id": f"I{i:03d}",
             "occurred_on": (TODAY - timedelta(days=rnd.randint(0, 180))).isoformat(),
             "language": rnd.choice(["he", "he", "ar", "ru"]),
             "description_he": desc, "location": None if "location" in missing else loc,
-            "severity": sev, "category": cat, "missing_fields": missing,
+            **_level(kind, level), "category": cat, "missing_fields": missing,
             "five_why": why, "routed_to": route})
     incidents.sort(key=lambda r: r["occurred_on"])
     for n, row in enumerate(incidents, start=1):
         row["incident_id"] = f"I{n:03d}"
         if change := INCIDENT_CHANGES.get(row["incident_id"]):
-            cat, sev, loc, desc, route, why = change
-            row.update(category=cat, severity=sev, description_he=desc, routed_to=route, five_why=why,
-                       location=None if "location" in row["missing_fields"] else loc)
+            cat, kind, level, loc, desc, route, why = change
+            row.update(category=cat, **_level(kind, level), description_he=desc, routed_to=route,
+                       five_why=why, location=None if "location" in row["missing_fields"] else loc)
     # reported 0-2 days after the event (no rnd call, so the rest of the data stays unchanged)
     incidents = [{"incident_id": r.pop("incident_id"), "occurred_on": r["occurred_on"],
                   "reported_on": min(TODAY, date.fromisoformat(r.pop("occurred_on"))

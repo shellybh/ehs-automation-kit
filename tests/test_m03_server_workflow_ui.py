@@ -227,7 +227,7 @@ def test_sif_of_approved_incidents_is_downloadable_only_after_both_approvals(mon
     fill_and_approve(at, "officer")
     assert "Download SIF JSON of approved incidents (1)" in labels(at)
     doc = json.loads(ui.approved_sif_json())
-    assert doc["schema"] == "ehs-kit.incident.v1" and doc["count"] == 1
+    assert doc["schema"] == "ehs-kit.incident.v2" and doc["count"] == 1
     assert doc["incidents"][0]["incident_id"] == iid
     assert approvals.person_name("E003") not in ui.approved_sif_json()
 

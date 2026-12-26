@@ -91,9 +91,8 @@ def test_urgent_incident_waits_at_both(severity):
     assert approvals.status(IID) == "officer" and ids("") == [IID] and ids(MANAGER) == [IID]
 
 
-@pytest.mark.parametrize("severity", ["near_miss", "minor"])
-def test_other_incidents_start_at_the_manager(severity):
-    submit(severity)
+def test_a_minor_accident_starts_at_the_manager():
+    submit("minor")
     assert approvals.status(IID) == "manager" and ids("") == [] and ids(MANAGER) == [IID]
 
 

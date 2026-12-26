@@ -11,7 +11,8 @@ from modules.m03_incident_intake import sif_export, transcribe
 def inc(**kw):
     base = dict(incident_id="M03-abc", occurred_on=date(2026, 12, 3),
                 reported_on=date(2026, 12, 4), language="he",
-                description_he="תיאור", location=None, severity="minor", category="cut",
+                description_he="תיאור", location=None, report_type="accident",
+                severity="minor", category="cut",
                 missing_fields=["location"], five_why=["a", "b"], routed_to="Safety Coordinator")
     return Incident(**{**base, **kw})
 
@@ -28,7 +29,7 @@ def test_export_file_has_envelope_utf8_and_dates_as_iso(tmp_path):
     raw = p.read_text(encoding="utf-8")
     assert "תיאור" in raw  # not escaped
     doc = json.loads(raw)
-    assert doc["schema"] == "ehs-kit.incident.v1" and doc["count"] == 2
+    assert doc["schema"] == "ehs-kit.incident.v2" and doc["count"] == 2
     assert doc["incidents"][0]["occurred_on"] == "2026-12-03"
     assert doc["incidents"][0]["location"] is None  # missing stays null, never filled
 

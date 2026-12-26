@@ -4,7 +4,9 @@
   "occurred_time": null,
   "location": null,
   "description_he": "נצפה חוט חשוף בכבל החשמל של מכונה. איש לא נפגע, המכונה הופסקה.",
-  "severity": "near_miss",
+  "report_type": "hazard",
+  "severity": null,
+  "risk_level": "high",
   "category": "electrical",
   "five_why": [
     "עובדה מהדיווח: נמצא חוט חשוף בכבל החשמל של מכונה.",
