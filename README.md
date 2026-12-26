@@ -202,11 +202,6 @@ The code was written by Claude Code agents; a safety officer set the scope, veri
 
 The process, the model table, the task log and the per-module reviews are in [docs/process/](docs/process/).
 
-## Related projects
-
-- **SafetyRAG-HE:** a separate, deeper project (not yet published).
-- **SIF:** a separate model project (not yet published). m03 can export incidents as JSON in this kit's own v1 format, which is to be adapted once SIF defines its input.
-
 ## License
 
 Code: [MIT](LICENSE). The images in `modules/m02_photo_hazards/eval_images/` are not covered by it: each keeps the terms listed in [CREDITS.md](modules/m02_photo_hazards/eval_images/CREDITS.md).
@@ -438,11 +433,6 @@ uv run python -m modules.m05_toolbox_talk.talk --month 2026-11 --out reports/m05
 - **החלק של הסוכנים:** סשן מוביל חילק את העבודה לגלים; תת-סוכנים בונים (Sonnet או Haiku) כתבו טסטים וקוד, כל אחד ב-git worktree משלו; סוכן סקירה לקריאה בלבד כתב עמוד סקירה לכל מודול.
 
 התהליך, טבלת המודלים, יומן המשימות והסקירות לכל מודול ב-[docs/process/](docs/process/).
-
-## פרויקטים קשורים
-
-- **SafetyRAG-HE:** פרויקט נפרד ומעמיק יותר (טרם פורסם).
-- **SIF:** פרויקט מודל נפרד (טרם פורסם). m03 יכול לייצא אירועים כ-JSON בפורמט v1 של הערכה הזו, שיותאם כאשר SIF יגדיר את הקלט שלו.
 
 ## רישיון
 
