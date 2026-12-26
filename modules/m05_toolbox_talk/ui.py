@@ -64,7 +64,8 @@ def render() -> None:
         write = st.button("Write talk", key="m05_write", type="primary")
     if write:
         try:
-            result = make_talk(month, settings=s)
+            with ui_kit.model_call():
+                result = make_talk(month, settings=s)
             with ui_kit.section("result", "The talk and 3 questions", "השיחה ו-3 שאלות",
                                 "m05_talk"):
                 with rtl.block("m05_talk"):

@@ -12,6 +12,7 @@ from html import escape
 import streamlit as st
 
 from app.labels import bi
+from common import llm
 
 # purpose colour of a section box: what the user gives, what the system found, what the user does
 KINDS = {"input": "green", "result": "blue", "action": "orange"}
@@ -125,6 +126,27 @@ HEADER_SVG = (
 def header_art() -> None:
     """The decorative picture in the black page header (drawn by the .ehs-art CSS)."""
     st.html('<div class="ehs-art" aria-hidden="true"></div>')
+
+
+# A person is waiting, so half a minute in all; then an error asks them to try again later.
+SCREEN_WAITS_SECONDS = (10, 20)
+
+
+def busy_message(seconds: int) -> str:
+    return (f"The model is busy. Trying again in {seconds} seconds. · "
+            f"המודל עמוס. ננסה שוב בעוד {seconds} שניות.")
+
+
+@contextmanager
+def model_call() -> Iterator[None]:
+    """Around every call to the model: a spinner, and a message while a busy provider is waited out."""
+    note = st.empty()
+    with (st.spinner("Waiting for the model · ממתינים למודל"),
+          llm.busy_waits(SCREEN_WAITS_SECONDS, lambda seconds: note.info(busy_message(seconds)))):
+        try:
+            yield
+        finally:
+            note.empty()
 
 
 def broken_lines_warning(lines: list[str]) -> None:

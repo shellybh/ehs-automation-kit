@@ -7,6 +7,9 @@ import json
 import os
 import re
 import time
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import TypeVar
 
 import anthropic
@@ -30,6 +33,19 @@ CLAUDE_MAX_TOKENS = 8192
 # Provider overload (HTTP 429 / 5xx): wait and try again, up to len(...) more times. These waits
 # are separate from the one retry for an invalid answer. Free tiers allow only ~15 calls a minute.
 BUSY_WAITS_SECONDS = (20, 45, 90)
+_busy: ContextVar[tuple] = ContextVar("busy", default=None)
+
+
+@contextmanager
+def busy_waits(seconds: tuple[int, ...], on_wait: Callable[[int], object]) -> Iterator[None]:
+    """Inside the block a busy provider is waited out for `seconds` instead, and on_wait(seconds) is
+    called before each wait. For a person at a screen; evals, scheduled runs and the m03
+    endpoint keep the long waits."""
+    token = _busy.set((seconds, on_wait))
+    try:
+        yield
+    finally:
+        _busy.reset(token)
 
 
 def _is_busy(e: Exception) -> bool:
@@ -132,8 +148,9 @@ def generate(module: str, name: str, schema: type[T], prompt: str, *,
     full = (f"{prompt}\n\nAnswer with JSON only, matching this schema:\n"
             f"{json.dumps(schema.model_json_schema())}")
     last_error = ""
+    waits, on_wait = _busy.get() or (BUSY_WAITS_SECONDS, None)
     for _attempt in (1, 2):  # one retry on a broken response
-        for wait in (*BUSY_WAITS_SECONDS, None):
+        for wait in (*waits, None):
             try:
                 _throttle()
                 text, t_in, t_out = call(s, full, system, image, schema)
@@ -142,9 +159,14 @@ def generate(module: str, name: str, schema: type[T], prompt: str, *,
                 raise  # truncation: a retry would be cut off at the same place
             except Exception as e:  # SDK errors may echo request details: never pass them on raw
                 if wait is not None and _is_busy(e):
+                    if on_wait:
+                        on_wait(wait)
                     time.sleep(wait)
                     continue
                 code = getattr(e, "code", None) or getattr(e, "status_code", None)
+                if _is_busy(e):
+                    raise LLMError(f"{s.provider} is busy ({type(e).__name__} {code}): try again in a "
+                                   "few minutes") from None
                 raise LLMError(f"{s.provider} call failed ({type(e).__name__}"
                                f"{f' {code}' if isinstance(code, int) else ''})") from None
         log_call(s.provider, model, t_in, t_out, path=s.log_path)
