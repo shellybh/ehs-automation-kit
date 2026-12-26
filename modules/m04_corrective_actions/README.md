@@ -10,7 +10,7 @@ Corrective actions are often the weakest kind ("talk to the worker", "send a mes
 - **Closing an action (plain Python):** the action's owner or the safety officer reports it done; only the officer closes it, after writing how it was verified, or sends it back with a reason. Until then it stays open. An overdue action that was reported done goes to the officer instead of its owner. Events are appended to `data/queue/action_events.jsonl` (who, when, note); nothing is rewritten.
 - **Approval screen:** the two-step approval of m02 and m03 items is drawn at the top of this tab (`app/approval_ui.py`).
 
-Inputs: `data/corrective_actions.csv` plus the queue `data/queue/m04_corrective_actions.jsonl` (missing file = empty queue), which holds the corrective actions of officer-approved photo findings (m02) and incidents (m03).
+Inputs: `data/corrective_actions.csv` plus the corrective actions of officer-approved photo findings (m02) and incidents (m03), read from the officer's decisions in `data/queue/approval_decisions.jsonl` (missing file = none).
 
 ## How to run
 - App (no API key): `uv run python -m streamlit run app/streamlit_app.py`, tab "Corrective actions".

@@ -5,8 +5,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from app import ui_kit
-from common import action_queue, approvals, clock
-from common.action_queue import load_queue
+from common import approvals, clock
 from common.config import ROOT, Settings
 from common.data import load_employees
 from common.schemas import Finding
@@ -31,7 +30,7 @@ def item(monkeypatch):
 
 
 def actions():
-    return load_queue(action_queue.default_queue_path())
+    return approvals.approved_actions()
 
 
 def screen():

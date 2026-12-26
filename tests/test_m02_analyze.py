@@ -4,8 +4,7 @@ import json
 import pytest
 from PIL import Image
 
-from common import action_queue, approvals, clock, llm
-from common.action_queue import load_queue
+from common import approvals, clock, llm
 from common.config import Settings
 from modules.m02_photo_hazards.analyze import analyze_image, build_prompt
 from modules.m04_corrective_actions import classify
@@ -46,7 +45,7 @@ def test_file_name_never_reaches_the_classify_prompt(tmp_path):
     approvals.submit_finding(findings[0], None)
     item_id = f"F-{findings[0].finding_id}"
     approvals.approve(item_id, "officer", "clean the floor", approvals.OFFICER, clock.today())
-    prompt = classify.build_prompt(classify.unique_by_text(load_queue(action_queue.default_queue_path())))
+    prompt = classify.build_prompt(classify.unique_by_text(approvals.approved_actions()))
     assert item_id in prompt and "cohen" not in prompt
 
 

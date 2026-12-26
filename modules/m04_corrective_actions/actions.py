@@ -1,4 +1,4 @@
-"""All corrective actions (the seeded demo table plus the approval queue) and their closing.
+"""All corrective actions (the seeded demo table plus the officer-approved items) and their closing.
 
 The action's owner or the safety officer reports it done; only the officer closes it, after writing
 how it was verified, or sends it back with a reason. Events are appended to
@@ -6,16 +6,12 @@ data/queue/action_events.jsonl and nothing is rewritten: an action's state is it
 """
 import threading
 from datetime import date
-from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel
 
-from common import action_queue, approvals, clock, data
-from common.action_queue import load_queue
+from common import approvals, clock, data
 from common.schemas import CorrectiveAction
-
-__all__ = ["load_actions", "load_queue"]
 
 EVENTS = "action_events.jsonl"
 _LOCK = threading.RLock()
@@ -39,8 +35,8 @@ def done_ids() -> set[str]:
     return {i for i, e in states().items() if e.kind == "done"}
 
 
-def load_actions(queue_path: Path | None = None) -> list[CorrectiveAction]:
-    rows = data.load_corrective_actions() + load_queue(queue_path or action_queue.default_queue_path())
+def load_actions() -> list[CorrectiveAction]:
+    rows = data.load_corrective_actions() + approvals.approved_actions()
     closed = {i for i, e in states().items() if e.kind == "closed"}
     return [a.model_copy(update={"status": "closed"}) if a.action_id in closed else a for a in rows]
 

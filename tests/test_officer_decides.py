@@ -6,8 +6,8 @@ import pytest
 from streamlit.testing.v1 import AppTest
 from test_approvals import DUE, MANAGER, OWNER_A, WORKER, finding, incident, item_of
 
-from common import action_queue, approvals, clock
-from common.action_queue import default_due_date, load_queue
+from common import approvals, clock
+from common.action_queue import default_due_date
 from modules.m04_corrective_actions.escalation import escalate_waiting
 from modules.m05_toolbox_talk.source import month_events
 
@@ -50,7 +50,7 @@ def test_officer_can_approve_what_the_manager_rejected():
     approvals.reject(IID, "manager", "כפול")
     assert approvals.approve(IID, "officer", "לתקן", OWNER_A, DUE) is True
     assert approvals.status(IID) == "approved"
-    assert len(load_queue(action_queue.default_queue_path())) == 1
+    assert len(approvals.approved_actions()) == 1
 
 
 def test_officer_rejection_ends_it_with_the_officers_reason():
