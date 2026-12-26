@@ -7,7 +7,7 @@ import pytest
 from PIL import Image
 from streamlit.testing.v1 import AppTest
 
-from common import approvals, clock
+from common import approvals, clock, file_lock
 from common.config import ROOT, Settings
 from common.schemas import Incident
 from modules.m02_photo_hazards.analyze import analyze_image
@@ -90,11 +90,20 @@ def test_a_broken_line_is_a_readable_error_in_the_tabs(module, monkeypatch):
         assert len(at.dataframe) >= 1  # the actions table is still shown
 
 
-def test_a_broken_line_is_a_short_500_from_the_endpoint():
+def test_a_broken_line_does_not_stop_the_endpoint():
     break_queue()
     text = (INPUTS / "he_01.txt").read_text(encoding="utf-8").strip()
     status, body = server.handle_request({"text": text}, Settings(mode="demo"))
-    assert status == 500 and body == {"error": "the approval queue could not be read"}
+    assert status == 200 and body["status"] == "pending_approval"
+
+
+def test_a_busy_queue_is_a_short_503_from_the_endpoint(monkeypatch):
+    monkeypatch.setattr(file_lock, "WAIT_SECONDS", 0.1)
+    text = (INPUTS / "he_01.txt").read_text(encoding="utf-8").strip()
+    with approvals.locked():
+        status, body = server.handle_request({"text": text}, Settings(mode="demo"))
+    assert status == 503 and body == {"error": "the approval queue is busy, send again"}
+    assert approvals.waiting() == {}
 
 
 def send_incident(monkeypatch):
@@ -104,12 +113,13 @@ def send_incident(monkeypatch):
     return at
 
 
-def test_a_broken_line_is_a_readable_error_on_submit(monkeypatch):
+def test_a_busy_queue_is_a_readable_error_on_submit(monkeypatch):
     monkeypatch.setenv("EHS_MODE", "demo")
     at = send_incident(monkeypatch)
-    break_queue()
-    at.button(key="m03_submit").click().run()
-    assert not at.exception and "approval_items.jsonl line 1" in messages(at)
+    monkeypatch.setattr(file_lock, "WAIT_SECONDS", 0.1)
+    with approvals.locked():
+        at.button(key="m03_submit").click().run()
+    assert not at.exception and "busy" in messages(at)
 
 
 def test_resending_a_report_says_whether_it_is_waiting_or_approved(monkeypatch):

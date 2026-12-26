@@ -7,7 +7,7 @@ import streamlit as st
 from app import labels as L
 from app import rtl, ui_kit
 from app.labels import bi
-from common import llm
+from common import approvals, llm
 from common.config import get_settings
 from modules.m05_toolbox_talk.source import latest_month, month_events
 from modules.m05_toolbox_talk.talk import (
@@ -32,11 +32,8 @@ def _events_table(month: str) -> None:
         except ValueError:
             st.error("Write the month as YYYY-MM.")
             return
-        try:
-            events = month_events(month)
-        except ValueError as e:  # a broken queue file
-            st.error(str(e))
-            return
+        ui_kit.broken_lines_warning(approvals.broken_lines())
+        events = month_events(month)
         if not events:
             st.caption("No approved events in this month.")
             return
@@ -60,10 +57,7 @@ def render() -> None:
         st.warning("Demo mode: the talk comes from a hand-written fixture, which exists for 2026-11 "
                    "only. Other months need live mode and an API key.")
     with ui_kit.section("input", "Month", "חודש", "m05_month"):
-        try:
-            default = DEMO_MONTH if s.mode == "demo" else latest_month() or ""
-        except ValueError:  # the events table below shows the error
-            default = DEMO_MONTH
+        default = DEMO_MONTH if s.mode == "demo" else latest_month() or ""
         month = st.text_input("Month (YYYY-MM)", value=default, key="m05_month")
     _events_table(month)
     with ui_kit.section("action", "Write the talk", "כתיבת השיחה", "m05_write"):

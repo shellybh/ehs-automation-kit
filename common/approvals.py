@@ -8,18 +8,19 @@ data/queue/approval_items.jsonl      one submitted item per line
 data/queue/approval_decisions.jsonl  one decision per line; an item's status is derived from these
 data/queue/images/                   downscaled photos, named by content hash
 Both files are append-only: the m03 endpoint and the app are separate processes, so nothing is
-rewritten. A broken line is an error, never skipped. The corrective action of an approved item is
-read from the officer's decision, so there is no second file that a failed write can leave behind.
+rewritten. A broken line does not stop the rest, and is always reported (broken_lines): a report in it
+is missing until the line is fixed, and an item whose decision is in it waits for a decision again.
+The corrective action of an approved item is read from the officer's decision, so there is no second
+file that a failed write can leave behind.
 """
 import hashlib
-import threading
 from datetime import date
 from pathlib import Path
 from typing import Literal, get_args
 
 from pydantic import BaseModel, ValidationError, model_validator
 
-from common import action_queue, clock
+from common import action_queue, clock, file_lock
 from common.config import get_settings
 from common.data import load_employees
 from common.schemas import (
@@ -37,7 +38,7 @@ Stage = Literal["manager", "officer"]
 URGENT_SEVERITY = ("serious", "critical")  # accidents the officer sees at once
 URGENT_RISK = ("critical",)  # near misses, hazards and photo findings, likewise
 ITEMS, DECISIONS = "approval_items.jsonl", "approval_decisions.jsonl"
-_LOCK = threading.RLock()  # the endpoint is threaded
+LOCK_FILE = ".lock"
 
 
 class Item(BaseModel):
@@ -94,26 +95,50 @@ def owner_options() -> list[str]:
     return [e.name for e in load_employees()] + [OFFICER]
 
 
-def read_rows(name: str, model) -> list:
+def _read(name: str, model) -> tuple[list, list[str]]:
+    """(rows, broken lines as "file line n"). Bytes, so a line cut inside a letter breaks only itself."""
     path = queue_dir() / name
     if not path.exists():
-        return []
-    rows = []
-    for number, line in enumerate(path.read_text(encoding="utf-8").split("\n"), 1):
+        return [], []
+    rows, broken = [], []
+    for number, line in enumerate(path.read_bytes().split(b"\n"), 1):
         if not line.strip():
             continue
         try:
             rows.append(model.model_validate_json(line))
-        except ValidationError as e:
-            raise ValueError(f"{name} line {number} is not valid") from e
-    return rows
+        except ValidationError:
+            broken.append(f"{name} line {number}")
+    return rows, broken
+
+
+def read_rows(name: str, model) -> list:
+    """The readable rows. Whoever shows them also shows broken_lines()."""
+    return _read(name, model)[0]
+
+
+def broken_in(name: str, model) -> list[str]:
+    return _read(name, model)[1]
+
+
+def broken_lines() -> list[str]:
+    """Lines of the queue files that cannot be read, by file and number, without their content."""
+    return broken_in(ITEMS, Item) + broken_in(DECISIONS, Decision)
+
+
+def locked():
+    """Held from the check to the write, by one process and one thread at a time."""
+    return file_lock.locked(queue_dir() / LOCK_FILE)
 
 
 def append_row(name: str, row: BaseModel) -> None:
     path = queue_dir() / name
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as fh:
-        fh.write(row.model_dump_json() + "\n")
+    with path.open("a+b") as fh:
+        if fh.tell():
+            fh.seek(-1, 2)
+            if fh.read(1) != b"\n":  # the last write was cut: do not glue this row to it
+                fh.write(b"\n")
+        fh.write(row.model_dump_json().encode("utf-8") + b"\n")
 
 
 def _items() -> dict[str, Item]:
@@ -164,7 +189,7 @@ def status(item_id: str) -> str | None:
 
 
 def _submit(item: Item, image: bytes | None = None) -> str:
-    with _LOCK:
+    with locked():
         state = status(item.item_id)
         if state is not None:
             return "already_pending" if state in ("manager", "officer") else f"already_{state}"
@@ -272,7 +297,7 @@ def approve(item_id: str, stage: Stage, action_text: str, owner: str,
     """False if the item is not waiting at `stage`. `level` and `report_type` are the officer's;
     they are logged only if they differ from the model's. One write: the officer's decision is also the
     corrective action (approved_actions), so a failure leaves neither."""
-    with _LOCK:
+    with locked():
         if not _is_open_at(item_id, stage):
             return False
         item = _items()[item_id]
@@ -302,7 +327,7 @@ def approve(item_id: str, stage: Stage, action_text: str, owner: str,
 def reject(item_id: str, stage: Stage, reason: str) -> bool:
     """False if the item is not waiting at `stage`. A reason is required. The
     officer's rejection is final; a manager's passes the item to the officer."""
-    with _LOCK:
+    with locked():
         if not _is_open_at(item_id, stage):
             return False
         if not reason.strip():

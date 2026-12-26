@@ -113,7 +113,7 @@ def _submit_section(inc) -> None:
             return
         try:
             outcome = approvals.submit_incident(inc, reporter_id=reporter)
-        except ValueError as e:  # a broken queue file
+        except ValueError as e:  # the queue is busy
             st.error(str(e))
             return
         if outcome == "queued":
@@ -148,10 +148,7 @@ def approved_sif_json() -> str:
 
 def render_sif_export() -> None:
     """Shown inside the Corrective actions tab: the SIF export of approved incidents."""
-    try:
-        n = len(approvals.approved_incidents())
-    except ValueError:  # the approval section above already shows the error
-        return
+    n = len(approvals.approved_incidents())
     if n:
         with ui_kit.section("action", "Approved incidents", "אירועים שאושרו", "m03_approved"):
             st.download_button(f"Download SIF JSON of approved incidents ({n})",

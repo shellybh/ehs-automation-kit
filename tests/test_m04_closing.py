@@ -79,12 +79,12 @@ def test_nothing_changes_a_closed_or_unknown_action():
     assert a.report_done(OPEN.action_id, OFFICER) is False
 
 
-def test_a_broken_event_line_is_an_error():
+def test_a_broken_event_line_is_reported_and_never_closes_an_action():
     a.report_done(OPEN.action_id, OPEN.owner)
     with (approvals.queue_dir() / a.EVENTS).open("a", encoding="utf-8") as fh:
         fh.write("{broken\n")
-    with pytest.raises(ValueError, match="line 2"):
-        a.load_actions()
+    assert a.broken_lines() == ["action_events.jsonl line 2"]
+    assert a.done_ids() == {OPEN.action_id} and a._open_action(OPEN.action_id)
 
 
 def test_closed_leaves_the_escalation_and_done_waits_for_the_officer():

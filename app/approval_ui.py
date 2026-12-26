@@ -13,11 +13,7 @@ def render() -> None:
     ui_kit.subtitle("Reports from the floor", "דיווחים מהשטח")
     if message := st.session_state.pop(FLASH, None):
         st.success(message)
-    try:
-        waiting = approvals.waiting()
-    except ValueError as e:  # a broken queue file
-        st.error(str(e))
-        return
+    waiting = approvals.waiting()
     if not waiting:
         st.caption("No items are waiting for approval.")
         return

@@ -11,7 +11,7 @@ from pathlib import Path
 
 from common import approvals, clock
 from common.schemas import CorrectiveAction
-from modules.m04_corrective_actions.actions import done_ids, load_actions
+from modules.m04_corrective_actions.actions import broken_lines, done_ids, load_actions
 
 DEFAULT_OUT = Path("reports") / "m04"
 # (minimum days overdue, level, who is told). Demo policy, not a legal requirement.
@@ -72,8 +72,10 @@ def escalate_waiting(today: date) -> list[WaitingEscalation]:
 
 
 def format_report(items: list[Escalation], today: date,
-                  waiting: list[WaitingEscalation] | None = None) -> str:
+                  waiting: list[WaitingEscalation] | None = None, broken: list[str] | None = None) -> str:
     lines = [f"# Overdue corrective actions {today:%Y-%m-%d}", ""]
+    if broken:
+        lines += [f"**Incomplete report:** saved lines that cannot be read: {', '.join(broken)}.", ""]
     if not items:
         lines += ["No overdue actions.", ""]
     for _, level, to in LADDER:
@@ -98,7 +100,8 @@ def write_report(out_dir: Path, today: date, actions: list[CorrectiveAction] | N
     actions = load_actions() if actions is None else actions
     path = out_dir / today.isoformat() / "escalation.md"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(format_report(escalate(actions, today, done_ids()), today, escalate_waiting(today)),
+    path.write_text(format_report(escalate(actions, today, done_ids()), today, escalate_waiting(today),
+                                  broken_lines()),
                     encoding="utf-8")
     return path
 

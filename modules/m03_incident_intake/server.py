@@ -46,8 +46,8 @@ def handle_request(payload: dict, settings: Settings | None = None) -> tuple[int
     # approved in the app before m05 sees it
     try:
         outcome = approvals.submit_incident(result, reporter_id=reporter)
-    except ValueError:  # a broken queue file; no file content leaves the endpoint
-        return 500, {"error": "the approval queue could not be read"}
+    except ValueError:  # another process held the queue for too long; nothing was saved
+        return 503, {"error": "the approval queue is busy, send again"}
     status = "pending_approval" if outcome in ("queued", "already_pending") else outcome
     # no report content leaves the endpoint: the SIF record is downloaded in the app after approval
     return 200, {"status": status, "incident_id": result.incident_id, "message": MESSAGES[status]}

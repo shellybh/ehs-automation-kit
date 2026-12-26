@@ -96,6 +96,10 @@ For an item that starts at the officer, the owner prefill is "ממונה בטי�
 - Storage stays append-only JSON lines under `data/queue/`, because the app and the endpoint are
   separate processes: one file of submitted items, one of decisions. An item's stage is derived
   from its decisions.
+- **Changed 2026-12-26:** a lock file (`data/queue/.lock`) is held from the check to the write, also
+  between processes. A line that cannot be read no longer stops the queue: the rest goes on, and the
+  m04 and m05 tabs and the escalation report name the file and the line. An unreadable decision counts
+  as no decision, so the item waits again; it is never taken as an approval.
 - **Item:** id, source, reporter id (may be empty), submission date, the payload (`Incident` or
   `Finding`), and for findings the saved downscaled image.
 - **Decision:** item id, stage (manager / officer), approve or reject, the three fields, the
