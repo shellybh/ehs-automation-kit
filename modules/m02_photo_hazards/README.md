@@ -28,7 +28,8 @@ Precision is not measured (extra findings are not penalised).
 - Demo scores come from hand-written fixtures, not a model: they test the pipeline only.
 - The demo recall (100%, 11/11) is a pipeline check, not model accuracy: the fixtures were written to match the labels.
 - Live mode was measured once, on 2026-12-22 with `gemini-3.5-flash-lite`, 3 repeats ([`docs/evals/`](../../docs/evals/)). The LLM judge is the same model as the analyzer (self-grading bias); a judge from another model is not built yet.
-- Risk levels are the model's draft judgement; the approvers decide, and cannot change the level, which also sets the waiting limit before escalation.
+- Risk levels are the model's draft judgement; the approvers decide, and only the safety officer can correct the level, which also sets the waiting limit before escalation.
+- A new analysis of the same photo often words a hazard differently, and that makes a new item (in the saved live run of 2026-12-22, 19 of 24 findings in repeats 2 and 3; some of them were other hazards). The approval card then warns "This may be a duplicate" and lists the earlier findings. The photo is recognised by its exact content: the same picture saved again is not.
 - A photo shows a moment, not the whole workplace; the model can miss hazards or see ones that are not there.
 - The keyword matcher is approximate; the LLM judge is itself a model.
 

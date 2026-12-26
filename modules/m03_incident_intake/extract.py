@@ -117,9 +117,14 @@ class IncompleteReport:
         return _incident(self.text_digest_source, occurred_on, flags, self.fields)
 
 
+def report_id(text: str, occurred_on: date) -> str:
+    """The same date and text give the same id. Spaces and a final full stop do not count."""
+    same = " ".join(text.split()).rstrip(" .")
+    return f"M03-{hashlib.sha256(f'{occurred_on}|{same}'.encode()).hexdigest()[:8]}"
+
+
 def _incident(text: str, occurred_on: date, missing: list[str], fields: dict) -> Incident:
-    digest = hashlib.sha256(f"{occurred_on}|{text}".encode("utf-8")).hexdigest()[:8]
-    return Incident(incident_id=f"M03-{digest}", occurred_on=occurred_on, missing_fields=missing,
+    return Incident(incident_id=report_id(text, occurred_on), occurred_on=occurred_on, missing_fields=missing,
                     **fields)
 
 

@@ -48,6 +48,7 @@ class Item(BaseModel):
     incident: Incident | None = None
     finding: Finding | None = None
     image_name: str | None = None
+    sent_with: str | None = None  # the same for all findings of one analysis
 
     @model_validator(mode="after")
     def _one_payload(self) -> "Item":
@@ -188,31 +189,72 @@ def status(item_id: str) -> str | None:
     return None if item is None else _status_of(item, _decisions().get(item_id, []))
 
 
-def _submit(item: Item, image: bytes | None = None) -> str:
-    with locked():
-        state = status(item.item_id)
-        if state is not None:
-            return "already_pending" if state in ("manager", "officer") else f"already_{state}"
-        if image is not None:
-            item.image_name = f"{hashlib.sha256(image).hexdigest()[:16]}.jpg"
-            path = queue_dir() / "images" / item.image_name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(image)
-        append_row(ITEMS, item)
+def _add(item: Item, image: bytes | None = None) -> str:
+    """Call inside locked()."""
+    state = status(item.item_id)
+    if state is not None:
+        return "already_pending" if state in ("manager", "officer") else f"already_{state}"
+    if image is not None:
+        item.image_name = f"{hashlib.sha256(image).hexdigest()[:16]}.jpg"
+        path = queue_dir() / "images" / item.image_name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(image)
+    append_row(ITEMS, item)
     return "queued"
+
+
+def incident_id_for(incident: Incident, reporter_id: str | None) -> str:
+    """The id of this reporter's report. The same report from someone else gets a number (-2, -3):
+    each one reaches its own manager, and the id does not show who sent it."""
+    items, n = _items(), 1
+    while True:
+        incident_id = incident.incident_id if n == 1 else f"{incident.incident_id}-{n}"
+        item = items.get(f"I-{incident_id}")
+        if item is None or item.reporter_id == reporter_id:
+            return incident_id
+        n += 1
 
 
 def submit_incident(incident: Incident, reporter_id: str | None = None) -> str:
     """"queued" | "already_pending" | "already_approved" | "already_rejected"; only "queued"
-    writes."""
-    return _submit(Item(item_id=f"I-{incident.incident_id}", reporter_id=reporter_id,
-                        submitted_on=clock.today(), incident=incident))
+    writes. Its id is incident_id_for()."""
+    with locked():
+        incident = incident.model_copy(update={"incident_id": incident_id_for(incident, reporter_id)})
+        return _add(Item(item_id=f"I-{incident.incident_id}", reporter_id=reporter_id,
+                         submitted_on=clock.today(), incident=incident))
 
 
-def submit_finding(finding: Finding, reporter_id: str | None, image: bytes | None = None) -> str:
+def submit_finding(finding: Finding, reporter_id: str | None, image: bytes | None = None,
+                   sent_with: str | None = None) -> str:
     """Like submit_incident. `image` is the already downscaled photo."""
-    return _submit(Item(item_id=f"F-{finding.finding_id}", reporter_id=reporter_id,
-                        submitted_on=clock.today(), finding=finding), image)
+    with locked():
+        return _add(Item(item_id=f"F-{finding.finding_id}", reporter_id=reporter_id,
+                         submitted_on=clock.today(), finding=finding, sent_with=sent_with), image)
+
+
+def submit_findings(findings: list[Finding], reporter_id: str | None, image: bytes) -> list[str]:
+    """The findings of one analysis of one photo; one outcome each."""
+    sent_with = hashlib.sha256("|".join(sorted(f.finding_id for f in findings)).encode()).hexdigest()[:8]
+    return [submit_finding(f, reporter_id, image, sent_with) for f in findings]
+
+
+def similar(item: Item) -> list[Item]:
+    """Other items that may be about the same event, decided ones included. A hint for the approver:
+    nothing is merged or blocked."""
+    return [other for other in _items().values()
+            if other.item_id != item.item_id and _may_be_the_same(item, other)]
+
+
+def _may_be_the_same(a: Item, b: Item) -> bool:
+    """Reports: the same event date, and the same category or the same text. Photo findings: the same
+    photo, analysed another time."""
+    if a.incident and b.incident:
+        same_text = a.incident.incident_id.split("-")[:2] == b.incident.incident_id.split("-")[:2]
+        return a.incident.occurred_on == b.incident.occurred_on and (
+            same_text or a.incident.category == b.incident.category)
+    if a.finding and b.finding:
+        return bool(a.image_name) and a.image_name == b.image_name and a.sent_with != b.sent_with
+    return False
 
 
 def waiting() -> dict[str, list[Item]]:

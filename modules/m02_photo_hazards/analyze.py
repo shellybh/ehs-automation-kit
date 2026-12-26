@@ -54,9 +54,11 @@ def analyze_image(image: bytes, image_ref: str, *, max_side: int = DEFAULT_MAX_S
     report = llm.generate(MODULE, stem, HazardReport, build_prompt(), system=SYSTEM,
                           image=small, settings=settings)
     # No file name in the id: the id reaches the m04 prompt, and a file name can hold a person's name.
-    # The hazard text is part of it: a new analysis of the same photo can find other hazards.
-    findings = [Finding(finding_id=f"photo-{digest}-{_short(h.hazard)}-{i:02d}",
-                        image_ref=image_ref, hazard=h.hazard,
-                        risk_level=h.risk_level, suggested_action=h.suggested_action)
-                for i, h in enumerate(report.hazards, 1)]
-    return findings, report.unclear
+    # The hazard text is part of it: a new analysis of the same photo can find other hazards. Its place
+    # in the answer is not, so the same hazards in another order are the same findings.
+    findings: dict[str, Finding] = {}
+    for h in report.hazards:
+        finding_id = f"photo-{digest}-{_short(h.hazard)}"
+        findings.setdefault(finding_id, Finding(finding_id=finding_id, image_ref=image_ref, hazard=h.hazard,
+                                                risk_level=h.risk_level, suggested_action=h.suggested_action))
+    return list(findings.values()), report.unclear
