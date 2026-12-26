@@ -164,6 +164,7 @@ def test_officer_corrects_the_level_in_the_screen():
     at.selectbox(key=f"ap_level_officer_{FID}").set_value("critical").run()
     due = next(d for d in at.date_input if d.key.startswith(f"ap_due_officer_{FID}"))
     assert due.value == default_due_date("critical")  # the suggested date follows the level
+    at.selectbox(key=f"ap_owner_officer_{FID}").set_value(OWNER_A)
     at.button(key=f"ap_ok_officer_{FID}").click().run()
     assert not at.exception and approvals.approved()[0][0].finding.risk_level == "critical"
 

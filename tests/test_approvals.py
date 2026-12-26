@@ -132,12 +132,12 @@ def test_resubmit_reports_the_state():
 
 def test_prefill_follows_the_table():
     today = clock.today()
-    assert approvals.prefill(item_of(submit_an_incident(WORKER))) == ("", NAMES[MANAGER], None)
+    assert approvals.prefill(item_of(submit_an_incident(WORKER))) == ("", "", None)
     fid = submit_a_finding(WORKER)
     assert approvals.prefill(item_of(fid)) == (
-        "להחליף את הכבל", NAMES[MANAGER], default_due_date("high", today))
+        "להחליף את הכבל", "", default_due_date("high", today))
     approvals.submit_finding(finding("img02-bbbb-01"), None)
-    assert approvals.prefill(item_of("F-img02-bbbb-01"))[1] == approvals.OFFICER
+    assert approvals.prefill(item_of("F-img02-bbbb-01"))[1] == ""
     approvals.approve(fid, "manager", "פעולה", OWNER_B, DUE)
     assert approvals.prefill(item_of(fid)) == ("פעולה", OWNER_B, DUE)
     assert approvals.prefill(item_of(fid), DUE + timedelta(days=1)) == ("פעולה", OWNER_B, None)

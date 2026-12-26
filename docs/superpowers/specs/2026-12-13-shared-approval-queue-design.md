@@ -86,10 +86,12 @@ Prefill at the manager stage:
 | Field | Photo finding | Incident |
 |---|---|---|
 | Corrective action | the model's suggestion | empty |
-| Owner | the manager's name | the manager's name |
+| Owner | empty (**changed 2026-12-26**) | empty (**changed 2026-12-26**) |
 | Due date | by risk level (today's `DAYS_BY_RISK`) | empty |
 
-For an item that starts at the officer, the owner prefill is "ממונה בטיחות".
+The owner is always chosen, also for an item that starts at the officer. It was prefilled with the
+manager or the officer until 2026-12-26; since then a draft message goes to the owner, so an unnoticed
+default would address the wrong person. The officer still sees the owner the manager chose.
 
 ## 5. Data
 

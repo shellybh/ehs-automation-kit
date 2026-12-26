@@ -319,15 +319,15 @@ def days_waiting(item: Item, today: date | None = None) -> int:
 def prefill(item: Item, today: date | None = None,
             new_level: str | None = None) -> tuple[str, str, date | None]:
     """(action, owner, due date) shown to the current approver. A passed date is dropped. With no
-    manager proposal, a finding's due date follows `new_level`, the officer's corrected level."""
+    manager proposal the owner is empty, so whoever approves has to choose who does the action, and a
+    finding's due date follows `new_level`, the officer's corrected level."""
     today = today or clock.today()
     previous = last_decision(item.item_id)
     if previous is not None and previous.approve:
         action, owner, due = previous.action_text, previous.owner, previous.due_date
     else:
-        manager = manager_of(item.reporter_id)
         action = item.finding.suggested_action if item.finding else ""
-        owner = person_name(manager)
+        owner = ""
         due = (action_queue.default_due_date(new_level or item.finding.risk_level, today)
                if item.finding else None)
     return action, owner, due if due and due >= today else None

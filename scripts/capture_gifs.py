@@ -32,6 +32,7 @@ APP_DIRS = [".streamlit", "app", "common", "modules", "data", "fixtures", "docs"
 VIEWPORT = {"width": 1100, "height": 800}
 GIF_WIDTH = 900
 MAX_BYTES = 3_000_000
+OWNER = approvals.person_name("E006")  # who the manager assigns the action to
 
 
 class Tab:
@@ -78,7 +79,7 @@ class Tab:
         self.settle()
 
     def select(self, label: str, option: str | int) -> None:
-        box = self.panel.get_by_test_id("stSelectbox").filter(has_text=label).get_by_role("combobox")
+        box = self.panel.get_by_test_id("stSelectbox").filter(has_text=label).first.get_by_role("combobox")
         options = self.page.get_by_role("option")
         for _ in range(4):  # the first click can land while the layout still moves and close at once
             box.click()
@@ -117,8 +118,10 @@ def m01(t: Tab) -> None:
     t.shot(3000)
 
 
-def approve_first(t: Tab) -> None:
-    """Press Approve on the first waiting card."""
+def approve_first(t: Tab, owner: str | None = None) -> None:
+    """Press Approve on the first waiting card. The manager also has to choose an owner."""
+    if owner:
+        t.select("Owner", owner)
     t.panel.get_by_role("button", name="Approve", exact=True).first.click()
     t.settle()
 
@@ -155,7 +158,7 @@ def m02(t: Tab) -> None:
     t.select("Approver (demo, no login)", approvals.person_name("E001"))
     t.scroll_to("Approver (demo, no login)")
     t.shot(3000)
-    approve_first(t)
+    approve_first(t, OWNER)
     officer_turn(t)
     approve_first(t)
     t.expect("Approved: the corrective action was added")
@@ -192,7 +195,7 @@ def m03(t: Tab) -> None:
     t.settle()
     t.scroll_to("Reported by")
     t.shot(3000)
-    approve_first(t)
+    approve_first(t, OWNER)
     t.expect("Manager proposed")  # only the officer's card is left, so the selector moved there
     t.scroll_to("Manager proposed")
     t.shot(3000)
