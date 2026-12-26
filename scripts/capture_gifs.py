@@ -23,9 +23,11 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
+os.environ["EHS_MODE"] = "demo"  # the same "today" here as in the app
 sys.path.insert(0, str(ROOT))  # the tab names live in app/labels.py (one place)
 from app import labels  # noqa: E402
 from common import approvals, clock  # noqa: E402
+from common.schemas import Finding  # noqa: E402
 
 OUT = ROOT / "docs" / "gifs"
 APP_DIRS = [".streamlit", "app", "common", "modules", "data", "fixtures", "docs"]
@@ -205,10 +207,22 @@ def m03(t: Tab) -> None:
     t.shot(3000)
 
 
+def seed_m04(workdir: Path) -> None:
+    """One officer-approved photo finding in the temporary queue, so the tab has a message to show."""
+    approvals.queue_dir = lambda: workdir / "data" / "queue"
+    approvals.submit_finding(Finding(
+        finding_id="img03-01", image_ref="img03.jpg", hazard="מטף חסום על ידי משטחים",
+        risk_level="high", suggested_action="לפנות את המשטחים"), None)
+    approvals.approve("F-img03-01", "officer", "לפנות את המשטחים ולסמן אזור אסור לאחסון סביב המטף",
+                      OWNER, clock.today() + timedelta(days=7))
+
+
 def m04(t: Tab) -> None:
     t.expect("Overdue actions")
     t.wait_for_tables()
     t.shot(2500)
+    t.scroll_to("Message to the person assigned")
+    t.shot(3500)
     t.scroll_to("Plain Python, no AI.")
     t.shot(3000)
     t.select("Acting as (demo, no login)", approvals.person_name("E001"))  # an action owner
@@ -313,6 +327,8 @@ def main() -> None:
             port = free_port()
             url = f"http://127.0.0.1:{port}"
             app = start_app(workdir, port)
+            if key == "m04":
+                seed_m04(workdir)
             try:
                 wait_for(url, app)
                 with sync_playwright() as p:
