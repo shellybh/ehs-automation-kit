@@ -81,7 +81,7 @@ def _submit_section(state: dict) -> None:
         for f in state["findings"]:
             try:
                 outcome = approvals.submit_finding(f, reporter, state["image"])
-            except ValueError as e:  # a broken queue file
+            except ValueError as e:  # the queue is busy
                 st.error(str(e))
                 return
             if outcome == "queued":

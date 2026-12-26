@@ -63,10 +63,11 @@ def test_approved_items_are_added_and_blank_lines_skipped():
     assert len(actions) == 26 and actions[-1].action_id == item_id
 
 
-def test_broken_decision_line_is_a_clear_error():
+def test_the_report_says_that_a_decision_line_is_broken(tmp_path):
     add_to_decisions("{not json\n")
-    with pytest.raises(ValueError, match="line 1"):
-        load_actions()
+    text = escalation.write_report(tmp_path, TODAY).read_text(encoding="utf-8")
+    assert "Incomplete report" in text and "approval_decisions.jsonl line 1" in text
+    assert len(load_actions()) == 25
 
 
 def submit(level="high", reporter="E003", fid="img01-aaaa-01"):

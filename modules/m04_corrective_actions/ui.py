@@ -13,7 +13,7 @@ from common import approvals, clock, llm
 from common.config import get_settings
 from modules.m03_incident_intake.ui import render_sif_export
 from modules.m04_corrective_actions import closing_ui
-from modules.m04_corrective_actions.actions import done_ids, load_actions
+from modules.m04_corrective_actions.actions import broken_lines, done_ids, load_actions
 from modules.m04_corrective_actions.classify import classify
 from modules.m04_corrective_actions.escalation import LADDER, escalate, escalate_waiting
 
@@ -61,12 +61,7 @@ def _overdue_rows(actions, today: date) -> list[dict]:
              "owner": approvals.OFFICER if e.done else e.action.owner,
              "action": e.action.text} for e in escalate(actions, today, done_ids())]
     levels = {to: level for _, level, to in LADDER}
-    try:
-        waiting = escalate_waiting(today)
-    except ValueError as e:  # a broken queue file: the overdue actions are still shown
-        st.error(str(e))
-        waiting = []
-    for w in waiting:
+    for w in escalate_waiting(today):
         item = w.item
         holder = approvals.manager_of(item.reporter_id) if w.stage == "manager" else None
         rows.append({"id": item.item_id, "kind": "waiting approval", "level": levels[w.escalate_to],
@@ -85,15 +80,12 @@ def render() -> None:
                  "של כל בקרה לפי מדרג הבקרות")
     ui_kit.process_strip(ui_kit.CORRECTIVE)
     st.info("Support tool: the classification and suggestion are drafts; the safety officer decides.")
+    ui_kit.broken_lines_warning(broken_lines())
     # Approvals first: what is approved here joins the action list below.
     approval_ui.render()
     render_sif_export()
     ui_kit.subtitle("All corrective actions", "כל הפעולות המתקנות")
-    try:
-        actions = load_actions()
-    except ValueError as e:
-        st.error(str(e))
-        return
+    actions = load_actions()
 
     with ui_kit.section("input", "Report date", "תאריך הדוח", "m04_date"):
         today = st.date_input("Report date", value=clock.today(), key="m04_today")

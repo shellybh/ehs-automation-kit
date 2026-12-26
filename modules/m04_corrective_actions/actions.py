@@ -4,7 +4,6 @@ The action's owner or the safety officer reports it done; only the officer close
 how it was verified, or sends it back with a reason. Events are appended to
 data/queue/action_events.jsonl and nothing is rewritten: an action's state is its last event.
 """
-import threading
 from datetime import date
 from typing import Literal
 
@@ -14,7 +13,6 @@ from common import approvals, clock, data
 from common.schemas import CorrectiveAction
 
 EVENTS = "action_events.jsonl"
-_LOCK = threading.RLock()
 
 
 class ActionEvent(BaseModel):
@@ -26,8 +24,14 @@ class ActionEvent(BaseModel):
 
 
 def states() -> dict[str, ActionEvent]:
-    """The last event of each action that has one. A broken line is an error, never skipped."""
+    """The last event of each action that has one."""
     return {e.action_id: e for e in approvals.read_rows(EVENTS, ActionEvent)}
+
+
+def broken_lines() -> list[str]:
+    """Unreadable lines of every queue file. An action whose last event is unreadable goes back to
+    its state before that event, so it is never closed by mistake."""
+    return approvals.broken_lines() + approvals.broken_in(EVENTS, ActionEvent)
 
 
 def done_ids() -> set[str]:
@@ -53,7 +57,7 @@ def _log(action_id: str, kind: str, by: str, note: str) -> bool:
 
 def report_done(action_id: str, by: str, note: str = "") -> bool:
     """False if the action is not open, or is already reported done."""
-    with _LOCK:
+    with approvals.locked():
         action = _open_action(action_id)
         if action is None or action_id in done_ids():
             return False
@@ -73,7 +77,7 @@ def send_back(action_id: str, by: str, reason: str) -> bool:
 
 
 def _officer_decides(action_id: str, kind: str, by: str, note: str, missing: str) -> bool:
-    with _LOCK:
+    with approvals.locked():
         if _open_action(action_id) is None or action_id not in done_ids():
             return False
         if by != approvals.OFFICER:

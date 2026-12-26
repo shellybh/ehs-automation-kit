@@ -125,3 +125,12 @@ HEADER_SVG = (
 def header_art() -> None:
     """The decorative picture in the black page header (drawn by the .ehs-art CSS)."""
     st.html('<div class="ehs-art" aria-hidden="true"></div>')
+
+
+def broken_lines_warning(lines: list[str]) -> None:
+    """Say what is missing from the page. File names and line numbers only, no content."""
+    if lines:
+        st.warning(f"Saved lines that cannot be read: {', '.join(lines)}. What they hold is missing here, "
+                   "and an item whose decision cannot be read waits for a decision again. · "
+                   "יש שורות שמורות שלא ניתן לקרוא. התוכן שלהן חסר כאן, ופריט שההחלטה עליו לא נקראת "
+                   "חוזר לאישור.")

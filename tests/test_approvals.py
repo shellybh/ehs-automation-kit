@@ -169,12 +169,12 @@ def test_item_without_image_has_no_path():
     assert approvals.image_path(item_of(submit_a_finding(WORKER))) is None
 
 
-def test_a_broken_line_is_an_error_not_skipped():
+def test_a_broken_line_is_reported_and_the_rest_still_waits():
     submit_an_incident(WORKER)
     with (approvals.queue_dir() / "approval_items.jsonl").open("a", encoding="utf-8") as fh:
         fh.write("{broken\n")
-    with pytest.raises(ValueError, match="approval_items.jsonl line 2"):
-        approvals.waiting()
+    assert approvals.broken_lines() == ["approval_items.jsonl line 2"]
+    assert [i.item_id for i in approvals.waiting()[MANAGER]] == ["I-M03-t0000001"]
 
 
 def test_default_due_date_by_risk():
