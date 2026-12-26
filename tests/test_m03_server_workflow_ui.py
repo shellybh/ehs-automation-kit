@@ -218,6 +218,7 @@ def test_sif_of_approved_incidents_is_downloadable_only_after_both_approvals(mon
     def fill_and_approve(at, stage):
         at.text_input(key=f"ap_action_{stage}_I-{iid}").set_value("פעולה")
         at.date_input(key=f"ap_due_{stage}_I-{iid}").set_value(clock.today() + timedelta(days=7))
+        at.selectbox(key=f"ap_owner_{stage}_I-{iid}").set_value(approvals.OFFICER)
         at.button(key=f"ap_ok_{stage}_I-{iid}").click().run()
 
     at = AppTest.from_function(app).run(timeout=30)

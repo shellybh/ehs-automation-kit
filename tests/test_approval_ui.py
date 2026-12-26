@@ -16,6 +16,7 @@ DEMO = Settings(mode="demo")
 WORKER, MANAGER = "E003", "E001"
 NAMES = {e.employee_id: e.name for e in load_employees()}
 DUE = clock.today() + timedelta(days=7)
+OWNER = next(n for i, n in NAMES.items() if i not in (WORKER, MANAGER))
 
 
 def post(**extra):
@@ -52,12 +53,16 @@ def test_manager_then_officer_in_the_screen(item):
     assert at.warning and approvals.status(item) == "manager"
     at.text_input(key=f"ap_action_manager_{item}").set_value("לתקן את המעקה")
     at.date_input(key=f"ap_due_manager_{item}").set_value(DUE)
+    assert at.selectbox(key=f"ap_owner_manager_{item}").value is None  # who does it is chosen, never assumed
+    at.button(key=f"ap_ok_manager_{item}").click().run()
+    assert any("owner" in w.value for w in at.warning) and approvals.status(item) == "manager"
+    at.selectbox(key=f"ap_owner_manager_{item}").set_value(OWNER)
     at.button(key=f"ap_ok_manager_{item}").click().run()
     assert not at.exception and approvals.status(item) == "officer"
     assert any("safety officer" in s.value for s in at.success) and actions() == []
     assert at.selectbox(key="approval_approver").value == ""
     assert at.text_input(key=f"ap_action_officer_{item}").value == "לתקן את המעקה"
-    assert at.selectbox(key=f"ap_owner_officer_{item}").value == NAMES[MANAGER]
+    assert at.selectbox(key=f"ap_owner_officer_{item}").value == OWNER
     assert "לתקן את המעקה" in proposed_text(at)
     at.text_input(key=f"ap_action_officer_{item}").set_value("לתקן ולסמן")
     at.button(key=f"ap_ok_officer_{item}").click().run()

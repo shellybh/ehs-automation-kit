@@ -26,9 +26,9 @@ A worker's report in Hebrew, Arabic or Russian becomes a structured Hebrew form:
 ![m03 tab: a Russian report turned into a Hebrew form with missing location and time, approved by the manager and then by the safety officer](docs/gifs/m03.gif)
 
 ### m04 Corrective actions
-One approval screen for reports and photo findings (manager, then safety officer); escalation of overdue actions and of items left waiting, in plain Python; closing an action only after the safety officer writes how it was verified; a hierarchy-of-controls class with a stronger suggestion. [Module README](modules/m04_corrective_actions/README.md)
+One approval screen for reports and photo findings (manager, then safety officer); escalation of overdue actions and of items left waiting, in plain Python; a draft message to the person assigned to each approved action (not sent); closing an action only after the safety officer writes how it was verified; a hierarchy-of-controls class with a stronger suggestion. [Module README](modules/m04_corrective_actions/README.md)
 
-![m04 tab: overdue escalation table, an action reported done by its owner and closed by the safety officer, and classified corrective actions](docs/gifs/m04.gif)
+![m04 tab: a draft message to the person assigned to an approved action, the overdue escalation table, an action reported done by its owner and closed by the safety officer, and classified corrective actions](docs/gifs/m04.gif)
 
 ### m05 Toolbox talk
 The month's approved incidents and photo findings, with their corrective actions, become a short talk (about 2 minutes) in Hebrew and 3 questions. Names are removed before the prompt, and a table shows what the talk is built from. [Module README](modules/m05_toolbox_talk/README.md)
@@ -50,6 +50,7 @@ flowchart LR
     m03 --> ok1
     ok1 --> ok2{"safety officer<br/>approves"}
     ok2 -->|"corrective action"| m04["m04 Corrective actions<br/>LLM class + Python escalation"]
+    m04 --> msg["draft message to the person assigned<br/>(not sent)"]
     ok2 -->|"incidents and findings"| m05["m05 Toolbox talk<br/>Python scrub + LLM"]
     data --> m04
     data --> m05
@@ -115,7 +116,7 @@ In live mode, `--runs 3` repeats an eval and shows mean and range, and `--out fi
 - **Voice notes** are supported in code (faster-whisper) but have never been run on real audio.
 - **Privacy checks are a safety net, not anonymisation.** m03, m04 and m05 look for names from the employee list and, in m04 and m05, some contact formats. Contractors, nicknames and misspellings get through. In m03 live mode the raw report text reaches the provider. In m04 and m05 the names are removed before the prompt.
 - **Photos are not anonymised.** In m02 live mode the photo, including any people in it, is sent to the model provider; it is only downscaled. Photograph hazards, not people.
-- **Demo approvals have no login.** Anyone can pick who is reporting and who is approving. The officer cannot return an item to the manager, and nobody is notified: the officer's rejection is final, and the reason is shown only when the same report or photo is sent again.
+- **Demo approvals have no login.** Anyone can pick who is reporting and who is approving. The officer cannot return an item to the manager, and nobody is notified, not even the person assigned to a new action (the app only drafts a message to download): the officer's rejection is final, and the reason is shown only when the same report or photo is sent again.
 - **Possible duplicates are only a hint.** The approval card lists reports with the same event date and category, and findings from another analysis of the same photo. It can point at two different events, and it misses a photo that was saved again. Two events that one employee reports with the same text and date count as one.
 - **The model's report type and level decide what is urgent.** A serious accident the model calls minor waits for the manager first; the officer can correct the level only when it reaches them. The same holds for a critical near miss, hazard or photo finding that the model rates lower. An event with damage to equipment only counts as a near miss: there is no separate type for it.
 - **m01 covers** noise, periodic safety training, work at height and forklift only, for Israel. No chemicals or dust: their frequency depends on environmental monitoring results.
@@ -242,9 +243,9 @@ A support tool for the safety officer, not a substitute for a professional decis
 ![לשונית m03: דיווח ברוסית שהופך לטופס בעברית, עם מקום ושעה חסרים, ומאושר על ידי המנהל ואחריו הממונה](docs/gifs/m03.gif)
 
 ### מודול m04: פעולות מתקנות
-מסך אישור אחד לדיווחים ולממצאי תמונה (מנהל, ואחריו ממונה); פעולות באיחור ופריטים שמחכים לאישור יותר מדי זמן מדווחים לדרג גבוה יותר (בפייתון רגיל); סגירת פעולה רק אחרי שהממונה כתב איך אימת את הביצוע; וסיווג לפי מדרג הבקרות עם הצעה חזקה יותר. [README המודול](modules/m04_corrective_actions/README.md)
+מסך אישור אחד לדיווחים ולממצאי תמונה (מנהל, ואחריו ממונה); פעולות באיחור ופריטים שמחכים לאישור יותר מדי זמן מדווחים לדרג גבוה יותר (בפייתון רגיל); טיוטת הודעה לאחראי לביצוע של כל פעולה שאושרה (לא נשלחת); סגירת פעולה רק אחרי שהממונה כתב איך אימת את הביצוע; וסיווג לפי מדרג הבקרות עם הצעה חזקה יותר. [README המודול](modules/m04_corrective_actions/README.md)
 
-![לשונית m04: טבלת הסלמה, פעולה שהאחראי דיווח שבוצעה והממונה סגר, ופעולות מתקנות מסווגות](docs/gifs/m04.gif)
+![לשונית m04: טיוטת הודעה לאחראי לביצוע, טבלת הסלמה, פעולה שהאחראי דיווח שבוצעה והממונה סגר, ופעולות מתקנות מסווגות](docs/gifs/m04.gif)
 
 ### מודול m05: שיחת בטיחות
 האירועים וממצאי התמונה שאושרו בחודש, עם הפעולות המתקנות שלהם, הופכים לשיחה קצרה (כ-2 דקות) בעברית ו-3 שאלות. שמות מוסרים לפני ה-prompt, וטבלה מראה ממה השיחה נבנתה. [README המודול](modules/m05_toolbox_talk/README.md)
@@ -268,6 +269,7 @@ flowchart RL
     m03 --> ok1
     ok1 --> ok2{"אישור<br/>ממונה הבטיחות"}
     ok2 -->|"פעולה מתקנת"| m04["m04 פעולות מתקנות<br/>סיווג במודל + הסלמה בפייתון"]
+    m04 --> msg["טיוטת הודעה לאחראי לביצוע<br/>(לא נשלחת)"]
     ok2 -->|"אירועים וממצאים"| m05["m05 שיחת בטיחות<br/>ניקוי בפייתון + מודל"]
     data --> m04
     data --> m05
@@ -339,7 +341,7 @@ uv run python -m modules.m05_toolbox_talk.eval
 - **הודעות קוליות** נתמכות בקוד (faster-whisper) אבל מעולם לא הורצו על אודיו אמיתי.
 - **בדיקות הפרטיות הן רשת ביטחון, לא אנונימיזציה.** m03, m04 ו-m05 מחפשים שמות מרשימת העובדים, ו-m04 ו-m05 גם חלק מפורמטי יצירת הקשר. קבלנים, כינויים ושגיאות כתיב עוברים. במצב חי ב-m03 טקסט הדיווח המקורי מגיע לספק. ב-m04 וב-m05 השמות מוסרים לפני הפרומפט.
 - **התמונות לא עוברות אנונימיזציה.** במצב חי ב-m02 התמונה, כולל אנשים שמופיעים בה, נשלחת לספק המודל; היא רק מוקטנת. מצלמים מפגעים, לא אנשים.
-- **באישורים בהדגמה אין התחברות.** כל אחד יכול לבחור מי מדווח ומי מאשר. הממונה לא יכול להחזיר פריט למנהל, ואין התראות: דחייה של הממונה היא סופית, והסיבה מוצגת רק כששולחים שוב את אותו דיווח או תמונה.
+- **באישורים בהדגמה אין התחברות.** כל אחד יכול לבחור מי מדווח ומי מאשר. הממונה לא יכול להחזיר פריט למנהל, ואין התראות, גם לא לאחראי לביצוע של פעולה חדשה (האפליקציה רק מנסחת הודעה להורדה): דחייה של הממונה היא סופית, והסיבה מוצגת רק כששולחים שוב את אותו דיווח או תמונה.
 - **סימון כפילויות הוא רק רמז.** כרטיס האישור מציג דיווחים עם אותו תאריך אירוע ואותה קטגוריה, וממצאים מניתוח אחר של אותה תמונה. הוא עלול להצביע על שני אירועים שונים, ולא מזהה תמונה שנשמרה מחדש. שני אירועים שעובד אחד מדווח עליהם באותו טקסט ותאריך נספרים כאחד.
 - **סוג הדיווח והדרגה שהמודל קובע מכריעים מה דחוף.** תאונה חמורה שהמודל סימן כקלה מחכה קודם למנהל, והממונה יכול לתקן אותם רק כשהדיווח מגיע אליו. כך גם כמעט תאונה, מפגע או ממצא מתמונה שהם קריטיים והמודל דירג נמוך יותר. אירוע עם נזק לציוד בלבד נחשב כמעט תאונה: אין לו סוג נפרד.
 - **m01 מכסה** רעש, הדרכת בטיחות תקופתית, עבודה בגובה ומלגזה בלבד, לפי הדין בישראל. בלי כימיקלים או אבק: התדירות שלהם תלויה בתוצאות ניטור סביבתי.

@@ -99,6 +99,7 @@ def test_officer_changes_the_type_in_the_screen():
     at.selectbox(key=f"ap_level_officer_{IID}_accident").set_value("minor")
     at.text_input(key=f"ap_action_officer_{IID}").set_value("לסגור את המגן")
     at.date_input(key=f"ap_due_officer_{IID}").set_value(DUE)
+    at.selectbox(key=f"ap_owner_officer_{IID}").set_value(OWNER)
     at.button(key=f"ap_ok_officer_{IID}").click().run()
     assert not at.exception and approvals.approved_incidents()[0].severity == "minor"
 
