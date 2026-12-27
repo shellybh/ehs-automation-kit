@@ -77,7 +77,7 @@ Automation around the app: GitHub Actions schedules for m01 (weekly), m04 (weekl
 | Module | Live result, 3 repeats | What it means |
 |---|---|---|
 | m02 photo hazards | recall mean 88% (82% to 91%): real photos 2/2 in every repeat, synthetic images mean 85% | The blocked fire extinguisher (img03) was missed in all 3 repeats: the model reported the unstable pallet stack instead, and once listed access to the extinguisher as unclear. The judge is the same model, so the score may be generous |
-| m03 incident intake | **0 fields invented**; report type (accident, near miss, hazard), event date and time correct in 7/7 reports in every repeat; place mean 90% (86% to 100%): 7/7, 6/7, 6/7 | The "never guess" rule held. Both place misses are the same report (he_03): the text says the carton was in the warehouse, and the model flagged the place as missing. Before the prompt change (2026-12-22) place was 7/7 in every repeat; 3 repeats cannot show whether the prompt caused the misses. Seven short reports are a small set |
+| m03 incident intake | **0 fields invented**; report type (accident, near miss, hazard) and event date correct in 7/7 reports in every repeat; time correctly marked as stated or missing in 7/7; place correctly marked: mean 90% (86% to 100%), 7/7, 6/7, 6/7 | The "never guess" rule held. For time and place only the marking was scored, not the value itself. **The form is not always in Hebrew:** in 4 of the 6 forms made from the Arabic reports the place stayed in Arabic, and 2 of the 6 descriptions had Arabic words. Both place misses are the same report (he_03): the text says the carton was in the warehouse, and the model flagged the place as missing. Before the prompt change (2026-12-22) place was 7/7 in every repeat; 3 repeats cannot show whether the prompt caused the misses. Seven short reports are a small set |
 | m04 corrective actions | accuracy mean 97% (91% to 100%): 20/22, 22/22, 22/22 | Both misses were the 2 "not enough information" actions, classed as administrative in one repeat. The 22 actions are short and clear: an easy set |
 | m05 toolbox talk | 36/36 valid talks; 0 names in prompts or talks | The talks are still short: 151 to 256 words, mean 184, and only 10 of 36 reached the 200 to 350 the prompt asks for (the minimum is 150) |
 
@@ -89,7 +89,7 @@ What the live runs also found: the first m04 run failed on the 2 "not enough inf
 |---|---|---|
 | `pytest` | 557 passed | Rules, validation, queues, privacy checks, UI and workflow files |
 | m02 recall on 8 labelled images | 11/11 = 100% | Pipeline and keyword matcher. The fixtures were written to match the labels |
-| m03 fields on 7 sample reports | date, time, place and report type 7/7; 0 invented | Pipeline and scoring |
+| m03 fields on 7 sample reports | date and report type 7/7; time and place marked as stated or missing 7/7; 0 invented | Pipeline and scoring |
 | m04 accuracy on 22 labelled actions | 19/22 = 86% | Pipeline and scoring. The 3 misses were written into the fixture on purpose |
 
 m04 per class: elimination 3/4, substitution 2/4, engineering 4/4, administrative 4/4, PPE 4/4, "not enough information" 2/2.
@@ -106,7 +106,7 @@ In live mode, `--runs 3` repeats an eval and shows mean and range, and `--out fi
 
 - Labels: the m02 labels were approved before use (who approved each one and when: [CREDITS.md](modules/m02_photo_hazards/eval_images/CREDITS.md)); a safety officer verified the m04 labels (2026-12-08); the human reviewer checked the m03 labels against the report texts (2026-12-22), and the report type labels, which were added later (2026-12-26).
 - m02 measures recall only; extra findings are not penalised. Its LLM judge runs on the same provider and model as the analyzer, which risks self-grading bias.
-- m03 checks that the event date, time and place are flagged exactly when the text states them, and that nothing is invented. m05 checks for names and contact details in the prompt and in the talk, and the talk's shape and length.
+- m03 compares the event date with the label. For time and place it checks only that they are flagged as missing exactly when the text does not state them, not that the value is right. It also checks that nothing is invented. m05 checks for names and contact details in the prompt and in the talk, and the talk's shape and length.
 
 ## Limitations
 
@@ -115,6 +115,7 @@ In live mode, `--runs 3` repeats an eval and shows mean and range, and `--out fi
 - **Demo mode answers only the saved samples:** the 8 eval images, 7 sample reports, the seeded actions and the November 2026 talk. Items approved during the demo do not change that talk: choose their month in the m05 tab to see them in its events table.
 - **Voice notes** are supported in code (faster-whisper) but have never been run on real audio.
 - **Privacy checks are a safety net, not anonymisation.** m03, m04 and m05 look for names from the employee list and, in m04 and m05, some contact formats. Contractors, nicknames and misspellings get through. In m03 live mode the raw report text reaches the provider. In m04 and m05 the names are removed before the prompt.
+- **m03 may leave Arabic text in the Hebrew form.** It happened in the live run (see Evaluation), and no code catches it yet: the approvers have to notice it. The name check looks for Hebrew spelling only, so it would also miss a name left in Arabic.
 - **Photos are not anonymised.** In m02 live mode the photo, including any people in it, is sent to the model provider; it is only downscaled. Photograph hazards, not people.
 - **Demo approvals have no login.** Anyone can pick who is reporting and who is approving. The officer cannot return an item to the manager, and nobody is notified, not even the person assigned to a new action (the app only drafts a message to download): the officer's rejection is final, and the reason is shown only when the same report or photo is sent again.
 - **Possible duplicates are only a hint.** The approval card lists reports with the same event date and category, and findings from another analysis of the same photo. It can point at two different events, and it misses a photo that was saved again. Two events that one employee reports with the same text and date count as one.
@@ -298,7 +299,7 @@ flowchart RL
 | מודול | תוצאה חיה, 3 חזרות | מה זה אומר |
 |---|---|---|
 | m02 זיהוי מפגעים | recall ממוצע 88% (82% עד 91%): צילומים אמיתיים 2/2 בכל חזרה, תמונות סינתטיות 85% בממוצע | המטף החסום (img03) הוחמץ בכל 3 החזרות: המודל דיווח במקומו על ערימת משטחים לא יציבה, ופעם אחת רשם את הגישה למטף כ"לא ברור". השופט הוא אותו מודל, ולכן הציון עשוי להיות מקל |
-| m03 דיווח על אירוע | **0 שדות שהומצאו**; סוג הדיווח (תאונה, כמעט תאונה, מפגע), התאריך והשעה נכונים ב-7/7 דיווחים בכל חזרה; מקום: ממוצע 90% (86% עד 100%): 7/7, 6/7, 6/7 | כלל "לא מנחשים" החזיק. שתי ההחמצות במקום הן באותו דיווח (he_03): בטקסט כתוב שהקרטון נפל במחסן, והמודל סימן שהמקום חסר. לפני שינוי הפרומפט (2026-12-22) המקום היה 7/7 בכל חזרה; 3 חזרות לא מספיקות כדי לדעת אם הפרומפט גרם להחמצות. שבעה דיווחים קצרים הם סט קטן |
+| m03 דיווח על אירוע | **0 שדות שהומצאו**; סוג הדיווח (תאונה, כמעט תאונה, מפגע) והתאריך נכונים ב-7/7 דיווחים בכל חזרה; השעה סומנה נכון כקיימת או חסרה ב-7/7; המקום סומן נכון: ממוצע 90% (86% עד 100%), 7/7, 6/7, 6/7 | כלל "לא מנחשים" החזיק. בשעה ובמקום נבדק רק הסימון, לא הערך עצמו. **הטופס לא תמיד בעברית:** ב-4 מתוך 6 הטפסים שנוצרו מהדיווחים בערבית המקום נשאר בערבית, וב-2 מתוך 6 התיאורים היו מילים בערבית. שתי ההחמצות במקום הן באותו דיווח (he_03): בטקסט כתוב שהקרטון נפל במחסן, והמודל סימן שהמקום חסר. לפני שינוי הפרומפט (2026-12-22) המקום היה 7/7 בכל חזרה; 3 חזרות לא מספיקות כדי לדעת אם הפרומפט גרם להחמצות. שבעה דיווחים קצרים הם סט קטן |
 | m04 פעולות מתקנות | דיוק ממוצע 97% (91% עד 100%): 20/22, 22/22, 22/22 | שתי ההחמצות היו 2 הפעולות "אין מספיק מידע", שסווגו כבקרה מנהלית בחזרה אחת. 22 הפעולות קצרות וברורות: סט קל |
 | m05 שיחת בטיחות | 36/36 שיחות תקינות; 0 שמות בפרומפטים או בשיחות | השיחות עדיין קצרות: 151 עד 256 מילים, ממוצע 184, ורק 10 מתוך 36 הגיעו ל-200 עד 350 שהפרומפט מבקש (המינימום 150) |
 
@@ -310,7 +311,7 @@ flowchart RL
 |---|---|---|
 | `pytest` | 557 עברו | חוקים, אימות, תורים, בדיקות פרטיות, ממשק וקובצי workflow |
 | recall של m02 על 8 תמונות מתויגות | 11/11 = 100% | הצינור ומתאם מילות המפתח. ה-fixtures נכתבו כך שיתאימו לתוויות |
-| שדות m03 על 7 דיווחי הדוגמה | תאריך, שעה, מקום וסוג דיווח 7/7; 0 הומצאו | הצינור והניקוד |
+| שדות m03 על 7 דיווחי הדוגמה | תאריך וסוג דיווח 7/7; שעה ומקום סומנו נכון כקיימים או חסרים 7/7; 0 הומצאו | הצינור והניקוד |
 | דיוק m04 על 22 פעולות מתויגות | 19/22 = 86% | הצינור והניקוד. 3 ההחמצות נכתבו ל-fixture בכוונה |
 
 תוצאות m04 לפי קטגוריה: ביטול המפגע 3/4, החלפה 2/4, בקרה הנדסית 4/4, בקרה מנהלית 4/4, ציוד מגן אישי 4/4, "אין מספיק מידע" 2/2.
@@ -331,7 +332,7 @@ uv run python -m modules.m05_toolbox_talk.eval
 
 - תוויות: תוויות m02 אושרו לפני השימוש (מי אישר כל אחת ומתי: [CREDITS.md](modules/m02_photo_hazards/eval_images/CREDITS.md)); ממונה בטיחות אימתה את תוויות m04 (2026-12-08); הבודק האנושי בדק את תוויות m03 מול טקסט הדיווחים (2026-12-22), ואת תוויות סוג הדיווח שנוספו אחר כך (2026-12-26).
 - m02 מודד recall בלבד; ממצאים עודפים לא נענשים. השופט שלו רץ על אותו ספק ואותו מודל כמו המנתח, ויש בכך סיכון להטיית ציון עצמי.
-- m03 בודק שתאריך האירוע, השעה והמקום מסומנים בדיוק כשהטקסט מציין אותם, ושדבר לא הומצא. m05 בודק שמות ופרטי קשר בפרומפט ובשיחה, ואת המבנה והאורך של השיחה.
+- m03 משווה את תאריך האירוע לתווית. בשעה ובמקום הוא בודק רק שהם מסומנים כחסרים בדיוק כשהטקסט לא מציין אותם, ולא שהערך נכון. הוא גם בודק שדבר לא הומצא. m05 בודק שמות ופרטי קשר בפרומפט ובשיחה, ואת המבנה והאורך של השיחה.
 
 ## מגבלות
 
@@ -340,6 +341,7 @@ uv run python -m modules.m05_toolbox_talk.eval
 - **מצב הדגמה עונה רק על הדוגמאות השמורות:** 8 תמונות ההערכה, 7 דיווחים לדוגמה, פעולות הדמו והשיחה של נובמבר 2026. פריטים שאושרו בזמן ההדגמה לא משנים את השיחה: בוחרים את החודש שלהם בלשונית m05 כדי לראות אותם בטבלת האירועים.
 - **הודעות קוליות** נתמכות בקוד (faster-whisper) אבל מעולם לא הורצו על אודיו אמיתי.
 - **בדיקות הפרטיות הן רשת ביטחון, לא אנונימיזציה.** m03, m04 ו-m05 מחפשים שמות מרשימת העובדים, ו-m04 ו-m05 גם חלק מפורמטי יצירת הקשר. קבלנים, כינויים ושגיאות כתיב עוברים. במצב חי ב-m03 טקסט הדיווח המקורי מגיע לספק. ב-m04 וב-m05 השמות מוסרים לפני הפרומפט.
+- **ב-m03 עלול להישאר טקסט בערבית בטופס העברי.** זה קרה בהרצה החיה (ראו הערכה), ועדיין אין קוד שתופס את זה: המאשרים צריכים לשים לב. בדיקת השמות מחפשת רק כתיב עברי, ולכן תחמיץ גם שם שנשאר בערבית.
 - **התמונות לא עוברות אנונימיזציה.** במצב חי ב-m02 התמונה, כולל אנשים שמופיעים בה, נשלחת לספק המודל; היא רק מוקטנת. מצלמים מפגעים, לא אנשים.
 - **באישורים בהדגמה אין התחברות.** כל אחד יכול לבחור מי מדווח ומי מאשר. הממונה לא יכול להחזיר פריט למנהל, ואין התראות, גם לא לאחראי לביצוע של פעולה חדשה (האפליקציה רק מנסחת הודעה להורדה): דחייה של הממונה היא סופית, והסיבה מוצגת רק כששולחים שוב את אותו דיווח או תמונה.
 - **סימון כפילויות הוא רק רמז.** כרטיס האישור מציג דיווחים עם אותו תאריך אירוע ואותה קטגוריה, וממצאים מניתוח אחר של אותה תמונה. הוא עלול להצביע על שני אירועים שונים, ולא מזהה תמונה שנשמרה מחדש. שני אירועים שעובד אחד מדווח עליהם באותו טקסט ותאריך נספרים כאחד.
