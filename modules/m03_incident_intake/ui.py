@@ -81,8 +81,8 @@ def render() -> None:
         st.warning("Missing in the report (ask the reporter): " + ", ".join(inc.missing_fields))
     if words := hebrew.untranslated(inc):
         st.warning(f"**{bi('Needs translation', 'דורש תרגום')}**: {rtl.md_escape(', '.join(words))}. "
-                   "Names in Arabic or Russian letters were not checked · "
-                   "שמות בכתיב ערבי או רוסי לא נבדקו")
+                   "Names not in Hebrew letters were not checked · "
+                   "שמות שלא בכתיב עברי לא נבדקו")
     with ui_kit.section("result", "Draft form", "טיוטת הטופס", "m03_form"):
         st.markdown(f"**{bi('Description (Hebrew)', 'תיאור האירוע')}**")
         with rtl.block("m03_description"):

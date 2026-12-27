@@ -9,7 +9,7 @@ Per report, against labels in eval_set.json (what the text states):
             and no word of a known misreading (place_not),
             all in Hebrew letters; not stated = left empty
   type      accident, near miss or hazard, as labelled
-  language  words left in Arabic or Russian letters (the form goes on with a warning)
+  language  words left in letters of another alphabet (the form goes on with a warning)
   invented  a field the text does not state was filled in anyway (the failure that matters most)
   names     an employee name reached the output (the draft is discarded)
 In demo mode the answers come from hand-written fixtures: the numbers are NOT model accuracy.
@@ -41,7 +41,7 @@ class Result:
     location_value_ok: int = 0
     type_ok: int = 0
     invented: int = 0  # fields filled although the text does not state them
-    untranslated: int = 0  # forms with words left in Arabic or Russian letters
+    untranslated: int = 0  # forms with words left in letters of another alphabet
     name_blocked: int = 0
     errors: list = field(default_factory=list)  # (id, message)
     misses: list = field(default_factory=list)  # (id, what)
@@ -146,7 +146,7 @@ def format_report(r: Result, mode: str, verified: bool) -> str:
               f"Location value correct: {r.location_value_ok}/{scored}",
               f"Report type correct: {r.type_ok}/{scored}",
               f"Invented a field the report does not state: {r.invented}/{scored} (should be 0)",
-              f"Forms with Arabic or Russian text left: {r.untranslated}/{scored} (should be 0)",
+              f"Forms with text left in another alphabet: {r.untranslated}/{scored} (should be 0)",
               f"Blocked for an employee name: {r.name_blocked}/{r.total}",
               f"No valid answer: {len(r.errors)}/{r.total}"]
     lines += [f"MISS {i}: {what}" for i, what in r.misses]
@@ -173,7 +173,7 @@ def format_runs(runs: list[Result], mode: str, verified: bool, header: str = "")
               f"Report type correct: {evalkit.spread(per_run('type_ok'))}",
               "Invented a field the report does not state (should be 0), per run: "
               + ", ".join(str(r.invented) for r in runs),
-              "Forms with Arabic or Russian text left, per run: "
+              "Forms with text left in another alphabet, per run: "
               + ", ".join(f"{r.untranslated}/{r.total - r.name_blocked - len(r.errors)}" for r in runs),
               "Reports without a valid answer, per run: "
               + ", ".join(f"{len(r.errors)}/{r.total}" for r in runs),

@@ -175,7 +175,7 @@ def _fixture_name(text: str) -> str | None:
 
 
 def _read(name: str, prompt: str, settings: Settings) -> IncidentDraft:
-    """The model's draft. If words are left in Arabic or Russian it is asked once more, with the
+    """The model's draft. If words are left in another alphabet it is asked once more, with the
     words. A report is never lost over language: the draft with fewer such words goes on, and the
     screens warn the approvers (common/hebrew.py)."""
     def ask(p: str) -> IncidentDraft:
@@ -186,7 +186,7 @@ def _read(name: str, prompt: str, settings: Settings) -> IncidentDraft:
     if not words:
         return first
     try:
-        second = ask(f"{prompt}\n\nYour previous form still had words in Arabic or Russian letters: "
+        second = ask(f"{prompt}\n\nYour previous form still had words with letters of another alphabet: "
                      f"{', '.join(words)}. Write the whole form again with these words translated "
                      "into Hebrew.")
     except llm.LLMError:

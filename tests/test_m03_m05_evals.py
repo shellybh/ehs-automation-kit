@@ -210,7 +210,7 @@ def test_m03_reports_show_the_value_scores():
 def test_m03_eval_counts_forms_that_need_translation(monkeypatch):
     r = _score(monkeypatch, "ar_01", location="ممر الإنتاج")
     assert r.untranslated == 1 and r.location_value_ok == 0 and not r.errors
-    assert "Forms with Arabic or Russian text left: 1/1 (should be 0)" in m03_eval.format_report(
+    assert "Forms with text left in another alphabet: 1/1 (should be 0)" in m03_eval.format_report(
         r, "live", True)
-    assert "Forms with Arabic or Russian text left, per run: 1/1, 1/1" in m03_eval.format_runs(
+    assert "Forms with text left in another alphabet, per run: 1/1, 1/1" in m03_eval.format_runs(
         [r, r], "live", True)

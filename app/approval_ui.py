@@ -83,8 +83,8 @@ def _incident_details(item: approvals.Item) -> None:
         st.warning("Missing: " + rtl.md_escape(", ".join(inc.missing_fields)))
     if words := hebrew.untranslated(inc):
         st.warning(f"**{bi('Needs translation', 'דורש תרגום')}**: {rtl.md_escape(', '.join(words))}. "
-                   "Names in Arabic or Russian letters were not checked · "
-                   "שמות בכתיב ערבי או רוסי לא נבדקו")
+                   "Names not in Hebrew letters were not checked · "
+                   "שמות שלא בכתיב עברי לא נבדקו")
     with rtl.block(f"ap_why_{item.item_id}"):
         for i, why in enumerate(inc.five_why, 1):
             st.markdown(f"{i}. {rtl.md_escape(why)}")
