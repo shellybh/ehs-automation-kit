@@ -4,7 +4,7 @@ import streamlit as st
 
 from app import rtl, ui_kit
 from app.labels import REPORT_TYPES, bi
-from common import approvals, clock
+from common import approvals, clock, hebrew
 
 STATUS = {"manager": bi("waiting for the manager", "ממתין למנהל"),
           "officer": bi("waiting for the safety officer", "ממתין לממונה הבטיחות"),
@@ -81,6 +81,10 @@ def _incident_details(item: approvals.Item) -> None:
              f"Routed to: {rtl.md_escape(inc.routed_to)} | Reported on: {inc.reported_on}")
     if inc.missing_fields:
         st.warning("Missing: " + rtl.md_escape(", ".join(inc.missing_fields)))
+    if words := hebrew.untranslated(inc):
+        st.warning(f"**{bi('Needs translation', 'דורש תרגום')}**: {rtl.md_escape(', '.join(words))}. "
+                   "Names in Arabic or Russian letters were not checked · "
+                   "שמות בכתיב ערבי או רוסי לא נבדקו")
     with rtl.block(f"ap_why_{item.item_id}"):
         for i, why in enumerate(inc.five_why, 1):
             st.markdown(f"{i}. {rtl.md_escape(why)}")

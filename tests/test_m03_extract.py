@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from common import clock, llm
+from common import clock, hebrew, llm
 from common.config import ROOT, Settings
 from common.data import load_employees, load_incidents
 from common.schemas import Incident
@@ -251,3 +251,61 @@ def test_prompt_puts_stated_time_in_description():
 def test_he_03_routes_to_warehouse_manager():
     r = extract.extract_incident(text("he_03"), settings=DEMO)
     assert r.fields["routed_to"] == "Warehouse Manager"
+
+
+def _live_answers(tmp_path, monkeypatch, *answers):
+    """Run ar_01 through the real llm.py; an answer may be an exception. Returns (form, prompts)."""
+    prompts, queue = [], list(answers)
+
+    def call(s, prompt, *a, **kw):
+        prompts.append(prompt)
+        answer = queue.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return json.dumps(answer, ensure_ascii=False), 1, 1
+
+    monkeypatch.setattr(llm, "_call_gemini", call)
+    return extract.extract_incident(text("ar_01"), name="ar_01", settings=live(tmp_path)), prompts
+
+
+ARABIC_PLACE = {**BASE, "location": "ممر الإنتاج"}
+
+
+def test_form_with_arabic_text_is_asked_again_with_the_words(tmp_path, monkeypatch):
+    out, prompts = _live_answers(tmp_path, monkeypatch, ARABIC_PLACE,
+                                 {**BASE, "location": "מעבר הייצור"})
+    assert out.location == "מעבר הייצור" and hebrew.untranslated(out) == []
+    assert len(prompts) == 2 and prompts[1].count("ممر, الإنتاج") == 1
+
+
+def test_hebrew_form_is_asked_only_once(tmp_path, monkeypatch):
+    _, prompts = _live_answers(tmp_path, monkeypatch, {**BASE, "location": "מכונת CNC בקו 2"})
+    assert len(prompts) == 1
+
+
+def test_report_is_not_lost_when_the_second_answer_is_still_in_arabic(tmp_path, monkeypatch):
+    out, prompts = _live_answers(tmp_path, monkeypatch, ARABIC_PLACE, ARABIC_PLACE)
+    assert isinstance(out, Incident) and len(prompts) == 2
+    assert hebrew.untranslated(out) == ["ممر", "الإنتاج"]
+
+
+def test_report_is_not_lost_when_the_second_call_fails(tmp_path, monkeypatch):
+    out, _ = _live_answers(tmp_path, monkeypatch, ARABIC_PLACE, RuntimeError("down"))
+    assert out.location == "ممر الإنتاج"
+
+
+def test_the_answer_with_less_arabic_is_kept(tmp_path, monkeypatch):
+    worse = {**ARABIC_PLACE, "description_he": "انزلق عامل على بقعة زيت"}
+    out, _ = _live_answers(tmp_path, monkeypatch, ARABIC_PLACE, worse)
+    assert out.description_he == BASE["description_he"]
+
+
+def test_prompt_asks_to_translate_every_text_into_hebrew():
+    assert "translate" in extract.build_prompt(text("ar_01"), "ar").lower()
+
+
+def test_the_draft_can_be_read_before_the_time_is_dropped(monkeypatch):
+    monkeypatch.setattr(extract.llm, "generate", fake_generate({**BASE, "occurred_time": "10:00"}))
+    seen = []
+    extract.extract_incident("some report", language="he", settings=DEMO, on_draft=seen.append)
+    assert seen[0].occurred_time == "10:00"

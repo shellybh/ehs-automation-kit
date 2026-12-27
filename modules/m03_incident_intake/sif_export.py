@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 
+from common.hebrew import untranslated
 from common.schemas import Incident
 
 SCHEMA_ID = "ehs-kit.incident.v2"
@@ -9,7 +10,7 @@ SCHEMA_ID = "ehs-kit.incident.v2"
 
 def to_sif(incident: Incident) -> dict:
     rec = incident.model_dump(mode="json")  # dates as ISO strings, missing values stay null
-    rec["needs_review"] = bool(incident.missing_fields)
+    rec["needs_review"] = bool(incident.missing_fields or untranslated(incident))
     return rec
 
 

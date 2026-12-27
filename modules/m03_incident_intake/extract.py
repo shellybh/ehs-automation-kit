@@ -5,12 +5,13 @@ never guessed. The flagging is enforced in Python, not left to the model.
 """
 import hashlib
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from common import clock, llm
+from common import clock, hebrew, llm
 from common.config import Settings, get_settings
 from common.data import load_employees, load_roles
 from common.schemas import Incident, ReportType, RiskLevel, Severity
@@ -142,7 +143,8 @@ def build_prompt(text: str, language: str) -> str:
     roles = ", ".join(r.name for r in load_roles())
     return (
         f"Worker report (language: {language}):\n<<<\n{text}\n>>>\n\n"
-        "Fill the incident form in Hebrew.\n"
+        "Fill the incident form in Hebrew. Translate everything, place names included: no Arabic or "
+        "Russian letters in any field.\n"
         "- occurred_on (YYYY-MM-DD), occurred_time (HH:MM) and location: ONLY if the report states "
         "them; otherwise null and list the field name in missing_fields. Do not guess, do not infer "
         "from context, do not use today's date.\n"
@@ -172,26 +174,50 @@ def _fixture_name(text: str) -> str | None:
     return None
 
 
+def _read(name: str, prompt: str, settings: Settings) -> IncidentDraft:
+    """The model's draft. If words are left in Arabic or Russian it is asked once more, with the
+    words. A report is never lost over language: the draft with fewer such words goes on, and the
+    screens warn the approvers (common/hebrew.py)."""
+    def ask(p: str) -> IncidentDraft:
+        return llm.generate(MODULE, name, IncidentDraft, p, system=SYSTEM, settings=settings)
+
+    first = ask(prompt)
+    words = hebrew.untranslated(first)
+    if not words:
+        return first
+    try:
+        second = ask(f"{prompt}\n\nYour previous form still had words in Arabic or Russian letters: "
+                     f"{', '.join(words)}. Write the whole form again with these words translated "
+                     "into Hebrew.")
+    except llm.LLMError:
+        return first
+    return second if len(hebrew.untranslated(second)) <= len(words) else first
+
+
 def extract_incident(text: str, *, name: str | None = None, language: str | None = None,
                      reported_on: date | None = None, occurred_on: date | None = None,
-                     settings: Settings | None = None) -> Incident | IncompleteReport:
+                     settings: Settings | None = None,
+                     on_draft: Callable[[IncidentDraft], None] | None = None,
+                     ) -> Incident | IncompleteReport:
     """Return a validated Incident, or IncompleteReport when no event date is known.
 
     occurred_on: event date supplied by the reporter (overrides what the model read).
     reported_on: date the form is filled (default today); never used as the event date.
     Demo mode: fixtures/m03_incident_intake/<name>.json, where name defaults to the sample whose
-    text matches. Raises llm.LLMError (bad output / no fixture) or NameInOutputError."""
+    text matches. on_draft: called with the checked draft; the eval reads the time from it, because
+    Incident has no time field. Raises llm.LLMError (bad output / no fixture) or NameInOutputError."""
     if reported_on and reported_on > clock.today():
         raise ValueError(f"The report date {reported_on} is in the future. Check the report date.")
     s = settings or get_settings()
     language = language or detect_language(text)
     name = name or _fixture_name(text) or "no-matching-sample"
-    draft = llm.generate(MODULE, name, IncidentDraft, build_prompt(text, language),
-                         system=SYSTEM, settings=s)
+    draft = _read(name, build_prompt(text, language), s)
     # each string raw: in dumped JSON a newline is a backslash and "n", which glues "n" to a name
     if any(names_in(v) for v in _strings(draft.model_dump())):
         raise NameInOutputError("The draft contains an employee name and was discarded. "
                                 "Remove names from the report text and try again.")
+    if on_draft:
+        on_draft(draft)
 
     flagged = [f.strip() for f in draft.missing_fields if f.strip()]
     values = {"occurred_on": draft.occurred_on, "occurred_time": draft.occurred_time,
