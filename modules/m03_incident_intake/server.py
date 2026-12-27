@@ -45,7 +45,7 @@ def handle_request(payload: dict, settings: Settings | None = None) -> tuple[int
                      "message": result.message + " Resend with 'occurred_on' (YYYY-MM-DD)."}
     # approved in the app before m05 sees it
     try:
-        outcome = approvals.submit_incident(result, reporter_id=reporter)
+        outcome = approvals.submit_incident(result, reporter_id=reporter, source_text=text.strip())
         incident_id = approvals.incident_id_for(result, reporter)
     except ValueError:  # another process held the queue for too long; nothing was saved
         return 503, {"error": "the approval queue is busy, send again"}

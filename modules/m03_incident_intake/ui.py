@@ -23,6 +23,7 @@ WRAP_METRICS = """<style>
 </style>"""
 INPUTS = Path(__file__).resolve().parents[2] / "fixtures" / "m03_incident_intake" / "inputs"
 KEY = "m03_incident"
+SOURCE = "m03_source_text"  # the text that was analysed; the box may be edited after that
 
 
 def render() -> None:
@@ -54,6 +55,7 @@ def render() -> None:
                 st.caption(f"Transcript: {text}")
             with ui_kit.model_call():
                 st.session_state[KEY] = extract_incident(text, settings=s)
+            st.session_state[SOURCE] = text.strip()
         except (llm.LLMError, TranscriptionError, ValueError) as e:  # incl. NameInOutputError
             st.session_state.pop(KEY, None)
             st.error(f"Could not analyze: {e}")
@@ -117,7 +119,8 @@ def _submit_section(inc) -> None:
             st.warning("Choose who is reporting first.")
             return
         try:
-            outcome = approvals.submit_incident(inc, reporter_id=reporter)
+            outcome = approvals.submit_incident(inc, reporter_id=reporter,
+                                                source_text=st.session_state.get(SOURCE))
         except ValueError as e:  # the queue is busy
             st.error(str(e))
             return

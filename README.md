@@ -21,7 +21,7 @@ A safety-walk photo becomes draft findings. The person who took it sends them fo
 ![m02 tab: a photo, its findings sent for approval, approved by the manager and then by the safety officer](docs/gifs/m02.gif)
 
 ### m03 Incident intake
-A worker's report in Hebrew, Arabic or Russian becomes a structured Hebrew form: an accident (with a severity), or a near miss or a hazard (with a risk level). Missing fields are flagged. The direct manager writes the corrective action, owner and due date; the safety officer reviews them, may edit them and correct the report type and the level, and approves or rejects. A manager's rejection is a recommendation: the officer decides. A serious or critical accident, and a near miss or a hazard with a critical risk, reach the officer at once, without waiting for the manager. A worker with no manager goes to the officer only. [Module README](modules/m03_incident_intake/README.md)
+A worker's report in Hebrew, Arabic or Russian becomes a structured Hebrew form: an accident (with a severity), or a near miss or a hazard (with a risk level). Missing fields are flagged. The direct manager writes the corrective action, owner and due date; both see the original report next to the form. The safety officer may edit the action and correct the place, the description, the report type and the level, and approves or rejects. A manager's rejection is a recommendation: the officer decides. A serious or critical accident, and a near miss or a hazard with a critical risk, reach the officer at once, without waiting for the manager. A worker with no manager goes to the officer only. [Module README](modules/m03_incident_intake/README.md)
 
 ![m03 tab: a Russian report turned into a Hebrew form with missing location and time, approved by the manager and then by the safety officer](docs/gifs/m03.gif)
 
@@ -77,7 +77,7 @@ Automation around the app: GitHub Actions schedules for m01 (weekly), m04 (weekl
 | Module | Live result, 3 repeats | What it means |
 |---|---|---|
 | m02 photo hazards | recall mean 88% (82% to 91%): real photos 2/2 in every repeat, synthetic images mean 85% | The blocked fire extinguisher (img03) was missed in all 3 repeats: the model reported the unstable pallet stack instead, and once listed access to the extinguisher as unclear. The judge is the same model, so the score may be generous |
-| m03 incident intake | **0 fields invented**; report type (accident, near miss, hazard), event date and time of day correct in 7/7 reports in every repeat; **place correct: mean 67% (57% to 71%)**, 4/7, 5/7, 5/7 | The "never guess" rule held. **The place is the weak field:** the "production corridor" of one Arabic report (ar_01) came out as a non-word with an Arabic letter in all 3 repeats; in a Hebrew report (he_03) the model joined the place to the next word once and flagged it as missing twice; once a maintenance workshop became an "equipment workshop" (ar_02), in correct Hebrew, so nothing warned about it. 5 of the 21 forms kept letters of another alphabet after a second try, and all 5 were marked "needs translation" for the approvers. An earlier run on the same day, before a fix to that marking, gave a mean of 71% for the place. Seven short reports are a small set |
+| m03 incident intake | **0 fields invented**; report type (accident, near miss, hazard), event date and time of day correct in 7/7 reports in every repeat; **place correct: mean 62% (57% to 71%)**, 5/7, 4/7, 4/7 | The "never guess" rule held. **The place is the weak field:** in all 3 repeats a maintenance workshop became an "equipment workshop" (ar_02), in correct Hebrew, so no check caught the wrong place; in all 3 the model joined the place in a Hebrew report (he_03) to the next word; in 2 of 3 the "production corridor" of another Arabic report (ar_01) came out as a non-word with an Arabic letter. 4 of the 21 forms kept letters of another alphabet after a second try, and all 4 were marked "needs translation" for the approvers. Seven short reports are a small set |
 | m04 corrective actions | accuracy mean 97% (91% to 100%): 20/22, 22/22, 22/22 | Both misses were the 2 "not enough information" actions, classed as administrative in one repeat. The 22 actions are short and clear: an easy set |
 | m05 toolbox talk | 36/36 valid talks; 0 names in prompts or talks | The talks are still short: 151 to 256 words, mean 184, and only 10 of 36 reached the 200 to 350 the prompt asks for (the minimum is 150) |
 
@@ -87,7 +87,7 @@ What the live runs also found: the first m04 run failed on the 2 "not enough inf
 
 | Check | Result (demo mode, fixtures) | What it shows |
 |---|---|---|
-| `pytest` | 594 passed | Rules, validation, queues, privacy checks, UI and workflow files |
+| `pytest` | 610 passed | Rules, validation, queues, privacy checks, UI and workflow files |
 | m02 recall on 8 labelled images | 11/11 = 100% | Pipeline and keyword matcher. The fixtures were written to match the labels |
 | m03 fields on 7 sample reports | date, time, place and report type 7/7; 0 invented | Pipeline and scoring |
 | m04 accuracy on 22 labelled actions | 19/22 = 86% | Pipeline and scoring. The 3 misses were written into the fixture on purpose |
@@ -106,7 +106,7 @@ In live mode, `--runs 3` repeats an eval and shows mean and range, and `--out fi
 
 - Labels: the m02 labels were approved before use (who approved each one and when: [CREDITS.md](modules/m02_photo_hazards/eval_images/CREDITS.md)); a safety officer verified the m04 labels (2026-12-08); the human reviewer checked the m03 labels against the report texts (2026-12-22), the report type labels, which were added later (2026-12-26), and the time and place values (2026-12-27).
 - m02 measures recall only; extra findings are not penalised. Its LLM judge runs on the same provider and model as the analyzer, which risks self-grading bias.
-- m03 compares the event date and the time with the labels. A place counts as correct when it has the expected key words, no known misreading and no letters of another alphabet. The eval also checks that fields are flagged as missing exactly when the text does not state them, and that nothing is invented. Severity, risk level, category and the 5 Why are not scored. m05 checks for names and contact details in the prompt and in the talk, and the talk's shape and length.
+- m03 compares the event date and the time with the labels. A place counts as correct when it has the expected key words, no known misreading and no letters of another alphabet. The eval also checks that fields are flagged as missing exactly when the text does not state them, and that nothing is invented. The Hebrew description, severity, risk level, category and the 5 Why are not scored. m05 checks for names and contact details in the prompt and in the talk, and the talk's shape and length.
 
 ## Limitations
 
@@ -114,12 +114,12 @@ In live mode, `--runs 3` repeats an eval and shows mean and range, and `--out fi
 - **Live path is tested only with Gemini.** `.env.example` leaves the model names empty on purpose; names change fast (`gemini-2.5-flash` was already closed to new users in December 2026). The optional Claude path in `common/llm.py` caps output at `max_tokens=8192` and has never run against the real API; a cut-off answer from either provider now raises a clear error.
 - **Demo mode answers only the saved samples:** the 8 eval images, 7 sample reports, the seeded actions and the November 2026 talk. Items approved during the demo do not change that talk: choose their month in the m05 tab to see them in its events table.
 - **Voice notes** are supported in code (faster-whisper) but have never been run on real audio.
-- **Privacy checks are a safety net, not anonymisation.** m03, m04 and m05 look for names from the employee list and, in m04 and m05, some contact formats. Contractors, nicknames and misspellings get through. In m03 live mode the raw report text reaches the provider. In m04 and m05 the names are removed before the prompt.
-- **m03 may leave words in another alphabet in the Hebrew form, or translate a place wrongly.** Python finds such words, asks the model once more, and then marks the form "needs translation" for the approvers. A wrong word in correct Hebrew is not caught (see Evaluation): the approvers have to compare the form with the report. The name check looks for Hebrew spelling only, so it misses a name left in Arabic or Russian.
+- **Privacy checks are a safety net, not anonymisation.** m03, m04 and m05 look for names from the employee list and, in m04 and m05, some contact formats. Contractors, nicknames and misspellings get through. In m03 live mode the raw report text reaches the provider. The raw text is also kept in the local queue file and shown to the approvers, with any name in it; it does not reach the SIF export or the prompts of m04 and m05. Text the officer types is not checked for names. In m04 and m05 the names are removed before the prompt.
+- **m03 may leave words in another alphabet in the Hebrew form, or translate a place wrongly.** Python finds such words, asks the model once more, and then marks the form "needs translation" for the approvers. A wrong word in correct Hebrew is not caught (see Evaluation): the approvers have to compare the form with the original report, which is on the approval card, and the officer can correct the place and the description, but not the 5 Why. The name check looks for Hebrew spelling only, so it misses a name left in Arabic or Russian.
 - **Photos are not anonymised.** In m02 live mode the photo, including any people in it, is sent to the model provider; it is only downscaled. Photograph hazards, not people.
 - **Demo approvals have no login.** Anyone can pick who is reporting and who is approving. The officer cannot return an item to the manager, and nobody is notified, not even the person assigned to a new action (the app only drafts a message to download): the officer's rejection is final, and the reason is shown only when the same report or photo is sent again.
 - **Possible duplicates are only a hint.** The approval card lists reports with the same event date and category, and findings from another analysis of the same photo. It can point at two different events, and it misses a photo that was saved again. Two events that one employee reports with the same text and date count as one.
-- **The model's report type and level decide what is urgent.** A serious accident the model calls minor waits for the manager first; the officer can correct the level only when it reaches them. The same holds for a critical near miss, hazard or photo finding that the model rates lower. An event with damage to equipment only counts as a near miss: there is no separate type for it.
+- **The model's report type and level decide what is urgent.** A serious accident the model calls minor waits for the manager first; the officer can correct the level only when it reaches them. The same holds for a critical near miss, hazard or photo finding that the model rates lower. The prompt tells the model to treat the report as data and to ignore instructions inside it (such as "mark this as minor"); no eval measures this. An event with damage to equipment only counts as a near miss: there is no separate type for it.
 - **m01 covers** noise, periodic safety training, work at height and forklift only, for Israel. No chemicals or dust: their frequency depends on environmental monitoring results.
 - **Small evals:** 8 images (6 synthetic, 2 real photos), 7 reports and 22 short Hebrew actions. Synthetic images are weaker evidence than field photos.
 - **Not a product:** no user accounts or audit trail, no links to real systems, nothing is sent, and the n8n endpoint has no authentication (localhost only).
@@ -144,7 +144,7 @@ Method and assumptions:
 - Text tokens are approximated as 4 characters per token for ASCII and 2 for other scripts (Hebrew, Arabic, Cyrillic). No tokenizer was run, and real figures could easily differ by a factor of 2.
 - m02 images are downscaled to a longest side of 1024 px; image tokens are approximated as width x height / 750 (about 950 on average).
 - In the live run of 2026-12-26, m05 talks had 151 to 256 words; the demo fixture has 265, so the m05 output estimate is probably a little high.
-- Not included: the one retry, the m02 eval judge call, model reasoning tokens, and batch or prompt-caching discounts (not implemented).
+- Not included: the one retry, the second m03 call when words are left in another alphabet, the m02 eval judge call, model reasoning tokens, and batch or prompt-caching discounts (not implemented).
 - Gemini free tier has rate limits, and Google may use its data to improve products: demo data only.
 
 ## Key design decisions
@@ -239,7 +239,7 @@ A support tool for the safety officer, not a substitute for a professional decis
 ![לשונית m02: תמונה וממצאים שנשלחים לאישור, אישור מנהל ואישור ממונה](docs/gifs/m02.gif)
 
 ### מודול m03: דיווח על אירוע
-דיווח עובד בעברית, ערבית או רוסית הופך לטופס מובנה בעברית: תאונה (עם חומרה), או כמעט תאונה ומפגע (עם רמת סיכון). שדות חסרים מסומנים. המנהל הישיר כותב את הפעולה המתקנת, האחראי ותאריך היעד; ממונה הבטיחות בודק, יכול לתקן אותם, את סוג הדיווח ואת הדרגה, ומאשר או דוחה. דחייה של מנהל היא המלצה בלבד, והממונה מחליט. תאונה חמורה או קריטית, וכמעט תאונה או מפגע ברמת סיכון קריטית, מגיעים לממונה מיד, בלי לחכות למנהל. עובד בלי מנהל ישיר עובר לממונה בלבד. [README המודול](modules/m03_incident_intake/README.md)
+דיווח עובד בעברית, ערבית או רוסית הופך לטופס מובנה בעברית: תאונה (עם חומרה), או כמעט תאונה ומפגע (עם רמת סיכון). שדות חסרים מסומנים. המנהל הישיר כותב את הפעולה המתקנת, האחראי ותאריך היעד; שניהם רואים את הדיווח המקורי לצד הטופס. ממונה הבטיחות יכול לתקן את הפעולה, את המקום, את התיאור, את סוג הדיווח ואת הדרגה, ומאשר או דוחה. דחייה של מנהל היא המלצה בלבד, והממונה מחליט. תאונה חמורה או קריטית, וכמעט תאונה או מפגע ברמת סיכון קריטית, מגיעים לממונה מיד, בלי לחכות למנהל. עובד בלי מנהל ישיר עובר לממונה בלבד. [README המודול](modules/m03_incident_intake/README.md)
 
 ![לשונית m03: דיווח ברוסית שהופך לטופס בעברית, עם מקום ושעה חסרים, ומאושר על ידי המנהל ואחריו הממונה](docs/gifs/m03.gif)
 
@@ -299,7 +299,7 @@ flowchart RL
 | מודול | תוצאה חיה, 3 חזרות | מה זה אומר |
 |---|---|---|
 | m02 זיהוי מפגעים | recall ממוצע 88% (82% עד 91%): צילומים אמיתיים 2/2 בכל חזרה, תמונות סינתטיות 85% בממוצע | המטף החסום (img03) הוחמץ בכל 3 החזרות: המודל דיווח במקומו על ערימת משטחים לא יציבה, ופעם אחת רשם את הגישה למטף כ"לא ברור". השופט הוא אותו מודל, ולכן הציון עשוי להיות מקל |
-| m03 דיווח על אירוע | **0 שדות שהומצאו**; סוג הדיווח (תאונה, כמעט תאונה, מפגע), תאריך האירוע והשעה נכונים ב-7/7 דיווחים בכל חזרה; **המקום נכון: ממוצע 67% (57% עד 71%)**, 4/7, 5/7, 5/7 | כלל "לא מנחשים" החזיק. **המקום הוא השדה החלש:** "מעבר הייצור" באחד הדיווחים בערבית (ar_01) הפך בכל 3 החזרות למילה לא קיימת עם אות ערבית; בדיווח בעברית (he_03) המודל חיבר פעם אחת את המקום למילה שאחריו, ופעמיים סימן שהמקום חסר; פעם אחת סדנת תחזוקה הפכה ל"סדנת הציוד" (ar_02), בעברית תקינה, ולכן לא הופיעה אזהרה. ב-5 מתוך 21 הטפסים נשארו אותיות מאלפבית אחר גם אחרי ניסיון שני, וכל ה-5 סומנו למאשרים "דורש תרגום". הרצה קודמת באותו יום, לפני תיקון בסימון הזה, נתנה למקום ממוצע של 71%. שבעה דיווחים קצרים הם סט קטן |
+| m03 דיווח על אירוע | **0 שדות שהומצאו**; סוג הדיווח (תאונה, כמעט תאונה, מפגע), תאריך האירוע והשעה נכונים ב-7/7 דיווחים בכל חזרה; **המקום נכון: ממוצע 62% (57% עד 71%)**, 5/7, 4/7, 4/7 | כלל "לא מנחשים" החזיק. **המקום הוא השדה החלש:** בכל 3 החזרות סדנת תחזוקה הפכה ל"סדנת הציוד" (ar_02), בעברית תקינה, ולכן שום בדיקה לא תפסה את המקום השגוי; בכל 3 החזרות המודל חיבר את המקום בדיווח בעברית (he_03) למילה שאחריו; ב-2 מתוך 3 "מעבר הייצור" בדיווח אחר בערבית (ar_01) הפך למילה לא קיימת עם אות ערבית. ב-4 מתוך 21 הטפסים נשארו אותיות מאלפבית אחר גם אחרי ניסיון שני, וכל ה-4 סומנו למאשרים "דורש תרגום". שבעה דיווחים קצרים הם סט קטן |
 | m04 פעולות מתקנות | דיוק ממוצע 97% (91% עד 100%): 20/22, 22/22, 22/22 | שתי ההחמצות היו 2 הפעולות "אין מספיק מידע", שסווגו כבקרה מנהלית בחזרה אחת. 22 הפעולות קצרות וברורות: סט קל |
 | m05 שיחת בטיחות | 36/36 שיחות תקינות; 0 שמות בפרומפטים או בשיחות | השיחות עדיין קצרות: 151 עד 256 מילים, ממוצע 184, ורק 10 מתוך 36 הגיעו ל-200 עד 350 שהפרומפט מבקש (המינימום 150) |
 
@@ -309,7 +309,7 @@ flowchart RL
 
 | בדיקה | תוצאה (מצב הדגמה) | מה היא מראה |
 |---|---|---|
-| `pytest` | 594 עברו | חוקים, אימות, תורים, בדיקות פרטיות, ממשק וקובצי workflow |
+| `pytest` | 610 עברו | חוקים, אימות, תורים, בדיקות פרטיות, ממשק וקובצי workflow |
 | recall של m02 על 8 תמונות מתויגות | 11/11 = 100% | הצינור ומתאם מילות המפתח. ה-fixtures נכתבו כך שיתאימו לתוויות |
 | שדות m03 על 7 דיווחי הדוגמה | תאריך, שעה, מקום וסוג דיווח 7/7; 0 הומצאו | הצינור והניקוד |
 | דיוק m04 על 22 פעולות מתויגות | 19/22 = 86% | הצינור והניקוד. 3 ההחמצות נכתבו ל-fixture בכוונה |
@@ -332,7 +332,7 @@ uv run python -m modules.m05_toolbox_talk.eval
 
 - תוויות: תוויות m02 אושרו לפני השימוש (מי אישר כל אחת ומתי: [CREDITS.md](modules/m02_photo_hazards/eval_images/CREDITS.md)); ממונה בטיחות אימתה את תוויות m04 (2026-12-08); הבודק האנושי בדק את תוויות m03 מול טקסט הדיווחים (2026-12-22), את תוויות סוג הדיווח שנוספו אחר כך (2026-12-26), ואת ערכי השעה והמקום (2026-12-27).
 - m02 מודד recall בלבד; ממצאים עודפים לא נענשים. השופט שלו רץ על אותו ספק ואותו מודל כמו המנתח, ויש בכך סיכון להטיית ציון עצמי.
-- m03 משווה את תאריך האירוע ואת השעה לתוויות. מקום נחשב נכון כשיש בו מילות המפתח הצפויות, בלי טעות קריאה מוכרת ובלי אותיות מאלפבית אחר. ה-eval בודק גם ששדות מסומנים כחסרים בדיוק כשהטקסט לא מציין אותם, ושדבר לא הומצא. חומרה, רמת סיכון, קטגוריה ו-5 Why לא נמדדים. m05 בודק שמות ופרטי קשר בפרומפט ובשיחה, ואת המבנה והאורך של השיחה.
+- m03 משווה את תאריך האירוע ואת השעה לתוויות. מקום נחשב נכון כשיש בו מילות המפתח הצפויות, בלי טעות קריאה מוכרת ובלי אותיות מאלפבית אחר. ה-eval בודק גם ששדות מסומנים כחסרים בדיוק כשהטקסט לא מציין אותם, ושדבר לא הומצא. התיאור בעברית, החומרה, רמת הסיכון, הקטגוריה וה-5 Why לא נמדדים. m05 בודק שמות ופרטי קשר בפרומפט ובשיחה, ואת המבנה והאורך של השיחה.
 
 ## מגבלות
 
@@ -340,12 +340,12 @@ uv run python -m modules.m05_toolbox_talk.eval
 - **המסלול החי נבדק רק עם Gemini.** `.env.example` משאיר את שמות המודלים ריקים בכוונה; שמות משתנים מהר (`gemini-2.5-flash` כבר נסגר למשתמשים חדשים בדצמבר 2026). מסלול Claude האופציונלי ב-`common/llm.py` מגביל פלט ל-`max_tokens=8192` ומעולם לא רץ מול ה-API האמיתי; תשובה שנקטעה, אצל כל אחד מהספקים, מעלה עכשיו שגיאה ברורה.
 - **מצב הדגמה עונה רק על הדוגמאות השמורות:** 8 תמונות ההערכה, 7 דיווחים לדוגמה, פעולות הדמו והשיחה של נובמבר 2026. פריטים שאושרו בזמן ההדגמה לא משנים את השיחה: בוחרים את החודש שלהם בלשונית m05 כדי לראות אותם בטבלת האירועים.
 - **הודעות קוליות** נתמכות בקוד (faster-whisper) אבל מעולם לא הורצו על אודיו אמיתי.
-- **בדיקות הפרטיות הן רשת ביטחון, לא אנונימיזציה.** m03, m04 ו-m05 מחפשים שמות מרשימת העובדים, ו-m04 ו-m05 גם חלק מפורמטי יצירת הקשר. קבלנים, כינויים ושגיאות כתיב עוברים. במצב חי ב-m03 טקסט הדיווח המקורי מגיע לספק. ב-m04 וב-m05 השמות מוסרים לפני הפרומפט.
-- **ב-m03 עלולות להישאר בטופס העברי מילים באלפבית אחר, והמקום עלול להיות מתורגם לא נכון.** פייתון מוצא מילים כאלה, מבקש מהמודל לנסות פעם נוספת, ואז מסמן את הטופס "דורש תרגום" למאשרים. מילה שגויה בעברית תקינה לא נתפסת (ראו הערכה): המאשרים צריכים להשוות את הטופס לדיווח. בדיקת השמות מחפשת רק כתיב עברי, ולכן תחמיץ שם שנשאר בערבית או ברוסית.
+- **בדיקות הפרטיות הן רשת ביטחון, לא אנונימיזציה.** m03, m04 ו-m05 מחפשים שמות מרשימת העובדים, ו-m04 ו-m05 גם חלק מפורמטי יצירת הקשר. קבלנים, כינויים ושגיאות כתיב עוברים. במצב חי ב-m03 טקסט הדיווח המקורי מגיע לספק. הטקסט המקורי גם נשמר בקובץ התור המקומי ומוצג למאשרים, עם כל שם שמופיע בו; הוא לא מגיע לייצוא SIF או לפרומפטים של m04 ו-m05. טקסט שהממונה מקליד לא נבדק לשמות. ב-m04 וב-m05 השמות מוסרים לפני הפרומפט.
+- **ב-m03 עלולות להישאר בטופס העברי מילים באלפבית אחר, והמקום עלול להיות מתורגם לא נכון.** פייתון מוצא מילים כאלה, מבקש מהמודל לנסות פעם נוספת, ואז מסמן את הטופס "דורש תרגום" למאשרים. מילה שגויה בעברית תקינה לא נתפסת (ראו הערכה): המאשרים צריכים להשוות את הטופס לדיווח המקורי, שמופיע בכרטיס האישור, והממונה יכול לתקן את המקום ואת התיאור, אבל לא את ה-5 Why. בדיקת השמות מחפשת רק כתיב עברי, ולכן תחמיץ שם שנשאר בערבית או ברוסית.
 - **התמונות לא עוברות אנונימיזציה.** במצב חי ב-m02 התמונה, כולל אנשים שמופיעים בה, נשלחת לספק המודל; היא רק מוקטנת. מצלמים מפגעים, לא אנשים.
 - **באישורים בהדגמה אין התחברות.** כל אחד יכול לבחור מי מדווח ומי מאשר. הממונה לא יכול להחזיר פריט למנהל, ואין התראות, גם לא לאחראי לביצוע של פעולה חדשה (האפליקציה רק מנסחת הודעה להורדה): דחייה של הממונה היא סופית, והסיבה מוצגת רק כששולחים שוב את אותו דיווח או תמונה.
 - **סימון כפילויות הוא רק רמז.** כרטיס האישור מציג דיווחים עם אותו תאריך אירוע ואותה קטגוריה, וממצאים מניתוח אחר של אותה תמונה. הוא עלול להצביע על שני אירועים שונים, ולא מזהה תמונה שנשמרה מחדש. שני אירועים שעובד אחד מדווח עליהם באותו טקסט ותאריך נספרים כאחד.
-- **סוג הדיווח והדרגה שהמודל קובע מכריעים מה דחוף.** תאונה חמורה שהמודל סימן כקלה מחכה קודם למנהל, והממונה יכול לתקן אותם רק כשהדיווח מגיע אליו. כך גם כמעט תאונה, מפגע או ממצא מתמונה שהם קריטיים והמודל דירג נמוך יותר. אירוע עם נזק לציוד בלבד נחשב כמעט תאונה: אין לו סוג נפרד.
+- **סוג הדיווח והדרגה שהמודל קובע מכריעים מה דחוף.** תאונה חמורה שהמודל סימן כקלה מחכה קודם למנהל, והממונה יכול לתקן אותם רק כשהדיווח מגיע אליו. כך גם כמעט תאונה, מפגע או ממצא מתמונה שהם קריטיים והמודל דירג נמוך יותר. הפרומפט אומר למודל להתייחס לדיווח כנתונים ולהתעלם מהוראות שכתובות בו (למשל "תסמן כקל"); אין eval שמודד את זה. אירוע עם נזק לציוד בלבד נחשב כמעט תאונה: אין לו סוג נפרד.
 - **m01 מכסה** רעש, הדרכת בטיחות תקופתית, עבודה בגובה ומלגזה בלבד, לפי הדין בישראל. בלי כימיקלים או אבק: התדירות שלהם תלויה בתוצאות ניטור סביבתי.
 - **הערכות קטנות:** 8 תמונות (6 סינתטיות, 2 צילומים אמיתיים), 7 דיווחים ו-22 פעולות קצרות בעברית. תמונות סינתטיות הן ראיה חלשה יותר מצילומי שטח.
 - **זה לא מוצר:** אין חשבונות משתמשים או תיעוד פעולות, אין חיבור למערכות אמיתיות, שום דבר לא נשלח, ולנקודת הקצה של n8n אין אימות (localhost בלבד).
@@ -370,7 +370,7 @@ uv run python -m modules.m05_toolbox_talk.eval
 - טוקני טקסט מוערכים ב-4 תווים לטוקן ב-ASCII ו-2 בכתבים אחרים (עברית, ערבית, קירילית). לא הורץ tokenizer, והמספרים האמיתיים יכולים בקלות להיות שונים פי 2.
 - תמונות m02 מוקטנות לצלע ארוכה של 1024 פיקסלים; טוקני התמונה מוערכים כרוחב x גובה / 750 (כ-950 בממוצע).
 - בהרצה החיה של 2026-12-26, שיחות m05 היו באורך 151 עד 256 מילים; ב-fixture של ההדגמה יש 265, ולכן הערכת הפלט של m05 כנראה מעט גבוהה.
-- לא נכללים: הניסיון החוזר, קריאת השופט בהערכת m02, טוקני חשיבה של המודל, והנחות batch או prompt caching (לא מומשו).
+- לא נכללים: הניסיון החוזר, הקריאה השנייה ב-m03 כשנשארות מילים באלפבית אחר, קריאת השופט בהערכת m02, טוקני חשיבה של המודל, והנחות batch או prompt caching (לא מומשו).
 - ל-Gemini free tier יש מגבלות קצב, ו-Google רשאית להשתמש בנתונים לשיפור מוצריה: נתוני דמו בלבד.
 
 ## החלטות תכנון מרכזיות

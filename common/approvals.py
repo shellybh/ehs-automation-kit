@@ -45,6 +45,7 @@ class Item(BaseModel):
     item_id: str  # "I-<incident_id>" | "F-<finding_id>", also the corrective action's id
     reporter_id: str | None = None  # kept out of the payload, so it never reaches a prompt
     submitted_on: date
+    source_text: str | None = None  # the report as written, for the approvers only: it may hold names
     incident: Incident | None = None
     finding: Finding | None = None
     image_name: str | None = None
@@ -67,6 +68,8 @@ class Decision(BaseModel):
     reason: str = ""  # required when approve is False
     report_type: ReportType | None = None  # the officer's corrected type; None = unchanged
     level: str | None = None  # the officer's corrected severity or risk level; None = unchanged
+    location: str | None = None  # the officer's corrected place; None = unchanged, "" = not known
+    description: str | None = None  # the officer's corrected description; None = unchanged
     decided_on: date
 
 
@@ -215,13 +218,14 @@ def incident_id_for(incident: Incident, reporter_id: str | None) -> str:
         n += 1
 
 
-def submit_incident(incident: Incident, reporter_id: str | None = None) -> str:
+def submit_incident(incident: Incident, reporter_id: str | None = None,
+                    source_text: str | None = None) -> str:
     """"queued" | "already_pending" | "already_approved" | "already_rejected"; only "queued"
-    writes. Its id is incident_id_for()."""
+    writes. Its id is incident_id_for(). `source_text` is the report as the worker wrote it."""
     with locked():
         incident = incident.model_copy(update={"incident_id": incident_id_for(incident, reporter_id)})
         return _add(Item(item_id=f"I-{incident.incident_id}", reporter_id=reporter_id,
-                         submitted_on=clock.today(), incident=incident))
+                         submitted_on=clock.today(), incident=incident, source_text=source_text))
 
 
 def submit_finding(finding: Finding, reporter_id: str | None, image: bytes | None = None,
@@ -300,16 +304,22 @@ def level_options(item: Item, report_type: str | None = None) -> tuple[str, ...]
 
 
 def _corrected(item: Item, decision: Decision) -> Item:
-    """A copy with the officer's type and level. The queue file keeps the model's values."""
+    """A copy with the officer's corrections. The queue file keeps the model's values."""
     new_level = decision.level or level(item)
     if item.finding:
         return item.model_copy(
             update={"finding": item.finding.model_copy(update={"risk_level": new_level})})
     kind = decision.report_type or item.incident.report_type
     is_accident = kind == "accident"
-    return item.model_copy(update={"incident": item.incident.model_copy(update={
-        "report_type": kind, "severity": new_level if is_accident else None,
-        "risk_level": None if is_accident else new_level})})
+    changes = {"report_type": kind, "severity": new_level if is_accident else None,
+               "risk_level": None if is_accident else new_level}
+    if decision.description is not None:
+        changes["description_he"] = decision.description
+    if decision.location is not None:
+        missing = [f for f in item.incident.missing_fields if f != "location"]
+        changes["location"] = decision.location or None
+        changes["missing_fields"] = missing if decision.location else [*missing, "location"]
+    return item.model_copy(update={"incident": item.incident.model_copy(update=changes)})
 
 
 def days_waiting(item: Item, today: date | None = None) -> int:
@@ -333,24 +343,35 @@ def prefill(item: Item, today: date | None = None,
     return action, owner, due if due and due >= today else None
 
 
+def _changed(new: str | None, model_value: str | None) -> str | None:
+    """The officer's text, or None if it is the model's."""
+    return None if new is None or new.strip() == (model_value or "").strip() else new.strip()
+
+
 def approve(item_id: str, stage: Stage, action_text: str, owner: str,
             due_date: date | None, level: str | None = None,
-            report_type: str | None = None) -> bool:
-    """False if the item is not waiting at `stage`. `level` and `report_type` are the officer's;
-    they are logged only if they differ from the model's. One write: the officer's decision is also the
-    corrective action (approved_actions), so a failure leaves neither."""
+            report_type: str | None = None, location: str | None = None,
+            description: str | None = None) -> bool:
+    """False if the item is not waiting at `stage`. The last four are the officer's corrections,
+    logged only if they differ from the model's; an empty place means not known. One write: the
+    officer's decision is also the corrective action (approved_actions), so a failure leaves neither."""
     with locked():
         if not _is_open_at(item_id, stage):
             return False
         item = _items()[item_id]
         model_level = item.incident.level if item.incident else item.finding.risk_level
         model_type = item.incident.report_type if item.incident else None
-        if (level or report_type) and stage != "officer":
-            raise ValueError("Only the safety officer can change the type or the level.")
+        rewrites = location is not None or description is not None
+        if (level or report_type or rewrites) and stage != "officer":
+            raise ValueError("Only the safety officer can correct the report.")
+        if rewrites and not item.incident:
+            raise ValueError("Only a report has a place and a description to correct.")
         if report_type and report_type not in (get_args(ReportType) if item.incident else ()):
             raise ValueError("Choose a report type from the list.")
         if (level or model_level) not in level_options(item, report_type):
             raise ValueError("Choose a severity for an accident, or a risk level for anything else.")
+        if description is not None and not description.strip():
+            raise ValueError("The description cannot be empty.")
         action_text = action_text.strip()
         if not action_text:
             raise ValueError("A corrective action is required.")
@@ -362,6 +383,9 @@ def approve(item_id: str, stage: Stage, action_text: str, owner: str,
                                     action_text=action_text, owner=owner, due_date=due_date,
                                     report_type=None if report_type == model_type else report_type,
                                     level=None if level == model_level else level,
+                                    location=_changed(location, item.incident and item.incident.location),
+                                    description=_changed(
+                                        description, item.incident and item.incident.description_he),
                                     decided_on=clock.today()))
     return True
 

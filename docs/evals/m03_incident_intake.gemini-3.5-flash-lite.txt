@@ -1,13 +1,13 @@
-Eval run: mode=live provider=gemini model=gemini-3.5-flash-lite runs=3 date=2026-12-27 commit=a7c6868
+Eval run: mode=live provider=gemini model=gemini-3.5-flash-lite runs=3 date=2026-12-27 commit=4711c98
 Runs: 3
 Event date correct: mean 100% (range 100% to 100%, n=3)
 Time flagged correctly: mean 100% (range 100% to 100%, n=3)
-Location flagged correctly: mean 90% (range 86% to 100%, n=3)
+Location flagged correctly: mean 100% (range 100% to 100%, n=3)
 Time value correct: mean 100% (range 100% to 100%, n=3)
-Location value correct: mean 67% (range 57% to 71%, n=3)
+Location value correct: mean 62% (range 57% to 71%, n=3)
 Report type correct: mean 100% (range 100% to 100%, n=3)
 Invented a field the report does not state (should be 0), per run: 0, 0, 0
-Forms with text left in another alphabet, per run: 1/7, 2/7, 2/7
+Forms with text left in another alphabet, per run: 1/7, 1/7, 2/7
 Reports without a valid answer, per run: 0/7, 0/7, 0/7
 Blocked for an employee name, per run: 0, 0, 0
 
@@ -16,12 +16,11 @@ Event date: 7/7
 Time flagged correctly: 7/7
 Location flagged correctly: 7/7
 Time value correct: 7/7
-Location value correct: 4/7
+Location value correct: 5/7
 Report type correct: 7/7
 Invented a field the report does not state: 0/7 (should be 0)
 Forms with text left in another alphabet: 1/7 (should be 0)
 Blocked for an employee name: 0/7
 No valid answer: 0/7
 MISS he_03: location value
-MISS ar_01: location value
 MISS ar_02: location value

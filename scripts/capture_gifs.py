@@ -195,7 +195,7 @@ def m03(t: Tab) -> None:
     t.page.keyboard.type(f"{clock.today() + timedelta(days=7):%Y%m%d}")
     t.page.keyboard.press("Escape")  # close the calendar
     t.settle()
-    t.scroll_to("Reported by")
+    t.scroll_to("Reported by")  # the original report, above the form
     t.shot(3000)
     approve_first(t, OWNER)
     t.expect("Manager proposed")  # only the officer's card is left, so the selector moved there
