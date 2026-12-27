@@ -75,6 +75,8 @@ def _finding_details(item: approvals.Item) -> None:
 
 def _incident_details(item: approvals.Item) -> None:
     inc = item.incident
+    _original_report(item)
+    st.markdown(f"**{bi('Form written by the model', 'הטופס שכתב המודל')}**")
     with rtl.block(f"ap_description_{item.item_id}"):
         st.markdown(rtl.md_escape(inc.description_he))
     st.write(f"Location: {rtl.md_escape(inc.location or 'MISSING')} | "
@@ -90,6 +92,20 @@ def _incident_details(item: approvals.Item) -> None:
             st.markdown(f"{i}. {rtl.md_escape(why)}")
 
 
+def _original_report(item: approvals.Item) -> None:
+    """The report as the worker wrote it, so the approvers can compare the form with it."""
+    if not item.source_text:
+        st.caption("The original text was not saved with this report · הטקסט המקורי לא נשמר עם הדיווח")
+        return
+    st.markdown(f"**{bi('Original report', 'הדיווח המקורי')}**")
+    text = rtl.md_escape(item.source_text).replace("\n", "  \n")
+    if item.incident.language == "ru":
+        st.markdown(text)
+        return
+    with rtl.block(f"ap_original_{item.item_id}"):
+        st.markdown(text)
+
+
 def _decision_fields(item: approvals.Item, stage: str) -> None:
     suffix = f"{stage}_{item.item_id}"
     previous = approvals.last_decision(item.item_id)
@@ -103,6 +119,7 @@ def _decision_fields(item: approvals.Item, stage: str) -> None:
                         f"{rtl.md_escape(previous.owner)} | {previous.due_date}")
     kind = _type_field(item, suffix) if stage == "officer" and item.incident else None
     level = _level_field(item, suffix, kind) if stage == "officer" else None
+    place, description = _text_fields(item, suffix) if kind else (None, None)
     action_text, owner_name, due_date = approvals.prefill(item, new_level=level)
     options = approvals.owner_options()
     action = st.text_input(bi("Corrective action", "פעולה מתקנת"), value=action_text,
@@ -116,7 +133,8 @@ def _decision_fields(item: approvals.Item, stage: str) -> None:
                            key=f"ap_reason_{suffix}")
     left, right = st.columns(2)
     if left.button("Approve", key=f"ap_ok_{suffix}", type="primary"):
-        _decide(lambda: approvals.approve(item.item_id, stage, action, owner or "", due, level, kind),
+        _decide(lambda: approvals.approve(item.item_id, stage, action, owner or "", due, level, kind,
+                                          place, description),
                 "Moved to the safety officer · הועבר לממונה הבטיחות" if stage == "manager"
                 else "Approved: the corrective action was added · אושר, הפעולה נוספה")
     if right.button("Reject", key=f"ap_no_{suffix}"):
@@ -131,6 +149,14 @@ def _type_field(item: approvals.Item, suffix: str) -> str:
     return st.selectbox(bi("Report type", "סוג דיווח"), options,
                         index=options.index(item.incident.report_type),
                         format_func=REPORT_TYPES.get, key=f"ap_type_{suffix}")
+
+
+def _text_fields(item: approvals.Item, suffix: str) -> tuple[str, str]:
+    """The officer may correct the place and the description; the model's text is kept."""
+    place = st.text_input(bi("Location (empty = not known)", "מיקום (ריק = לא ידוע)"),
+                          value=item.incident.location or "", key=f"ap_location_{suffix}")
+    return place, st.text_area(bi("Description", "תיאור"), value=item.incident.description_he,
+                               key=f"ap_description_{suffix}")
 
 
 def _level_field(item: approvals.Item, suffix: str, kind: str | None) -> str | None:
