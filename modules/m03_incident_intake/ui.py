@@ -8,7 +8,7 @@ import streamlit as st
 from app import labels as L
 from app import rtl, ui_kit
 from app.labels import REPORT_TYPES, bi
-from common import approvals, clock, llm
+from common import approvals, clock, hebrew, llm
 from common.config import get_settings
 from modules.m03_incident_intake.extract import HYPOTHESIS, IncompleteReport, extract_incident
 from modules.m03_incident_intake.sif_export import SCHEMA_ID, to_sif
@@ -79,6 +79,10 @@ def render() -> None:
         return
     if inc.missing_fields:
         st.warning("Missing in the report (ask the reporter): " + ", ".join(inc.missing_fields))
+    if words := hebrew.untranslated(inc):
+        st.warning(f"**{bi('Needs translation', 'דורש תרגום')}**: {rtl.md_escape(', '.join(words))}. "
+                   "Names not in Hebrew letters were not checked · "
+                   "שמות שלא בכתיב עברי לא נבדקו")
     with ui_kit.section("result", "Draft form", "טיוטת הטופס", "m03_form"):
         st.markdown(f"**{bi('Description (Hebrew)', 'תיאור האירוע')}**")
         with rtl.block("m03_description"):

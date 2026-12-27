@@ -5,19 +5,24 @@ Per report, against labels in eval_set.json (what the text states):
   date      the event date read must equal the label (None when the text has no date)
   time      flagged missing exactly when the text states no time
   location  flagged missing exactly when the text states no place
+  values    the time equals the label, and the place holds a word from every group in place_words
+            and no word of a known misreading (place_not),
+            all in Hebrew letters; not stated = left empty
   type      accident, near miss or hazard, as labelled
+  language  words left in letters of another alphabet (the form goes on with a warning)
   invented  a field the text does not state was filled in anyway (the failure that matters most)
   names     an employee name reached the output (the draft is discarded)
 In demo mode the answers come from hand-written fixtures: the numbers are NOT model accuracy.
 """
 import argparse
 import json
+import re
 import sys
 from dataclasses import asdict, dataclass, field
 from datetime import date
 from pathlib import Path
 
-from common import evalkit
+from common import evalkit, hebrew
 from common.config import Settings, get_settings
 from modules.m03_incident_intake import extract
 from modules.m03_incident_intake.extract import IncompleteReport, NameInOutputError
@@ -32,8 +37,11 @@ class Result:
     date_ok: int = 0
     time_ok: int = 0
     location_ok: int = 0
+    time_value_ok: int = 0
+    location_value_ok: int = 0
     type_ok: int = 0
     invented: int = 0  # fields filled although the text does not state them
+    untranslated: int = 0  # forms with words left in letters of another alphabet
     name_blocked: int = 0
     errors: list = field(default_factory=list)  # (id, message)
     misses: list = field(default_factory=list)  # (id, what)
@@ -68,14 +76,35 @@ def score_one(row: dict, out, result: Result) -> None:
     result.invented += invented
 
 
+def score_values(row: dict, out, time_read: str | None, result: Result) -> str | None:
+    """The values themselves, not only the flags. Returns the time that counts (None if flagged)."""
+    time = None if "occurred_time" in out.missing_fields else (time_read or "").strip() or None
+    if time and re.fullmatch(r"\d:\d\d", time):
+        time = f"0{time}"
+    place = out.fields["location"] if isinstance(out, IncompleteReport) else out.location
+    if row["place_words"]:
+        place_ok = bool(place) and all(any(w in place for w in g) for g in row["place_words"]) \
+            and not any(w in place for w in row["place_not"]) and not hebrew.foreign_words([place])
+    else:
+        place_ok = not place
+    for name, ok, attr in (("time value", time == row["time"], "time_value_ok"),
+                           ("location value", place_ok, "location_value_ok")):
+        if ok:
+            setattr(result, attr, getattr(result, attr) + 1)
+        else:
+            result.misses.append((row["id"], name))
+    return time
+
+
 def run_eval(settings: Settings | None = None) -> Result:
     s = settings or get_settings()
     result = Result()
     folder = s.fixtures_dir / extract.MODULE / INPUTS
     for row in load_eval_set()["reports"]:
         text = (folder / f"{row['id']}.txt").read_text(encoding="utf-8")
+        drafts = []
         try:
-            out = extract.extract_incident(text, name=row["id"], settings=s)
+            out = extract.extract_incident(text, name=row["id"], settings=s, on_draft=drafts.append)
         except NameInOutputError:
             result.total += 1
             result.name_blocked += 1
@@ -85,9 +114,13 @@ def run_eval(settings: Settings | None = None) -> Result:
             result.errors.append((row["id"], f"{type(e).__name__}: {e}"))
             continue
         score_one(row, out, result)
+        time = score_values(row, out, drafts[0].occurred_time, result)
+        foreign = hebrew.untranslated(drafts[0])
+        result.untranslated += bool(foreign)
         done = isinstance(out, IncompleteReport)
         result.details.append({
             "id": row["id"], "event_date": None if done else str(out.occurred_on),
+            "time": time, "untranslated": foreign,
             "location": out.fields["location"] if done else out.location,
             "report_type": out.fields["report_type"] if done else out.report_type,
             "missing_fields": list(out.missing_fields),
@@ -104,11 +137,16 @@ def format_report(r: Result, mode: str, verified: bool) -> str:
         lines.append("Labels are drafts read from the report texts, not yet checked by the safety officer.")
     if not load_eval_set()["report_type_verified"]:
         lines.append("The report type labels are drafts, not yet checked by the safety officer.")
+    if not load_eval_set()["values_verified"]:
+        lines.append("The time and place value labels are drafts, not yet checked by the human reviewer.")
     scored = r.total - r.name_blocked - len(r.errors)
     lines += [f"Event date: {r.date_ok}/{scored}", f"Time flagged correctly: {r.time_ok}/{scored}",
               f"Location flagged correctly: {r.location_ok}/{scored}",
+              f"Time value correct: {r.time_value_ok}/{scored}",
+              f"Location value correct: {r.location_value_ok}/{scored}",
               f"Report type correct: {r.type_ok}/{scored}",
               f"Invented a field the report does not state: {r.invented}/{scored} (should be 0)",
+              f"Forms with text left in another alphabet: {r.untranslated}/{scored} (should be 0)",
               f"Blocked for an employee name: {r.name_blocked}/{r.total}",
               f"No valid answer: {len(r.errors)}/{r.total}"]
     lines += [f"MISS {i}: {what}" for i, what in r.misses]
@@ -130,9 +168,13 @@ def format_runs(runs: list[Result], mode: str, verified: bool, header: str = "")
               f"Event date correct: {evalkit.spread(per_run('date_ok'))}",
               f"Time flagged correctly: {evalkit.spread(per_run('time_ok'))}",
               f"Location flagged correctly: {evalkit.spread(per_run('location_ok'))}",
+              f"Time value correct: {evalkit.spread(per_run('time_value_ok'))}",
+              f"Location value correct: {evalkit.spread(per_run('location_value_ok'))}",
               f"Report type correct: {evalkit.spread(per_run('type_ok'))}",
               "Invented a field the report does not state (should be 0), per run: "
               + ", ".join(str(r.invented) for r in runs),
+              "Forms with text left in another alphabet, per run: "
+              + ", ".join(f"{r.untranslated}/{r.total - r.name_blocked - len(r.errors)}" for r in runs),
               "Reports without a valid answer, per run: "
               + ", ".join(f"{len(r.errors)}/{r.total}" for r in runs),
               "Blocked for an employee name, per run: "
