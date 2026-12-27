@@ -1,14 +1,15 @@
 {
-  "_note": "Labels read directly from fixtures/m03_incident_intake/inputs/*.txt: what each report states. Checked against the report texts by the project owner on 2026-12-22. The report_type labels were added on 2026-12-25 and checked by the human reviewer on 2026-12-26.",
+  "_note": "Labels read directly from fixtures/m03_incident_intake/inputs/*.txt: what each report states. Checked against the report texts by the project owner on 2026-12-22. The report_type labels were added on 2026-12-25 and checked by the human reviewer on 2026-12-26. time, place_words and place_not (the expected values) were added and checked by the human reviewer on 2026-12-27.",
   "verified_by_owner": true,
   "report_type_verified": true,
+  "values_verified": true,
   "reports": [
-    {"id": "he_01", "report_type": "near_miss", "occurred_on": "2026-11-26", "time_stated": true,  "location_stated": true},
-    {"id": "he_02", "report_type": "accident", "occurred_on": "2026-11-25", "time_stated": false, "location_stated": false},
-    {"id": "he_03", "report_type": "near_miss", "occurred_on": null,         "time_stated": false, "location_stated": true},
-    {"id": "ar_01", "report_type": "accident", "occurred_on": "2026-11-24", "time_stated": true,  "location_stated": true},
-    {"id": "ar_02", "report_type": "near_miss", "occurred_on": "2026-11-30", "time_stated": true,  "location_stated": true},
-    {"id": "ru_01", "report_type": "accident", "occurred_on": "2026-11-26", "time_stated": true,  "location_stated": true},
-    {"id": "ru_02", "report_type": "hazard", "occurred_on": "2026-11-29", "time_stated": false, "location_stated": false}
+    {"id": "he_01", "report_type": "near_miss", "occurred_on": "2026-11-26", "time_stated": true,  "location_stated": true, "time": "08:00", "place_words": [["טעינה"], ["מחסן"]], "place_not": []},
+    {"id": "he_02", "report_type": "accident", "occurred_on": "2026-11-25", "time_stated": false, "location_stated": false, "time": null, "place_words": [], "place_not": []},
+    {"id": "he_03", "report_type": "near_miss", "occurred_on": null,         "time_stated": false, "location_stated": true, "time": null, "place_words": [["מחסן"]], "place_not": ["קרטון"]},
+    {"id": "ar_01", "report_type": "accident", "occurred_on": "2026-11-24", "time_stated": true,  "location_stated": true, "time": "10:00", "place_words": [["ייצור"]], "place_not": []},
+    {"id": "ar_02", "report_type": "near_miss", "occurred_on": "2026-11-30", "time_stated": true,  "location_stated": true, "time": "14:00", "place_words": [["תחזוק", "אחזק", "תיקונ"]], "place_not": []},
+    {"id": "ru_01", "report_type": "accident", "occurred_on": "2026-11-26", "time_stated": true,  "location_stated": true, "time": "09:00", "place_words": [["מחסן"]], "place_not": []},
+    {"id": "ru_02", "report_type": "hazard", "occurred_on": "2026-11-29", "time_stated": false, "location_stated": false, "time": null, "place_words": [], "place_not": []}
   ]
 }

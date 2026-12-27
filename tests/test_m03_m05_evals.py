@@ -154,3 +154,63 @@ def test_m05_several_repeats_show_spread():
     a, b = m05_eval.Result(runs=4, valid=4), m05_eval.Result(runs=4, valid=0, invalid=4)
     out = m05_eval.format_runs([a, b], "live", header="HDR")
     assert "range 0% to 100%" in out and "Valid per repeat: 4/4, 0/4" in out
+
+
+def _score(monkeypatch, sample, **changes):
+    path = ROOT / f"fixtures/m03_incident_intake/{sample}.json"
+    data = json.loads(path.read_text(encoding="utf-8")) | changes
+    monkeypatch.setattr(extract.llm, "generate", lambda m, n, schema, *a, **kw: schema.model_validate(data))
+    row = next(r for r in m03_eval.load_eval_set()["reports"] if r["id"] == sample)
+    data_set = m03_eval.load_eval_set() | {"reports": [row]}
+    monkeypatch.setattr(m03_eval, "load_eval_set", lambda: data_set)
+    return m03_eval.run_eval(DEMO)
+
+
+def test_m03_demo_values_of_time_and_place_are_right():
+    r = m03_eval.run_eval(DEMO)
+    assert (r.time_value_ok, r.location_value_ok) == (7, 7)
+
+
+@pytest.mark.parametrize("time, ok", [("10:00", 1), ("22:00", 0), ("9:00", 0)])
+def test_m03_eval_scores_the_value_of_the_time(monkeypatch, time, ok):
+    r = _score(monkeypatch, "ar_01", occurred_time=time)
+    assert (r.time_ok, r.time_value_ok) == (1, ok)
+    assert (("ar_01", "time value") in r.misses) == (not ok)
+
+
+def test_m03_eval_accepts_a_time_without_a_leading_zero(monkeypatch):
+    assert _score(monkeypatch, "he_01", occurred_time="8:00").time_value_ok == 1
+
+
+@pytest.mark.parametrize("sample, place, ok", [
+    ("he_01", "אזור הטעינה במחסן", 1), ("he_01", "אזור הטעינה", 0), ("he_01", "מחסן", 0),
+    ("ar_01", "מעבר הייצור", 1), ("ar_01", "מסر הייצור", 0),  # an Arabic letter inside
+    ("he_03", "במחסן", 1), ("he_03", "מחסן קרטון", 0),  # "in the warehouse a carton fell", misread
+    ("ar_02", "סדנת האחזקה", 1), ("ar_02", "סדנת התיקונים", 1), ("ar_02", "מחסן", 0),
+])
+def test_m03_eval_scores_the_value_of_the_place(monkeypatch, sample, place, ok):
+    r = _score(monkeypatch, sample, location=place)
+    assert (r.location_ok, r.location_value_ok) == (1, ok)
+    assert ((sample, "location value") in r.misses) == (not ok)
+
+
+def test_m03_eval_keeps_the_time_for_auditing():
+    he01 = next(d for d in m03_eval.run_eval(DEMO).details if d["id"] == "he_01")
+    assert he01["time"] == "08:00"
+
+
+def test_m03_reports_show_the_value_scores():
+    r = m03_eval.run_eval(DEMO)
+    one = m03_eval.format_report(r, "demo", True)
+    assert "Time value correct: 7/7" in one and "Location value correct: 7/7" in one
+    several = m03_eval.format_runs([r, r], "live", True)
+    assert "Time value correct: mean 100%" in several and "Location value correct: mean 100%" in several
+
+
+def test_m03_eval_counts_forms_that_need_translation(monkeypatch):
+    r = _score(monkeypatch, "ar_01", location="ممر الإنتاج")
+    assert r.untranslated == 1 and r.location_value_ok == 0 and not r.errors
+    assert "Forms with Arabic or Russian text left: 1/1 (should be 0)" in m03_eval.format_report(
+        r, "live", True)
+    assert "Forms with Arabic or Russian text left, per run: 1/1, 1/1" in m03_eval.format_runs(
+        [r, r], "live", True)
