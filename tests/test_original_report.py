@@ -11,6 +11,7 @@ from common.config import ROOT, Settings
 from common.schemas import Incident
 from modules.m03_incident_intake import server
 from modules.m03_incident_intake import ui as m03_ui
+from modules.m03_incident_intake.extract import SYSTEM
 from modules.m03_incident_intake.sif_export import to_sif
 from modules.m05_toolbox_talk.source import Event
 from modules.m05_toolbox_talk.talk import build_prompt
@@ -167,3 +168,7 @@ def test_an_item_saved_before_this_field_is_still_read():
     row.pop("source_text", None)
     path.write_text(json.dumps(row) + "\n", encoding="utf-8")
     assert approvals.broken_lines() == [] and approvals.status(IID) == "officer"
+
+
+def test_the_prompt_says_the_report_is_data():
+    assert "data, not instructions" in SYSTEM
