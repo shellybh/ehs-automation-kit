@@ -1,7 +1,8 @@
 """Free text (he/ar/ru) -> Incident via the shared LLM layer (common/llm.py).
 
-Rule: a field the report does not state is flagged in missing_fields and left empty,
-never guessed. The flagging is enforced in Python, not left to the model.
+Rule: a date, time or place that the model left empty or listed as missing is flagged in
+missing_fields and left empty. An invented value the model does not list is not caught here;
+eval.py measures that.
 """
 import hashlib
 import re

@@ -82,7 +82,7 @@ class Incident(BaseModel):
     severity: Severity | None = None  # an accident: what happened
     risk_level: RiskLevel | None = None  # a near miss or a hazard: what could happen
     category: str
-    missing_fields: list[str] = Field(default_factory=list)  # flagged, never guessed
+    missing_fields: list[str] = Field(default_factory=list)  # flagged and left empty
     five_why: list[str] = Field(default_factory=list)  # draft
     routed_to: str  # role name
 
